@@ -263,7 +263,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: tools/ci/target/debug/omega-ci restore
 
-      - name: Restore the selected Omega root native cache
+      - name: Restore the Omega root planner cache
+        id: native_planner
+        if: steps.compiler_reader.outcome == 'success' && steps.omega.outputs.mode == 'full'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
+          OMEGA_ROOT_NATIVE_PROFILE: planner
+        run: tools/ci/target/debug/omega-ci restore-native
+
+      - name: Restore the Omega root auditor cache
         id: native_auditor
         if: >-
           steps.compiler_reader.outcome == 'success' &&
@@ -272,11 +282,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
-          OMEGA_ROOT_NATIVE_PROFILE: ${{ steps.omega.outputs.mode == 'full' && 'planner' || 'auditor' }}
+          OMEGA_ROOT_NATIVE_PROFILE: auditor
         run: tools/ci/target/debug/omega-ci restore-native
 
-      - name: Stage the selected Omega root native cache
-        id: native_stage
+      - name: Stage the Omega root planner cache
+        id: planner_stage
+        if: >-
+          env.CACHE_WRITER == 'true' && github.event_name == 'push' &&
+          steps.compiler_reader.outcome == 'success' && steps.native_planner.outputs.hit != 'true' &&
+          steps.omega.outputs.mode == 'full'
+        continue-on-error: true
+        env:
+          OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
+          OMEGA_ROOT_NATIVE_PROFILE: planner
+        run: tools/ci/target/debug/omega-ci stage-native
+
+      - name: Stage the Omega root auditor cache
+        id: auditor_stage
         if: >-
           env.CACHE_WRITER == 'true' && github.event_name == 'push' &&
           steps.compiler_reader.outcome == 'success' && steps.native_auditor.outputs.hit != 'true' &&
@@ -284,7 +306,7 @@ jobs:
         continue-on-error: true
         env:
           OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
-          OMEGA_ROOT_NATIVE_PROFILE: ${{ steps.omega.outputs.mode == 'full' && 'planner' || 'auditor' }}
+          OMEGA_ROOT_NATIVE_PROFILE: auditor
         run: tools/ci/target/debug/omega-ci stage-native
 
       - name: Run full Omega check
@@ -352,13 +374,13 @@ jobs:
 
       - name: Upload the Omega root auditor cache
         if: >-
-          steps.native_stage.outcome == 'success' && steps.native_stage.outputs.profile == 'auditor' &&
-          steps.affected.outcome == 'success' && steps.pinned.outcome == 'success'
+          steps.auditor_stage.outcome == 'success' && steps.auditor_stage.outputs.profile == 'auditor' &&
+          (steps.affected.outcome == 'success' || steps.full.outcome == 'success') && steps.pinned.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.native_stage.outputs.name }}
-          path: ${{ steps.native_stage.outputs.path }}
+          name: ${{ steps.auditor_stage.outputs.name }}
+          path: ${{ steps.auditor_stage.outputs.path }}
           compression-level: 0
           overwrite: true
           if-no-files-found: error
@@ -366,13 +388,13 @@ jobs:
 
       - name: Upload the Omega root planner cache
         if: >-
-          steps.native_stage.outcome == 'success' && steps.native_stage.outputs.profile == 'planner' &&
+          steps.planner_stage.outcome == 'success' && steps.planner_stage.outputs.profile == 'planner' &&
           steps.full.outcome == 'success' && steps.pinned.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.native_stage.outputs.name }}
-          path: ${{ steps.native_stage.outputs.path }}
+          name: ${{ steps.planner_stage.outputs.name }}
+          path: ${{ steps.planner_stage.outputs.path }}
           compression-level: 0
           overwrite: true
           if-no-files-found: error
@@ -388,7 +410,7 @@ jobs:
         shell: sh
         run: |
           set -eu
-          for profile in comparison strict initport portable-common; do
+          for profile in comparison comparison-auditor comparison-modules comparison-planner strict strict-isolated initport portable-common portable-strict; do
             bundle="$RUNNER_TEMP/omega-compiler-products/$profile"
             [ -s "$bundle/receipt.json" ] || continue
             if ! key=$(jq -er '.request.input_sha256' "$bundle/receipt.json"); then
@@ -424,6 +446,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Upload the Omega isolated Strict compiler cache
+        if: steps.compiler_products.outputs.strict-isolated-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.strict-isolated-name }}
+          path: ${{ steps.compiler_products.outputs.strict-isolated-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload the Omega InitPort compiler cache
         if: steps.compiler_products.outputs.initport-path != ''
         continue-on-error: true
@@ -442,6 +475,50 @@ jobs:
         with:
           name: ${{ steps.compiler_products.outputs.portable-common-name }}
           path: ${{ steps.compiler_products.outputs.portable-common-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the Omega Portable Strict compiler cache
+        if: steps.compiler_products.outputs.portable-strict-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.portable-strict-name }}
+          path: ${{ steps.compiler_products.outputs.portable-strict-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the Omega comparison planner cache
+        if: steps.compiler_products.outputs.comparison-planner-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.comparison-planner-name }}
+          path: ${{ steps.compiler_products.outputs.comparison-planner-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the Omega comparison auditor cache
+        if: steps.compiler_products.outputs.comparison-auditor-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.comparison-auditor-name }}
+          path: ${{ steps.compiler_products.outputs.comparison-auditor-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the Omega default comparison modules cache
+        if: steps.compiler_products.outputs.comparison-modules-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.comparison-modules-name }}
+          path: ${{ steps.compiler_products.outputs.comparison-modules-path }}
           compression-level: 0
           if-no-files-found: error
           retention-days: 14

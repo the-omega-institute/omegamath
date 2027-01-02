@@ -1346,6 +1346,10 @@
         },
         {
           "kind": "runtime-input",
+          "to": "file:tools/audit/src/comparison_native.rs"
+        },
+        {
+          "kind": "runtime-input",
           "to": "file:tools/audit/src/portable.rs"
         },
         {
@@ -1394,6 +1398,10 @@
         },
         {
           "kind": "runtime-input",
+          "to": "file:tools/audit/src/comparison_native.rs"
+        },
+        {
+          "kind": "runtime-input",
           "to": "file:tools/initport/src/cache.rs"
         }
       ],
@@ -1415,6 +1423,10 @@
         {
           "kind": "runtime-input",
           "to": "file:tools/audit/src/portable.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/comparison_native.rs"
         },
         {
           "kind": "runtime-input",
@@ -48031,6 +48043,39 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/initport/src/command.rs"
+        }
+      ],
+      "verification": {
+        "role": "program",
+        "roots": [
+          {
+            "path": "tools/audit/src/lib.rs",
+            "operation": "verify.audit"
+          }
+        ]
+      }
+    },
+    {
+      "path": "tools/audit/src/comparison_native.rs",
+      "owner": "audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:audit-tests"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:initport-tests"
+        },
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
         }
       ],
       "verification": {
@@ -48444,6 +48489,14 @@
         {
           "kind": "runtime-input",
           "to": "file:tools/audit/src/check.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/comparison_native.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/initport/src/command.rs"
         }
       ],
       "verification": {

@@ -1,0 +1,746 @@
+#[cfg(not(verus_keep_ghost))]
+use vstd::prelude::verus;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+verus! {
+fn comparison_native_profile(planner: bool) -> (profile: (&'static str, &'static str, &'static str, &'static str))
+    ensures profile == if planner {
+        ("comparison-planner", "omegaBackendPlan", "omegaBackendPlan:exe", "OmegaBuild.Plan")
+    } else {
+        ("comparison-auditor", "omegaAudit", "omegaAudit:exe", "OmegaChecks.Audit")
+    },
+{
+    if planner {
+        ("comparison-planner", "omegaBackendPlan", "omegaBackendPlan:exe", "OmegaBuild.Plan")
+    } else {
+        ("comparison-auditor", "omegaAudit", "omegaAudit:exe", "OmegaChecks.Audit")
+    }
+}
+
+fn native_ready(exit: Option<i32>) -> (ready: bool)
+    ensures ready == (exit == Some(0)),
+{
+    exit == Some(0)
+}
+
+fn refresh_planner_dependency(planner: bool, exit: Option<i32>) -> (refresh: bool)
+    ensures refresh == (planner && exit == Some(3)),
+{
+    planner && exit == Some(3)
+}
+}
+
+#[cfg(not(verus_keep_ghost))]
+use super::*;
+#[cfg(not(verus_keep_ghost))]
+use serde_json::{Value, json};
+
+#[cfg(not(verus_keep_ghost))]
+#[derive(Clone, Copy)]
+enum ComparisonBuild<'a> {
+    Native(bool),
+    Modules(&'a [String]),
+}
+
+#[cfg(not(verus_keep_ghost))]
+struct Selection {
+    profile: &'static str,
+    modules: Names,
+    facets: Names,
+    targets: Names,
+    executable: Option<&'static str>,
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 0f4321c64094dc0d101185cd0aa28344bbdacdf7c82981772fd8bd46c6d0424a Attach explicit cache facets to the exact ordinary Lake targets.
+fn selection(build: ComparisonBuild<'_>) -> Selection {
+    match build {
+        ComparisonBuild::Native(planner) => {
+            let (profile, executable, facet, module) = comparison_native_profile(planner);
+            Selection {
+                profile,
+                modules: args![module],
+                facets: args![facet],
+                targets: args![executable],
+                executable: Some(executable),
+            }
+        }
+        ComparisonBuild::Modules(modules) => Selection {
+            profile: "comparison-modules",
+            modules: modules.to_vec(),
+            facets: modules
+                .iter()
+                .map(|module| format!("+{module}:olean"))
+                .collect(),
+            targets: modules.iter().map(|module| format!("+{module}")).collect(),
+            executable: None,
+        },
+    }
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary e65a39dfa2e01c4f3950f6966438a7077b7f18e987edfb33bc5920850d0d578d Bind the selected targets to the default comparison workspace, selected compiler closure and observed runner.
+fn key(
+    workspace: &Path,
+    publisher: &Path,
+    selected: &Selection,
+    env: &Environment,
+) -> Result<String> {
+    let mut env = env.clone();
+    env.remove("GH_TOKEN");
+    env.remove("OMEGA_COMPILER_PRODUCT_TOKEN");
+    let command = [
+        args![publisher, "compiler-source-keys"],
+        selected.modules.clone(),
+    ]
+    .concat();
+    let graph: Value = serde_json::from_str(&checked(
+        &command,
+        invoke(workspace, &command, Some(&env), None, true)?,
+    )?)?;
+    let keys = selected
+        .modules
+        .iter()
+        .map(|module| {
+            let module_key = graph["targets"][module]["key"]
+                .as_str()
+                .context("missing comparison compiler key")?;
+            ensure!(
+                module_key.len() == 64
+                    && module_key
+                        .bytes()
+                        .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()),
+                "invalid comparison compiler key"
+            );
+            Ok(module_key)
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let locks = ["lakefile.toml", "lake-manifest.json", "lean-toolchain"]
+        .map(|name| bytes(workspace.join(name)).map(sha))
+        .into_iter()
+        .collect::<Result<Names>>()?;
+    let platform = ["RUNNER_OS", "RUNNER_ARCH", "ImageOS", "ImageVersion"]
+        .map(|name| {
+            env.get(name)
+                .filter(|value| !value.is_empty())
+                .with_context(|| format!("missing {name}"))
+        })
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+    let value = if selected.executable.is_some() {
+        // Preserve the deployed native product addresses.
+        json!({"workspace": "checks/mathlib", "facet": selected.facets[0], "module": keys[0],
+            "descriptors": locks, "environment": graph["environment"], "platform": platform})
+    } else {
+        json!({"workspace": "checks/mathlib", "targets": selected.facets.iter().zip(keys).collect::<Vec<_>>(),
+            "descriptors": locks, "environment": graph["environment"], "platform": platform})
+    };
+    Ok(sha(serde_json::to_vec(&value)?))
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary a035d732c3638c237eacd61c41f9912509206801e02bdabdd598cb6b3f3b2216 Replay the authorized bundle against the default comparison configuration with an empty private build directory.
+fn restore(
+    publisher: &Path,
+    reader: &Path,
+    profile: &str,
+    key: &str,
+    work: &Path,
+    workspace: &Path,
+    facets: &Names,
+    env: &Environment,
+) -> Result<Option<PathBuf>> {
+    let response: Value = serde_json::from_str(&output(
+        &argv![reader, "fetch-compiler-product", profile, key, work],
+        Some(env),
+        None,
+    )?)?;
+    if response.is_null() {
+        return Ok(None);
+    }
+    let bundle = Path::new(
+        response["bundle"]
+            .as_str()
+            .context("missing default comparison bundle")?,
+    )
+    .canonicalize()?;
+    ensure!(
+        bundle != work && bundle.starts_with(work),
+        "default comparison bundle escapes private scratch"
+    );
+    let receipt: Value = super::json(bundle.join("receipt.json"))?;
+    let source = response["source"]
+        .as_str()
+        .context("missing default comparison source")?;
+    ensure!(
+        receipt["request"]["input_sha256"] == key && receipt["request"]["source"] == source,
+        "default comparison receipt differs from the selected product"
+    );
+    let request = work.join("request.json");
+    fs::write(&request, serde_json::to_vec(&receipt["request"])?)?;
+    let mut descriptor = lake::config(&workspace.join("lakefile.toml"))?;
+    // The facet callback uses the same comparison working directory, manifest and package paths.
+    // Only the package's own build directory is relocated.
+    descriptor
+        .as_table_mut()
+        .context("invalid default comparison Lake descriptor")?
+        .insert("buildDir".into(), text(work.join("build")).into());
+    let file = work.join("lakefile.toml");
+    fs::write(&file, toml::to_string(&descriptor)?)?;
+    let cache = work.join("lake-cache");
+    let digest = response["receipt_sha256"]
+        .as_str()
+        .context("missing default comparison receipt digest")?;
+    let mut isolated = env.clone();
+    isolated.remove("GH_TOKEN");
+    isolated.remove("OMEGA_COMPILER_PRODUCT_TOKEN");
+    strict_cache::cache_environment(&mut isolated, &cache);
+    let mut args = args![
+        publisher,
+        "restore-generated-product",
+        request,
+        bundle,
+        digest,
+        work.join("verified"),
+        "--",
+        std::env::current_exe()?,
+        "accept-comparison-cache",
+        publisher,
+        file,
+        &cache
+    ];
+    args.extend(facets.iter().map(|facet| format!("--facet={facet}")));
+    let _ = output(&args, Some(&isolated), None)?;
+    Ok(Some(cache))
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary f404bd44b20df3b2c3f278151f036c0e67c4ca5e90c2c01328f0e8b93b9bedb1 Stage only the selected Lake targets completed by the ordinary build and bind their mapping to the protected spool.
+fn stage(
+    publisher: &Path,
+    workspace: &Path,
+    key_before: &str,
+    selected: &Selection,
+    work: &Path,
+    spool: &Path,
+    env: &Environment,
+) -> Result<()> {
+    let bundle = spool.join(selected.profile);
+    if bundle.try_exists()? {
+        return Ok(());
+    }
+    fs::create_dir_all(spool)?;
+    let artifacts = work.join("facets");
+    lake::comparison_facets(
+        "stage",
+        publisher,
+        &workspace.join("lakefile.toml"),
+        &work.join("stage-cache"),
+        &artifacts,
+        &selected.facets,
+    )?;
+    ensure!(
+        key(workspace, publisher, selected, env)? == key_before,
+        "default comparison compiler inputs changed during staging"
+    );
+    let members = fs::read_dir(&artifacts)?
+        .map(|entry| {
+            entry?
+                .file_name()
+                .into_string()
+                .map_err(|_| std::io::Error::other("non-UTF8 default comparison artifact"))
+        })
+        .collect::<std::io::Result<Set>>()?;
+    let mut local = env.clone();
+    local.remove("GH_TOKEN");
+    local.remove("OMEGA_COMPILER_PRODUCT_TOKEN");
+    let source = output(
+        &argv!["git", "rev-parse", "--verify", "HEAD"],
+        Some(&local),
+        None,
+    )?;
+    let request = work.join("stage-request.json");
+    fs::write(
+        &request,
+        serde_json::to_vec(&json!({
+            "source": source.trim(), "input_sha256": key_before, "files": members,
+        }))?,
+    )?;
+    let _ = output(
+        &argv![
+            publisher,
+            "stage-generated-product",
+            request,
+            artifacts,
+            bundle
+        ],
+        Some(&local),
+        None,
+    )?;
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 86576fbe7eb43e9ca20416e40dcfa8b2e487238504c39ae4561d515c5e00b96b Keep a valid live executable ahead of shared restore, and use the original Lake build on misses and rejections.
+pub(crate) fn build(planner: bool, environment: Option<&Environment>) -> Result<()> {
+    build_in(
+        &path(lake::MATHLIB),
+        ComparisonBuild::Native(planner),
+        environment,
+        &clean(),
+    )
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary a721364b5f34471bd43475804ec0d79d7b24a757257a8009c9364772aa0775f9 Build exactly the marker-reachable terminal roots in the default comparison workspace.
+pub(crate) fn build_modules(roots: &Names) -> Result<()> {
+    build_in(
+        &path(lake::MATHLIB),
+        ComparisonBuild::Modules(roots),
+        None,
+        &clean(),
+    )
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 8d2f863e5ca68d27cc8ce464ab6daacadc1e2ff8de378cb6a7d00794bcb47111 Use the actual comparison workspace for the live command and the isolated cache boundary.
+fn build_in(
+    workspace: &Path,
+    requested: ComparisonBuild<'_>,
+    environment: Option<&Environment>,
+    env: &Environment,
+) -> Result<()> {
+    let selected = selection(requested);
+    let profile = selected.profile;
+    let build = [
+        args!["lake", "-d", workspace, "build"],
+        selected.targets.clone(),
+    ]
+    .concat();
+    let cold = || checked(&build, invoke(workspace, &build, environment, None, false)?).map(drop);
+    let setting = |name| {
+        env.get(name)
+            .map(Path::new)
+            .filter(|value| value.is_absolute())
+    };
+    let publisher = setting("OMEGA_COMPILER_PRODUCT_PUBLISHER");
+    let reader = setting("OMEGA_COMPILER_PRODUCT_READER");
+    let spool = setting("OMEGA_COMPILER_PRODUCT_SPOOL");
+    let Some(publisher) = publisher.filter(|_| reader.is_some() || spool.is_some()) else {
+        return cold();
+    };
+    let probe = [
+        args!["lake", "-d", workspace, "--no-cache", "--no-build", "build"],
+        if selected.executable.is_some() {
+            selected.facets.clone()
+        } else {
+            selected.targets.clone()
+        },
+    ]
+    .concat();
+    if selected
+        .executable
+        .is_none_or(|executable| workspace.join(".lake/build/bin").join(executable).is_file())
+    {
+        let probe_status = || {
+            invoke(workspace, &probe, environment, None, true)
+                .ok()
+                .and_then(|output| output.status.code())
+        };
+        let status = probe_status();
+        if native_ready(status) {
+            return Ok(());
+        }
+        // The Portable reference overlay and the default comparison workspace
+        // share buildDir but write different traces for the Commands module.
+        if refresh_planner_dependency(matches!(requested, ComparisonBuild::Native(true)), status) {
+            let refresh = argv![
+                "lake",
+                "-d",
+                workspace,
+                "--no-cache",
+                "build",
+                "+OmegaBuild.Commands:olean"
+            ];
+            if invoke(workspace, &refresh, environment, None, true)
+                .is_ok_and(|output| native_ready(output.status.code()))
+                && native_ready(probe_status())
+            {
+                return Ok(());
+            }
+        }
+    }
+    let prepare = || -> Result<_> {
+        let work = tempfile::tempdir_in(workspace.join(".lake"))?;
+        let key = key(workspace, publisher, &selected, env)?;
+        Ok((work, key))
+    };
+    let (work, key) = match prepare() {
+        Ok(preparation) => preparation,
+        Err(error) => {
+            eprintln!("Omega {profile} compiler inputs unavailable: {error:#}");
+            return cold();
+        }
+    };
+    if let Some(reader) = reader {
+        let result = restore(
+            publisher,
+            reader,
+            profile,
+            &key,
+            work.path(),
+            workspace,
+            &selected.facets,
+            env,
+        )
+        .and_then(|cache| {
+            let Some(cache) = cache else { return Ok(false) };
+            let mut isolated = environment.cloned().unwrap_or_else(clean);
+            strict_cache::cache_environment(&mut isolated, &cache);
+            checked(
+                &probe,
+                invoke(workspace, &probe, Some(&isolated), None, true)?,
+            )?;
+            Ok(true)
+        });
+        match result {
+            Ok(true) => {
+                println!("Omega {profile} compiler cache accepted {key}");
+                return Ok(());
+            }
+            Ok(false) => (),
+            Err(error) => eprintln!("Omega {profile} compiler cache unavailable: {error:#}"),
+        }
+    }
+    cold()?;
+    if let Some(spool) = spool {
+        if let Err(error) = stage(
+            publisher,
+            workspace,
+            &key,
+            &selected,
+            work.path(),
+            spool,
+            env,
+        ) {
+            eprintln!("Omega {profile} compiler cache staging failed: {error:#}");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn comparison_native_profiles_have_separate_targets_and_product_addresses() {
+    assert_eq!(
+        comparison_native_profile(true),
+        (
+            "comparison-planner",
+            "omegaBackendPlan",
+            "omegaBackendPlan:exe",
+            "OmegaBuild.Plan"
+        )
+    );
+    assert_eq!(
+        comparison_native_profile(false),
+        (
+            "comparison-auditor",
+            "omegaAudit",
+            "omegaAudit:exe",
+            "OmegaChecks.Audit"
+        )
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn default_comparison_modules_restore_all_selected_facets_before_using_live_outputs() -> Result<()>
+{
+    use std::cell::RefCell;
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{ExitStatus, Output};
+    use std::rc::Rc;
+
+    for outcome in ["local", "accepted", "rejected"] {
+        let scratch = tempfile::tempdir()?;
+        let workspace = scratch.path().canonicalize()?;
+        fs::create_dir(workspace.join(".lake"))?;
+        fs::write(
+            workspace.join("lakefile.toml"),
+            "name = \"omegamathMathlibChecks\"",
+        )?;
+        fs::write(workspace.join("lake-manifest.json"), "locked inputs")?;
+        fs::write(workspace.join("lean-toolchain"), "fixed toolchain")?;
+        let roots = args!["OmegaMath.A", "OmegaMath.B"];
+        let env = Map::from([
+            (
+                "OMEGA_COMPILER_PRODUCT_PUBLISHER".into(),
+                "/fixture/publisher".into(),
+            ),
+            (
+                "OMEGA_COMPILER_PRODUCT_READER".into(),
+                "/fixture/reader".into(),
+            ),
+            ("RUNNER_OS".into(), "Linux".into()),
+            ("RUNNER_ARCH".into(), "X64".into()),
+            ("ImageOS".into(), "ubuntu24".into()),
+            ("ImageVersion".into(), "fixture".into()),
+        ]);
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let observed = calls.clone();
+        let cwd = workspace.clone();
+        MOCK.with(|slot| {
+            *slot.borrow_mut() = Some(Box::new(move |cmd, _| {
+                let args = cmd.get_args().map(|arg| arg.to_str().unwrap()).collect::<Vec<_>>();
+                let isolated = cmd.get_envs().any(|(k, v)| k == "LAKE_CACHE_DIR" && v.is_some());
+                let (status, data) = match cmd.get_program().to_str().unwrap() {
+                    "lake" => {
+                        assert_eq!(cmd.get_current_dir(), Some(cwd.as_path()));
+                        if args[2] == "build" {
+                            assert_eq!(args[3..], ["+OmegaMath.A", "+OmegaMath.B"]);
+                            observed.borrow_mut().push("ordinary build");
+                            (0, String::new())
+                        } else {
+                            assert_eq!(args[2..], ["--no-cache", "--no-build", "build", "+OmegaMath.A", "+OmegaMath.B"]);
+                            observed.borrow_mut().push(if isolated { "materialize both" } else { "local check" });
+                            (if isolated || outcome == "local" { 0 } else { 3 }, String::new())
+                        }
+                    }
+                    "/fixture/publisher" if args[0] == "compiler-source-keys" => {
+                        assert_eq!(cmd.get_current_dir(), Some(cwd.as_path()));
+                        assert_eq!(args[1..], ["OmegaMath.A", "OmegaMath.B"]);
+                        observed.borrow_mut().push("selected closure");
+                        (0, json!({"targets":{"OmegaMath.A":{"key":"a".repeat(64)},"OmegaMath.B":{"key":"b".repeat(64)}}}).to_string())
+                    }
+                    "/fixture/reader" => {
+                        assert_eq!(args[..2], ["fetch-compiler-product", "comparison-modules"]);
+                        observed.borrow_mut().push("protected lookup");
+                        let bundle = Path::new(args[3]).join("bundle");
+                        fs::create_dir(&bundle)?;
+                        fs::write(bundle.join("receipt.json"), json!({
+                            "request":{"source":"fixed","input_sha256":args[2],"files":["outputs.jsonl"]},
+                        }).to_string())?;
+                        (0, json!({"bundle":bundle,"source":"fixed","receipt_sha256":"fixture"}).to_string())
+                    }
+                    "/fixture/publisher" => {
+                        assert_eq!(args[0], "restore-generated-product");
+                        assert_eq!(args[11..], ["--facet=+OmegaMath.A:olean", "--facet=+OmegaMath.B:olean"]);
+                        observed.borrow_mut().push("verify both");
+                        (if outcome == "accepted" { 0 } else { 1 }, String::new())
+                    }
+                    _ => panic!("unexpected command: {cmd:?}"),
+                };
+                Ok(Output { status: ExitStatus::from_raw(status << 8), stdout: data.into_bytes(), stderr: vec![] })
+            }));
+        });
+        let result = build_in(&workspace, ComparisonBuild::Modules(&roots), None, &env);
+        MOCK.with(|slot| slot.borrow_mut().take());
+        result?;
+        let expected: &[&str] = match outcome {
+            "local" => &["local check"],
+            "accepted" => &[
+                "local check",
+                "selected closure",
+                "protected lookup",
+                "verify both",
+                "materialize both",
+            ],
+            _ => &[
+                "local check",
+                "selected closure",
+                "protected lookup",
+                "verify both",
+                "ordinary build",
+            ],
+        };
+        assert_eq!(*calls.borrow(), expected);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> Result<()> {
+    use std::cell::RefCell;
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{ExitStatus, Output};
+    use std::rc::Rc;
+
+    for (local, fault) in [
+        (true, "unused"),
+        (true, "overlay"),
+        (true, "stale"),
+        (true, "probe-failure"),
+        (false, "missing"),
+        (false, "wrong-workspace"),
+        (false, "corrupt"),
+        (false, "accepted"),
+    ] {
+        let scratch = tempfile::tempdir()?;
+        let workspace = scratch.path().canonicalize()?;
+        fs::create_dir_all(workspace.join(".lake/build/bin"))?;
+        fs::write(
+            workspace.join("lakefile.toml"),
+            "name = \"omegamathMathlibChecks\"",
+        )?;
+        fs::write(
+            workspace.join("lake-manifest.json"),
+            "locked dependency fixture",
+        )?;
+        fs::write(workspace.join("lean-toolchain"), "toolchain fixture")?;
+        let executable = workspace.join(".lake/build/bin/omegaBackendPlan");
+        if local {
+            fs::write(&executable, "local plan fixture")?;
+        }
+        let env: Environment = [
+            ("OMEGA_COMPILER_PRODUCT_PUBLISHER", "/fixture/publisher"),
+            ("OMEGA_COMPILER_PRODUCT_READER", "/fixture/reader"),
+            ("RUNNER_OS", "Linux"),
+            ("RUNNER_ARCH", "X64"),
+            ("ImageOS", "ubuntu24"),
+            ("ImageVersion", "fixture"),
+        ]
+        .into_iter()
+        .map(|(name, value)| (name.into(), value.into()))
+        .collect();
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let observed = calls.clone();
+        let observed_workspace = workspace.clone();
+        MOCK.with(|mock| {
+            *mock.borrow_mut() = Some(Box::new(move |cmd, input| {
+                assert!(input.is_none());
+                let args = cmd.get_args().map(|arg| arg.to_str().unwrap()).collect::<Vec<_>>();
+                let mut code = 0;
+                let output = match cmd.get_program().to_str().unwrap() {
+                    "lake" => {
+                        assert_eq!(cmd.get_current_dir(), Some(observed_workspace.as_path()));
+                        assert_eq!(args[1], observed_workspace.to_str().unwrap());
+                        if args[2..] == ["--no-cache", "build", "+OmegaBuild.Commands:olean"] {
+                            assert!(local);
+                            observed.borrow_mut().push("refresh comparison dependency");
+                            return Ok(Output { status: ExitStatus::from_raw(0), stdout: vec![], stderr: vec![] });
+                        }
+                        if args[2] == "--no-cache" {
+                            assert!(local || fault == "accepted");
+                            assert_eq!(args[2..], ["--no-cache", "--no-build", "build", "omegaBackendPlan:exe"]);
+                            if local {
+                                if fault == "stale" || (fault == "overlay" && observed.borrow().is_empty()) {
+                                    code = 3;
+                                } else if fault == "probe-failure" {
+                                    code = 1;
+                                }
+                                observed.borrow_mut().push("local check");
+                            } else {
+                                let environment = cmd.get_envs().collect::<Vec<_>>();
+                                let cache = environment.iter().find(|(name, _)| *name == "LAKE_CACHE_DIR").unwrap().1.unwrap();
+                                assert!(Path::new(cache).starts_with(observed_workspace.join(".lake")));
+                                assert_eq!(bytes(Path::new(cache).join("verified"))?, b"verified by scratch replay");
+                                fs::write(&executable, "restored plan fixture")?;
+                                observed.borrow_mut().push("live materialization");
+                            }
+                        } else {
+                            assert_eq!(args[2..], ["build", "omegaBackendPlan"]);
+                            assert_eq!(executable.exists(), local);
+                            fs::write(&executable, "ordinary compiled planner fixture")?;
+                            observed.borrow_mut().push("ordinary build");
+                        }
+                        String::new()
+                    }
+                    "/fixture/publisher" if args[0] == "compiler-source-keys" => {
+                        assert_eq!(cmd.get_current_dir(), Some(observed_workspace.as_path()));
+                        assert_eq!(args[1..], ["OmegaBuild.Plan"]);
+                        observed.borrow_mut().push("comparison identity");
+                        json!({"targets":{"OmegaBuild.Plan":{"key":"a".repeat(64)}},"environment":["comparison"]}).to_string()
+                    }
+                    "/fixture/reader" => {
+                        assert_eq!(args[..2], ["fetch-compiler-product", "comparison-planner"]);
+                        observed.borrow_mut().push("protected lookup");
+                        if matches!(fault, "missing" | "stale" | "probe-failure") {
+                            "null".into()
+                        } else {
+                            let bundle = Path::new(args[3]).join("bundle");
+                            fs::create_dir(&bundle)?;
+                            let key = if fault == "wrong-workspace" { "root-identity" } else { args[2] };
+                            fs::write(bundle.join("receipt.json"), json!({
+                                "request":{"source":"fixed","input_sha256":key,"files":["outputs.jsonl"]},
+                            }).to_string())?;
+                            json!({"bundle":bundle,"source":"fixed","receipt_sha256":"fixed-receipt"}).to_string()
+                        }
+                    }
+                    "/fixture/publisher" => {
+                        assert_eq!(args[0], "restore-generated-product");
+                        assert_eq!(args[7..9], ["accept-comparison-cache", "/fixture/publisher"]);
+                        assert_eq!(args[11], "--facet=omegaBackendPlan:exe");
+                        let config = lake::config(Path::new(args[9]))?;
+                        assert_eq!(config["name"].as_str(), Some("omegamathMathlibChecks"));
+                        assert!(Path::new(config["buildDir"].as_str().unwrap()).starts_with(observed_workspace.join(".lake")));
+                        if fault == "corrupt" {
+                            observed.borrow_mut().push("secure replay rejected");
+                            code = 1;
+                        } else {
+                            let cache = Path::new(args[10]);
+                            fs::create_dir(cache)?;
+                            fs::write(cache.join("verified"), "verified by scratch replay")?;
+                            observed.borrow_mut().push("secure replay accepted");
+                        }
+                        String::new()
+                    }
+                    _ => panic!("unexpected command: {cmd:?}"),
+                };
+                Ok(Output { status: ExitStatus::from_raw(code << 8), stdout: output.into_bytes(), stderr: b"artifact fixture".to_vec() })
+            }));
+        });
+        let result = build_in(&workspace, ComparisonBuild::Native(true), None, &env);
+        MOCK.with(|mock| mock.borrow_mut().take());
+        result?;
+        let expected: &[&str] = match (local, fault) {
+            (true, "overlay") => &[
+                "local check",
+                "refresh comparison dependency",
+                "local check",
+            ],
+            (true, "stale") => &[
+                "local check",
+                "refresh comparison dependency",
+                "local check",
+                "comparison identity",
+                "protected lookup",
+                "ordinary build",
+            ],
+            (true, "probe-failure") => &[
+                "local check",
+                "comparison identity",
+                "protected lookup",
+                "ordinary build",
+            ],
+            (true, _) => &["local check"],
+            (_, "corrupt") => &[
+                "comparison identity",
+                "protected lookup",
+                "secure replay rejected",
+                "ordinary build",
+            ],
+            (_, "accepted") => &[
+                "comparison identity",
+                "protected lookup",
+                "secure replay accepted",
+                "live materialization",
+            ],
+            _ => &["comparison identity", "protected lookup", "ordinary build"],
+        };
+        assert_eq!(*calls.borrow(), expected);
+        let file = workspace.join(".lake/build/bin/omegaBackendPlan");
+        assert_eq!(
+            bytes(&file)?,
+            if local && matches!(fault, "unused" | "overlay") {
+                &b"local plan fixture"[..]
+            } else if fault == "accepted" {
+                &b"restored plan fixture"[..]
+            } else {
+                &b"ordinary compiled planner fixture"[..]
+            }
+        );
+    }
+    Ok(())
+}

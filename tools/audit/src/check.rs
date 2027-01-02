@@ -10,6 +10,19 @@ pub fn run_full(full: bool, incremental: bool, has_scope: bool, changed: bool) -
     full || incremental || (!has_scope && !changed)
 }
 
+fn root_cache_variable(target: &str) -> (variable: Option<&'static str>)
+    ensures variable == if target@ == "omegaAudit"@ { Some("OMEGA_ROOT_AUDITOR_CACHE") }
+        else if target@ == "omegaBackendPlan"@ { Some("OMEGA_ROOT_PLANNER_CACHE") } else { None },
+{
+    if target == "omegaAudit" {
+        Some("OMEGA_ROOT_AUDITOR_CACHE")
+    } else if target == "omegaBackendPlan" {
+        Some("OMEGA_ROOT_PLANNER_CACHE")
+    } else {
+        None
+    }
+}
+
 pub fn generated_view(standalone: bool, imports_omega_init: bool, uses_host: bool) -> (view: Option<bool>)
     ensures
         (view is None) == (!standalone || !imports_omega_init),
@@ -193,7 +206,7 @@ pub fn entry() -> Result<u8> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 3c236a384cb38163434891d89801abaeb43690238adfc6918eabd3c75d5ea146 Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
+// verus-boundary a0220b768c91c87da4e2137fd56c7571c410964da88883f55cb6bfe1dc18cc4e Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
 fn check(args: Check) -> Result<()> {
     if let Some(file) = args.write_scope {
         let scope = scope::discover(&args.changed.unwrap())?;
@@ -220,7 +233,7 @@ fn check(args: Check) -> Result<()> {
             scope.common.len()
         );
     } else if let Some(names) = args.library {
-        run(&argv!["lake", "build", "omegaAudit"], None)?;
+        root_native("omegaAudit")?;
         ContextData::load()?.library(&names, false)?;
     } else if run_full(
         args.full,
@@ -268,16 +281,19 @@ fn check(args: Check) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 320c7259549336ac7b30f4e85edefcf53ac271aa0f159ac58e216934037e7225 Runs the registered root native target with a private cache already accepted by the CI reader.
+// verus-boundary 20fd82e844f713a6cec26125c4025f74d73d3143304507b94e922814e15721b9 Bind the selected native target to the private cache already accepted by the CI reader.
+pub fn root_native_environment(target: &str) -> Option<Environment> {
+    let variable = root_cache_variable(target)?;
+    let dir = std::env::var_os(variable).filter(|value| !value.is_empty())?;
+    let mut env = process::clean();
+    strict_cache::cache_environment(&mut env, Path::new(&dir));
+    Some(env)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 9a00834a5a6cd7b8ee76cd6290b939d6c049c2e26ce4b6c2068b440a32f3687e Build the requested native target in the root workspace with its accepted cache if present.
 fn root_native(target: &str) -> Result<()> {
-    let cache = std::env::var("OMEGA_ROOT_NATIVE_CACHE").ok().map(|dir| {
-        let mut env = process::clean();
-        env.insert("LAKE_CACHE_DIR".into(), dir);
-        env.insert("LAKE_ARTIFACT_CACHE".into(), "true".into());
-        env.insert("LAKE_RESTORE_ARTIFACTS".into(), "true".into());
-        env
-    });
-    run(&argv!["lake", "build", target], cache.as_ref())
+    run(&argv!["lake", "build", target], root_native_environment(target).as_ref())
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -294,7 +310,7 @@ impl ContextData {
         Ok(Self { env, graph })
     }
 
-    // verus-boundary 3cf4327d4c3cab1e37945ca4ea2e31d4d4e295d7f4907b299c966d47eab44cac Build strict targets and their records, compare the records with the observed closure and on request replay that closure without them.
+    // verus-boundary e6812a26c007c78467dd51f0f7574000615c070d0d7072b5139dd6bd70ffbb76 Build strict targets and their records, compare the records with the observed closure and on request replay that closure without them.
     pub fn library(&self, names: &[String], whole: bool) -> Result<()> {
         let g = &self.graph;
         for n in names {
@@ -398,10 +414,10 @@ impl ContextData {
         }
         let roots = terminal(g, &modules.iter().cloned().collect());
         if !roots.is_empty() {
+            comparison_native::build(false, None)?;
             run(
                 &mathlib(&argv![
                     "build",
-                    "omegaAudit",
                     format!("+{}", scope::CERT),
                     "+OmegaChecks.InitCompiler.ProofRules"
                 ]),

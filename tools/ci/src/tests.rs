@@ -1110,7 +1110,7 @@ fn complete_draft_retry_and_immutable_promotion() {
     fs::create_dir(&dir).unwrap();
     fs::write(dir.join(ARCHIVE), b"linux archive").unwrap();
     let cache = dir.join(snapshot::ARCHIVE);
-    snapshot::fixture(&cache, SHA, 45, 2).unwrap();
+    snapshot::fixture(&cache, SHA, 45, 2, &"d".repeat(64)).unwrap();
     let digest = format!("{:x}", Sha256::digest(fs::read(&cache).unwrap()));
     for scenario in [
         "new",
@@ -1280,7 +1280,7 @@ fn release_requires_a_separate_ci_cache_and_no_extra_archives() {
         }
         if defect != "missing cache" {
             let cache = tmp.path().join(snapshot::ARCHIVE);
-            snapshot::fixture(&cache, SHA, 45, 2).unwrap();
+            snapshot::fixture(&cache, SHA, 45, 2, &"d".repeat(64)).unwrap();
             let hash = Sha256::digest(fs::read(cache).unwrap());
             env.insert("CI_ARTIFACT".into(), format!("omega-ci-build-2-{hash:x}"));
         }
@@ -1317,7 +1317,7 @@ fn rc_rejects_a_cache_from_a_different_source_run_attempt_or_digest_before_stagi
         let tmp = tempfile::tempdir().unwrap();
         fs::write(tmp.path().join(ARCHIVE), b"arm").unwrap();
         let file = tmp.path().join(snapshot::ARCHIVE);
-        snapshot::fixture(&file, source, run, attempt).unwrap();
+        snapshot::fixture(&file, source, run, attempt, &"d".repeat(64)).unwrap();
         let digest = if tamper {
             "0".repeat(64)
         } else {
@@ -1533,6 +1533,11 @@ fn native_cache_uses_exact_protected_facet_and_only_adopts_verified_replay() {
             root,
         ).unwrap();
         assert_eq!(root.join("environment").exists(), expected, "{change} {replay}");
+        if expected {
+            let environment = fs::read_to_string(root.join("environment")).unwrap();
+            let cache = environment.strip_prefix("OMEGA_ROOT_AUDITOR_CACHE=").unwrap();
+            assert!(Path::new(cache.trim_end()).starts_with(root));
+        }
         assert_eq!(root.join("output").exists(), expected, "{change} {replay}");
         assert_eq!(checked_bundle, usize::from(change.is_empty()), "{change}");
         assert_eq!(downloads, usize::from(!matches!(change,"PR"|"wrong platform")), "{change}");
@@ -1647,6 +1652,29 @@ fn only_fresh_records_from_protected_pushes_are_staged() {
 }
 
 #[test]
+fn initport_native_payload_has_capacity_for_the_full_generated_consumer() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let env = cache_env(tmp.path());
+    let key = "9".repeat(64);
+    let bundle = tmp.path().join("bundle");
+    fs::create_dir(&bundle)?;
+    fs::write(bundle.join("receipt.json"), serde_json::to_vec(&json!({
+        "request":{"source":SHA,"input_sha256":key}
+    }))?)?;
+    let payload = fs::File::create(bundle.join("payload.tar.gz"))?;
+    payload.set_len(230 * 1024 * 1024)?;
+    assert!(cache::prepare_product(&env, "comparison", &key, &bundle).is_err());
+    assert!(!bundle.join("producer.json").exists());
+    payload.set_len(385 * 1024 * 1024)?;
+    assert!(cache::prepare_product(&env, "initport", &key, &bundle).is_err());
+    assert!(!bundle.join("producer.json").exists());
+    payload.set_len(230 * 1024 * 1024)?;
+    cache::prepare_product(&env, "initport", &key, &bundle)?;
+    assert!(fs::read_to_string(tmp.path().join("output"))?.contains("name=omega-compiler-initport-v1-"));
+    Ok(())
+}
+
+#[test]
 fn comparison_upload_can_carry_a_hosted_sibling_without_another_download() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let producer = json!({"sha":SHA});
@@ -1663,9 +1691,9 @@ fn comparison_upload_can_carry_a_hosted_sibling_without_another_download() -> Re
             ("hosted/receipt.json", sibling),
             ("hosted/payload.tar.gz", payload),
         ]);
-        assert!(cache::extract_product_bundle(&raw, &producer, &tmp.path().join("denied"), false).is_err());
+        assert!(cache::extract_product_bundle(&raw, &producer, &tmp.path().join("denied"), "native").is_err());
         let path = tmp.path().join(name);
-        let ((_, root), hosted) = cache::extract_product_bundle(&raw, &producer, &path, true)?;
+        let ((_, root), hosted) = cache::extract_product_bundle(&raw, &producer, &path, "comparison")?;
         assert_eq!(root["request"]["source"], SHA);
         assert_eq!(fs::read(path.join("payload.tar.gz"))?, b"comparison");
         assert_eq!(hosted.is_some(), accepted, "{name}");
@@ -1675,6 +1703,40 @@ fn comparison_upload_can_carry_a_hosted_sibling_without_another_download() -> Re
             assert_eq!(fs::read(path.join("hosted/payload.tar.gz"))?, b"hosted");
         }
     }
+    Ok(())
+}
+
+#[test]
+fn cache_curl_failure_keeps_a_bounded_diagnostic() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let mut stderr = b"curl: (18) end of response with 41 bytes missing\n".to_vec();
+    stderr.extend_from_slice(&[b'x'; 4096]);
+    stderr.extend_from_slice(b"unretained diagnostic tail");
+    let error = cache::fetch_product(
+        &mut |command, input| {
+            assert_eq!(command.get_program(), "curl");
+            assert_eq!(input, b"Authorization: Bearer test-credential\n");
+            Ok(Output {
+                status: ExitStatus::from_raw(18 << 8),
+                stdout: b"cache-response-body-must-stay-private".to_vec(),
+                stderr: stderr.clone(),
+            })
+        },
+        &cache_env(tmp.path()),
+        "comparison",
+        &"7".repeat(64),
+        tmp.path(),
+    )
+    .unwrap_err();
+    let diagnostic = format!("{error:#}");
+    assert!(diagnostic.contains("exit status: 18"));
+    assert!(diagnostic.contains("curl: (18) end of response with 41 bytes missing"));
+    assert!(diagnostic.len() < 1300, "curl diagnostic exceeds the log bound");
+    assert!(diagnostic.contains("after receiving 37 response bytes"));
+    assert!(diagnostic.contains("retaining 1024 of "));
+    assert!(!diagnostic.contains("unretained diagnostic tail"));
+    assert!(!diagnostic.contains("cache-response-body-must-stay-private"));
+    assert!(fs::read_dir(tmp.path())?.next().is_none());
     Ok(())
 }
 
@@ -1708,12 +1770,13 @@ fn compiler_product_requires_the_protected_source_and_exact_input_before_handoff
     assert_eq!(fs::read_to_string(root.join("output")).unwrap(),
                format!("name={name}\npath={}\n", bundle.display()));
     assert_eq!(serde_json::from_slice::<Value>(&fs::read(bundle.join("producer.json")).unwrap()).unwrap(), producer);
+    service.batch("dev", &[("receipt.json", &receipt_bytes), ("payload.tar.gz", b"interrupted")], "");
     let wrong_receipt = json!({"request":{"files":["outputs.jsonl"], "source":HEAD, "input_sha256":module_key}});
     let wrong_bytes = serde_json::to_vec(&wrong_receipt).unwrap();
     service.batch("dev", &[("receipt.json", &wrong_bytes), ("payload.tar.gz", b"wrong")], "");
-    let second_receipt = json!({"request":{"files":["outputs.jsonl"], "source":format!("{:040x}", 2), "input_sha256":module_key}});
-    let second_bytes = serde_json::to_vec(&second_receipt).unwrap();
-    service.batch("dev", &[("receipt.json", &second_bytes), ("payload.tar.gz", b"right")], "");
+    let accepted_receipt = json!({"request":{"files":["outputs.jsonl"], "source":format!("{:040x}", 3), "input_sha256":module_key}});
+    let accepted_bytes = serde_json::to_vec(&accepted_receipt).unwrap();
+    service.batch("dev", &[("receipt.json", &accepted_bytes), ("payload.tar.gz", b"right")], "");
     for (i, artifact) in service.artifacts.iter_mut().enumerate() {
         artifact["name"] = json!(name);
         let jobs = service.replies.get_mut(&format!("actions/runs/{}/attempts/2/jobs?per_page=100", i+1)).unwrap();
@@ -1733,6 +1796,17 @@ fn compiler_product_requires_the_protected_source_and_exact_input_before_handoff
                 return Ok(ok(json!({"artifacts":service.artifacts}).to_string()));
             }
             downloads += usize::from(path.ends_with("/zip"));
+            if path == "actions/artifacts/1/zip" {
+                assert!(a.windows(2).any(|pair| pair == ["--max-filesize", &service.artifacts[0]["size_in_bytes"].to_string()]));
+                return Ok(Output {
+                    status: ExitStatus::from_raw(18 << 8),
+                    stdout: b"partial-zip-bytes-must-stay-private".to_vec(),
+                    stderr: b"curl: (18) end of response with 41 bytes missing".to_vec(),
+                });
+            }
+            if path == "actions/artifacts/2/zip" {
+                assert!(fs::read_dir(&intake)?.next().is_none());
+            }
             Ok(service.replies.get(path).map_or_else(failure, ok))
         },
         &env,
@@ -1740,7 +1814,7 @@ fn compiler_product_requires_the_protected_source_and_exact_input_before_handoff
         &module_key,
         &intake,
     ).unwrap();
-    assert_eq!(downloads, 2);
+    assert_eq!(downloads, 3);
     let entries = fs::read_dir(intake).unwrap().collect::<std::io::Result<Vec<_>>>().unwrap();
     assert_eq!(entries.len(), 1);
     assert_eq!(fs::read(entries[0].path().join("bundle/payload.tar.gz")).unwrap(), b"right");
@@ -2856,6 +2930,8 @@ fn actions_restores_only_lake_outputs_when_cargo_sources_change() -> Result<()> 
 
 #[test]
 fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Result<()> {
+    // The previous full key keeps the Lean path and the Markdown blob.
+    let historical_key = "bbc06a280ae4cb15f5ab30281844a8710e411d53bc1f5fefbf63348382eee332";
     for scenario in [
         "missing cache",
         "corrupt cache",
@@ -2869,18 +2945,54 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
         "broken manifest",
         "required release",
         "required absent",
+        "required historical",
+        "required historical wrong head",
+        "required historical wrong key",
+        "required historical wrong ZIP key",
+        "required historical wrong ZIP source",
+        "required historical damaged asset",
+        "required historical wrong attempt",
+        "required historical wrong tag",
+        "required release wrong head",
+        "ordinary historical",
     ] {
         let tmp = tempfile::tempdir()?;
         let dest = tempfile::tempdir()?;
         let mut env = snapshot_env(tmp.path());
         let file = tmp.path().join("release.zip");
-        snapshot::fixture(&file, SHA, 1, 2)?;
+        let current_key = "d".repeat(64);
+        let checkout = if scenario.ends_with("wrong head") {
+            HEAD
+        } else {
+            SHA
+        };
+        let archive_key = if scenario.contains("historical")
+            && !scenario.ends_with("wrong ZIP key")
+        {
+            historical_key
+        } else {
+            &current_key
+        };
+        let archive_source = if scenario.ends_with("wrong ZIP source") {
+            HEAD
+        } else {
+            SHA
+        };
+        snapshot::fixture(&file, archive_source, 1, 2, archive_key)?;
         let bytes = fs::read(&file)?;
         let asset = |id: u64, name: &str, data: &[u8]| json!({"id":id,"name":name,"size":data.len(),"digest":format!("sha256:{:x}",Sha256::digest(data))});
         let cache = asset(22, snapshot::ARCHIVE, &bytes);
+        let wrong_key = "a".repeat(64);
+        let manifest_key = if scenario.ends_with("wrong key") {
+            &wrong_key
+        } else if scenario.contains("historical") {
+            historical_key
+        } else {
+            &current_key
+        };
         let manifest = json!({"repository":REPO,"source":SHA,"ci_run":1,
-            "ci_attempt":if scenario=="wrong attempt" {3} else {2},
-            "ci_cache_key":if scenario=="wrong key" {"a".repeat(64)} else {"d".repeat(64)},
+            "ci_attempt":if scenario.ends_with("wrong attempt") {3} else {2},
+            "ci_cache_key":manifest_key,
             "assets":{(snapshot::ARCHIVE):cache["digest"]}});
         let wrong = json!({"ci_cache_key":"b".repeat(64)}).to_string();
         let data = manifest.to_string();
@@ -2942,7 +3054,7 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
                     }
                     .to_vec();
                     assert_eq!(a[8], body.len().to_string());
-                    if (id == "22" && scenario == "damaged asset")
+                    if (id == "22" && scenario.ends_with("damaged asset"))
                         || (id == "11" && scenario == "broken manifest")
                     {
                         body[0] ^= 1;
@@ -2955,6 +3067,35 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
                 }
                 assert!(stdin.is_empty());
                 if a[0] == "git" {
+                    if a == ["git", "rev-parse", "--verify", "HEAD"] {
+                        assert!(scenario.starts_with("required"));
+                        return Ok(ok(checkout));
+                    }
+                    if a[1] == "ls-tree" {
+                        assert_eq!(
+                            a,
+                            [
+                                "git",
+                                "ls-tree",
+                                "-rz",
+                                SHA,
+                                "--",
+                                "lean-toolchain",
+                                "lakefile.toml",
+                                "lake-manifest.json",
+                                "src",
+                                "strict",
+                                "checks/mathlib",
+                                "tools/ci",
+                                "tools/audit",
+                                "tools/initport"
+                            ]
+                        );
+                        return Ok(ok(format!(
+                            "100644 blob {SHA}\tsrc/A.lean\0\
+                             100644 blob {SHA}\tsrc/README.md\0"
+                        )));
+                    }
                     return Ok(deleted(&a, "src/Gone.lean\0"));
                 }
                 if a[2].contains("/actions/") {
@@ -2976,23 +3117,45 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
                 assert_eq!(a[2], format!("repos/{REPO}/git/matching-refs/tags/{RC}"));
                 Ok(ok(
                     json!([{"ref":format!("refs/tags/{RC}"),"object":{"type":"commit",
-                "sha":if scenario=="wrong tag"{HEAD}else{SHA}}}])
+                "sha":if scenario.ends_with("wrong tag"){HEAD}else{SHA}}}])
                     .to_string(),
                 ))
             },
             &env,
             dest.path(),
         );
-        if scenario == "required absent" {
-            assert!(result.is_err());
-            assert!(requests.is_empty());
+        if scenario.starts_with("required")
+            && !matches!(
+                scenario,
+                "required release" | "required release wrong head" | "required historical"
+            )
+        {
+            assert!(result.is_err(), "{scenario}");
+            let downloads: &[&str] = if scenario == "required absent" {
+                &[]
+            } else if scenario.ends_with("wrong attempt")
+                || scenario.ends_with("wrong ZIP key")
+                || scenario.ends_with("wrong ZIP source")
+                || scenario.ends_with("damaged asset")
+            {
+                &["11", "22"]
+            } else {
+                &["11"]
+            };
+            assert_eq!(requests, downloads, "{scenario}");
+            assert!(!Path::new(&env["GITHUB_OUTPUT"]).exists(), "{scenario}");
             assert!(fs::read_dir(dest.path())?.next().is_none());
             continue;
         }
-        result?;
+        result.with_context(|| scenario.to_string())?;
         let hit = matches!(
             scenario,
-            "missing cache" | "corrupt cache" | "digest mismatch" | "required release"
+            "missing cache"
+                | "corrupt cache"
+                | "digest mismatch"
+                | "required release"
+                | "required release wrong head"
+                | "required historical"
         );
         let source = if hit { "Release" } else { "cold" };
         assert_eq!(
@@ -3001,7 +3164,7 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
             "{scenario}"
         );
         if hit {
-            if scenario == "required release" {
+            if scenario.starts_with("required") {
                 assert_eq!(requests, ["11", "22"]);
             } else {
                 assert_eq!(requests, ["33", "11", "22"]);

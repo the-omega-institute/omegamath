@@ -1,4 +1,11 @@
 #[cfg(not(verus_keep_ghost))]
+pub enum Views {
+    Isolated,
+    BuildHosted,
+    RestoreHosted,
+}
+
+#[cfg(not(verus_keep_ghost))]
 use super::*;
 #[cfg(not(verus_keep_ghost))]
 use omega_audit::{Graph, audit_environment, source_fingerprint};
@@ -254,8 +261,26 @@ pub(crate) fn graph(product: &Path) -> Result<Graph> {
         serde_json::from_value(read_json(&product.join("modules.json"))?)?;
     Ok(rows.into_iter().collect())
 }
+
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 583aec1f916648d0beeff55cbf93c4f73a1a480ef4f3cdffdca40ca1c62b92cf Drive Lake, compare emitted rejections and archive kernel audit output
+// verus-boundary c117dfd29dd990de10c80fa1552d30ea29c092412237f9c2c3e888ae7d0140fd Reports the measured duration and actual result of the existing InitPort operation.
+fn measure<T>(phase: &str, operation: impl FnOnce() -> Result<T>) -> Result<T> {
+    use std::io::{self, Write};
+
+    let _ = writeln!(io::stderr(), "InitPort {phase} started");
+    let start = std::time::Instant::now();
+    let result = operation();
+    let status = if result.is_ok() { "completed" } else { "failed" };
+    let _ = writeln!(
+        io::stderr(),
+        "InitPort {phase} {status} in {:.2}s",
+        start.elapsed().as_secs_f64()
+    );
+    result
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 01eb5ef934a40b85e4ddd40638a25adf2abd3d284207475b8c9b2e88a1dd4637 Drive Lake, compare emitted rejections and archive kernel audit output
 pub fn generate(
     stage: &Path,
     product: &Path,
@@ -270,14 +295,11 @@ pub fn generate(
         .map(|n| (n, "explicit exclusion".into()))
         .collect();
     let mut rejected = fs::File::create(product.join("interface-rejections.jsonl"))?;
-    cmd!(
-        "lake",
-        "build",
-        "omegaAudit",
+    command::root_auditor(&[
         "+OmegaChecks.InitPort.Kernel",
         "+OmegaChecks.InitPort.GeneratedNative",
-        "+OmegaChecks.InitPort.MacroMethodsNative"
-    )
+        "+OmegaChecks.InitPort.MacroMethodsNative",
+    ])
     .run()?;
     lake(true)
         .args([
@@ -293,10 +315,9 @@ pub fn generate(
         call.command.envs(&env);
         call
     };
-    helper(false, "Kernel")
-        .arg("--prepare-quot")
-        .arg(&seed)
-        .run()?;
+    measure("quotient seed preparation", || {
+        helper(false, "Kernel").arg("--prepare-quot").arg(&seed).run()
+    })?;
     let order = stage.join("candidate-order.json");
     let edges = stage.join("candidate-edges.jsonl");
     let distribute = || -> Result<Graph> {
@@ -304,25 +325,24 @@ pub fn generate(
         if order.is_file() {
             modules.arg("--order").arg(&order);
         }
-        modules
-            .arg(&transfer)
-            .arg(&seed)
-            .arg(&artifact)
-            .args(roots)
-            .run()?;
+        measure("module distribution", || {
+            modules.arg(&transfer).arg(&seed).arg(&artifact).args(roots).run()
+        })?;
         graph(product)
     };
     loop {
         let exclusions = stage.join("exclusions.json");
         write_json(&exclusions, json!(omitted.iter().collect::<Vec<_>>()))?;
-        helper(false, "Kernel")
-            .arg(&seed)
-            .arg(&transfer)
-            .arg(product.join("inventory.jsonl"))
-            .arg(exclusions)
-            .args(roots)
-            .env("LEAN_ABORT_ON_PANIC", "1")
-            .run()?;
+        measure("kernel translation", || {
+            helper(false, "Kernel")
+                .arg(&seed)
+                .arg(&transfer)
+                .arg(product.join("inventory.jsonl"))
+                .arg(exclusions)
+                .args(roots)
+                .env("LEAN_ABORT_ON_PANIC", "1")
+                .run()
+        })?;
         let mut modules = distribute()?;
         if !order.is_file() && layers(&modules).is_err() {
             write_json(&order, json!(cyclic_declarations(&edges)?.1))?;
@@ -332,13 +352,15 @@ pub fn generate(
             cyclic_declarations(&edges)?.0
         } else {
             let results = stage.join("selection.jsonl");
-            run_reference("Select")
-                .arg(&artifact)
-                .arg(&seed)
-                .arg(&transfer)
-                .arg(&results)
-                .args(modules.keys())
-                .run()?;
+            measure("interface selection", || {
+                run_reference("Select")
+                    .arg(&artifact)
+                    .arg(&seed)
+                    .arg(&transfer)
+                    .arg(&results)
+                    .args(modules.keys())
+                    .run()
+            })?;
             let selected = pairs(&results)?;
             if selected.is_empty() {
                 break;
@@ -362,22 +384,23 @@ pub fn generate(
         }
         rejected.flush()?;
     }
-    run_reference("DuplicateSites").arg(product).run()?;
+    measure("duplicate theorem verification", || {
+        run_reference("DuplicateSites").arg(product).run()
+    })?;
     let graph = graph(product)?;
     let ordered = layers(&graph)?.into_iter().flatten().collect::<Vec<_>>();
-    helper(false, "ExportAxioms")
-        .arg(&artifact)
-        .args(graph.keys())
-        .run()?;
+    measure("axiom dependency verification", || {
+        helper(false, "ExportAxioms").arg(&artifact).args(graph.keys()).run()
+    })?;
     let inv = inventory(product)?;
-    native::compile(stage, product, &graph, &ordered, &inv)?;
+    measure("native build and probes", || {
+        native::compile(stage, product, &graph, &ordered, &inv)
+    })?;
     let mut audit = cmd!(".lake/build/bin/omegaAudit", "--exact-roots", &artifact);
     audit.command.envs(env);
-    audit
-        .args(graph.keys())
-        .arg("--")
-        .args(ordered)
-        .log(&product.join("audit.txt"))?;
+    measure("independent kernel replay", || {
+        audit.args(graph.keys()).arg("--").args(ordered).log(&product.join("audit.txt"))
+    })?;
     let count = |status: &str| inv.values().filter(|(s, _)| s == status).count();
     println!(
         "{} translated declarations; {} source seed declarations",
@@ -417,7 +440,7 @@ fn options(value: &toml::Value, prefix: &str, args: &mut Vec<String>) {
     }
 }
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b541095ff501125ce2920bcd64333afca4654d9d1f12b623faf245b5c04deec3 Schedule Lean compiler workers, compare fingerprints and run the downstream audit
+// verus-boundary cc070670cf21cbdd519d4957b7c4f11d4ebd6016587397c17c382bf5e81eca7c Schedule Lean compiler workers, compare fingerprints and run the downstream audit
 pub fn downstream(basis: &Path, product: &Path, jobs: usize, log: &str) -> Result<()> {
     let output = product.join("lib");
     fs::create_dir_all(&output)?;
@@ -520,7 +543,7 @@ pub fn downstream(basis: &Path, product: &Path, jobs: usize, log: &str) -> Resul
         .arg(&lib)
         .args(foundation.keys())
         .run()?;
-    cmd!("lake", "build", "omegaAudit").run()?;
+    command::root_auditor(&[]).run()?;
     let mut audit = cmd!(".lake/build/bin/omegaAudit", "--exact-roots", &paths);
     audit.command.envs(audit_environment()?);
     audit
@@ -537,32 +560,32 @@ pub fn downstream(basis: &Path, product: &Path, jobs: usize, log: &str) -> Resul
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary c710d83cf883f0fbed34aaeb0ac15213afb89cb5758cf65c465a7d3c39397fed Run the same strict and optional Hosted clients for compiled and restored library files.
+// verus-boundary 17d4430759c55aa9090d683cba219f0ad20c64bca96aba017b4b244bd2ca6212 Run the same strict and optional Hosted clients for compiled and restored library files.
 pub fn check_views(
-    stage: &Path, product: &Path, root: &str, isolated: bool, exclude_empty: bool,
+    stage: &Path, product: &Path, root: &str, views: Views, exclude_empty: bool,
     default_seed: bool,
 ) -> Result<bool> {
     let inventory = inventory(product)?;
     let consumers = here("consumers");
-    clients(stage, &product.join("lib"), &consumers, &inventory, false, default_seed)?;
-    if isolated {
-        return Ok(false);
+    let lib = product.join("lib");
+    clients(stage, &lib, &consumers, &inventory, false, default_seed)?;
+    let view = product.join("hosted");
+    match views {
+        Views::Isolated => return Ok(false),
+        Views::BuildHosted => omega_audit::make_view(&lib, &view)?,
+        Views::RestoreHosted => omega_audit::restore_view(&lib, &view)?,
     }
-    hosted(product, root, exclude_empty)?;
-    clients(stage, &product.join("hosted"), &consumers, &inventory, true, default_seed)?;
+    omega_audit::link_other_roots(&lib, &view)?;
+    hosted_clients(&view, &inventory, root, exclude_empty)?;
+    clients(stage, &view, &consumers, &inventory, true, default_seed)?;
     Ok(true)
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b8747c98cec5a2cca3151e8e4723f825978f8c95882fe316707f644e994234a1 Project hosted files and compile downstream Lean clients
-pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()> {
-    let lib = product.join("lib");
-    let view = product.join("hosted");
-    omega_audit::make_view(&lib, &view)?;
-    omega_audit::link_other_roots(&lib, &view)?;
-    let inv = inventory(product)?;
+// verus-boundary f04590dad0a964a6038650448c1cbd1d21ec0e8df9a89f05c027f778bf6bf832 Run the existing Hosted Lean clients against the prepared projection.
+fn hosted_clients(view: &Path, inv: &Inventory, consumer: &str, exclude_empty: bool) -> Result<()> {
     let mut probe = format!("import {consumer}\n");
-    if has(&inv, "Init.Data.Nat.Bitwise.Basic", "Nat.xor") {
+    if has(inv, "Init.Data.Nat.Bitwise.Basic", "Nat.xor") {
         probe.push_str("import OmegaInit.Data.Nat.Bitwise.Basic\nexample : Omega.Nat.xor 3 5 = 6 := rfl\nexample : Omega.Nat.xor 170141183460469241176420269455174533121 2722258935367507717151729825193436119053 = 2892400118827976939438684163170029797388 := rfl\n");
     }
     if matches!(consumer, "OmegaMath" | "OmegaInit.Prelude") {
@@ -570,7 +593,7 @@ pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()>
     }
     cmd!("lean", "--stdin")
         .input(probe)
-        .env("LEAN_PATH", &view)
+        .env("LEAN_PATH", view)
         .run()?;
     if consumer == "OmegaMath" {
         for root in ["OmegaInit", "OmegaMath"] {
@@ -579,7 +602,7 @@ pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()>
             );
             cmd!("lean", "--stdin")
                 .input(source)
-                .env("LEAN_PATH", &view)
+                .env("LEAN_PATH", view)
                 .run()?;
         }
     }
@@ -590,7 +613,7 @@ pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()>
         (
             "FinBasic",
             has(
-                &inv,
+                inv,
                 "Init.Data.Fin.Basic",
                 "Fin.elim0 Fin.coeToNat Fin.instOfNat",
             ),
@@ -602,7 +625,7 @@ pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()>
     ] {
         if run {
             cmd!("lean", here(&format!("consumers/{client}Consumer.lean")))
-                .env("LEAN_PATH", &view)
+                .env("LEAN_PATH", view)
                 .run()?;
         }
     }
@@ -621,7 +644,7 @@ pub fn hosted(product: &Path, consumer: &str, exclude_empty: bool) -> Result<()>
             .replace("_root_.", "Omega.");
         cmd!("lean", "--stdin")
             .input(source)
-            .env("LEAN_PATH", &view)
+            .env("LEAN_PATH", view)
             .run()?;
     }
     Ok(())
