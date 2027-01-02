@@ -53,6 +53,7 @@ roots = [
   "OmegaChecks.InitInventory.PointerObservations",
   "OmegaChecks.InitInventory.FiniteStringFolds",
   "OmegaChecks.Interface",
+  "OmegaChecks.ModuleRecord",
   "OmegaChecks.ModuleSurface",
   "OmegaChecks.Portable.Common",
 ]

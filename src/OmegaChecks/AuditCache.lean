@@ -5,16 +5,17 @@ open Lean
 
 namespace OmegaChecks.AuditCache
 
+/-- The importable files of a module in this search path, by extension. -/
+def parts (name : Name) : IO (Array (String × System.FilePath)) := do
+  let path ← findOLean name
+  #["olean", "olean.server", "olean.private", "ir", "ir.sig"].filterMapM fun ext => do
+    let part := path.withExtension ext
+    return if ← part.pathExists then some (ext, part) else none
+
 /-- Record all importable parts of the modules actually loaded in this search path. -/
-def artifacts (env : Environment) : IO (Array (String × String)) := do
-  let mut files := #[]
-  for name in env.allImportedModuleNames do
-    let path ← findOLean name
-    for ext in ["olean", "olean.server", "olean.private", "ir", "ir.sig"] do
-      let part := path.withExtension ext
-      if ← part.pathExists then
-        files := files.push (s!"{name}/{ext}", part.toString)
-  return files
+def artifacts (env : Environment) : IO (Array (String × String)) :=
+  env.allImportedModuleNames.flatMapM fun name => do
+    return (← parts name).map fun (ext, part) => (s!"{name}/{ext}", part.toString)
 
 /-- Look up one successful invocation. Its output, when present, belongs to the same record. -/
 def withResult (kind : String) (args : Array String) (files : Array (String × String))
