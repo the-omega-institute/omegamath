@@ -14,8 +14,9 @@ therefore needs one fact at every step: the constants that a later module sees a
 that the kernel accepted. Later modules take these constants from the private part of a module, so
 each replay compares that part with the kernel. Every constant in it must equal the one that the
 kernel made, with the theorem copies checked apart, and every constant that the kernel added must be
-in it. In the other parts only the lists of names and the support of quotients are checked. Comparing names is not enough, since the kernel makes its own recursors and
-its own description of an inductive type.
+in it. In the other parts only the lists of names and the support of quotients are checked. Comparing
+names is not enough, since the kernel makes its own recursors and its own description of an
+inductive type.
 
 The files must also stay the same. A check takes the digests before it loads anything, follows the
 records of all modules below its imports, compares them with the files and takes its own digests
