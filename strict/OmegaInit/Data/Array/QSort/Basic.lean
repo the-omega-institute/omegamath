@@ -38,7 +38,7 @@ private theorem _proof_9 {_ : Nat} (_ : Nat) (hi : Nat) (_ : Nat) (k : Nat) (h :
 private theorem _proof_10 {α : Type u} {n : Nat} (lo hi : Nat) (_ : Vector α n) (i k : Nat)
     (_ : Nat.le lo i) (_ : Nat.le i k) (_ : Nat.le k hi) (h : Nat.lt k hi) :
     Nat.lt (Nat.sub hi k.succ) (Nat.sub hi k) := Nat.sub_succ_lt_self _ _ h
-private theorem _proof_11 {n : Nat} (lo hi i k : Nat) (ilo : Nat.le lo i) (ik : Nat.le i k)
+private theorem _proof_11 {_ : Nat} (lo hi i k : Nat) (ilo : Nat.le lo i) (ik : Nat.le i k)
     (w : Nat.le k hi) (_ : Not (Nat.lt k hi)) : And (Nat.le lo i) (Nat.le i hi) := ⟨ilo, Nat.le_trans ik w⟩
 private theorem _proof_12 {n : Nat} (_ : Nat) (hi : Nat) (hhi : Nat.lt hi n) (i k : Nat) (ik : Nat.le i k)
     (w : Nat.le k hi) (_ : Not (Nat.lt k hi)) : Nat.lt i n := Nat.lt_of_le_of_lt (Nat.le_trans ik w) hhi
@@ -77,8 +77,8 @@ private theorem _proof_2 {_ : Nat} (lo hi mid : Nat) (hmid : And (Nat.le lo mid)
 private theorem _proof_3 {n : Nat} (_ : Nat) (hi : Nat) (hhi : Nat.lt hi n) (mid : Nat) (h₂ : Not (Nat.le hi mid)) :
     Nat.lt mid n := Nat.lt_trans (Nat.lt_of_not_ge h₂) hhi
 private theorem _proof_4 {α : Type u} {n : Nat} (_ : Vector α n) (lo hi : Nat) (_ : Nat.le lo hi)
-    (_ : Nat.lt lo n) (_ : Nat.lt hi n) (mid : Nat) (hmid : And (Nat.le lo mid) (Nat.le mid hi))
-    (as : Vector α n) (h₂ : Not (Nat.le hi mid)) :
+    (_ : Nat.lt lo n) (_ : Nat.lt hi n) (mid : Nat) (_ : And (Nat.le lo mid) (Nat.le mid hi))
+    (_ : Vector α n) (h₂ : Not (Nat.le hi mid)) :
     Prod.Lex Nat.lt Nat.lt (Prod.mk mid (Nat.sub mid lo)) (Prod.mk hi (Nat.sub hi lo)) :=
   Prod.Lex.left _ _ (Nat.lt_of_not_ge h₂)
 private theorem _proof_5 {_ : Nat} (_ : Nat) (hi mid : Nat) (h₂ : Not (Nat.le hi mid)) : Nat.le mid.succ hi :=
@@ -86,8 +86,8 @@ private theorem _proof_5 {_ : Nat} (_ : Nat) (hi mid : Nat) (h₂ : Not (Nat.le 
 private theorem _proof_6 {n : Nat} (_ : Nat) (hi : Nat) (hhi : Nat.lt hi n) (mid : Nat) (h₂ : Not (Nat.le hi mid)) :
     Nat.lt mid.succ n := Nat.lt_of_le_of_lt (Nat.lt_of_not_ge h₂) hhi
 
-private theorem _proof_8 {α : Type u} {n : Nat} (as : Vector α n) (lo hi : Nat) (w : Nat.le lo hi)
-    (hlo : Nat.lt lo n) (hhi : Nat.lt hi n)
+private theorem _proof_8 {α : Type u} {n : Nat} (_ : Vector α n) (lo hi : Nat) (_ : Nat.le lo hi)
+    (_ : Nat.lt lo n) (_ : Nat.lt hi n)
     (_ : (y : PSigma (fun _ : Vector α n => PSigma (fun lo : Nat => PSigma (fun hi : Nat =>
           PSigma (fun _ : Nat.le lo hi => PSigma (fun _ : Nat.lt lo n => Nat.lt hi n)))))) →
       Prod.Lex Nat.lt Nat.lt

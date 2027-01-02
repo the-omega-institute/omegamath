@@ -11,7 +11,7 @@ import OmegaInit.Data.List.Lemmas
 import OmegaInit.Data.List.MinMax
 public import OmegaInit.Data.Order.Classes
 import OmegaInit.Data.Array.Bootstrap
-public import OmegaInit.Data.Array.DecidableEq
+import OmegaInit.Data.Array.DecidableEq
 import OmegaInit.Data.List.TakeDrop
 import OmegaInit.Data.Order.Lemmas
 
@@ -23,6 +23,7 @@ private theorem Omega.Array.extremaDecideEmpty_eq :
     Omega.Eq (@Omega.Array.instDecidableEqEmp.{u}) (@Omega.Array.extremaDecideEmpty.{u}) := Omega.rfl
 
 attribute [local csimp] Omega.Array.extremaDecideEmpty_eq
+attribute [irreducible] Omega.Array.extremaDecideEmpty
 
 port_private_declaration Array.min._proof_1 by_constructive_rules keeping_private_names
 port_definition Array.max with_native_code keeping_private_names with_pinned_visibility
