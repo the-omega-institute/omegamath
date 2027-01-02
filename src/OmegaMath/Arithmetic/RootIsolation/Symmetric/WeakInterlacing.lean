@@ -7,7 +7,7 @@ prelude
 import all OmegaInit.Prelude
 import OmegaInit.Data.List.Pairwise
 public import OmegaMath.Algebra.Semiring.Polynomial.RootCounting
-public import OmegaMath.Arithmetic.RatioInterval.Sequence.Ring
+public import OmegaMath.Arithmetic.RatioInterval.Sequence.RealOrder
 public import OmegaMath.Arithmetic.RootIsolation.Symmetric.Interlacing
 
 /-!
@@ -25,28 +25,15 @@ noncomputable section
 namespace Omega.RatioPolynomial
 
 open CoeffList (Counts)
-open FiniteRatio (Le Lt)
-open RatioInterval (point)
-open RatioInterval.Sequence (RealNumber IsDyadic Precedes Nested Ordered Overlap const)
-open RatioInterval.Sequence.RealNumber (ofRatio ring ringLaws Equal)
+open FiniteRatio (Lt)
+open RatioInterval.Sequence (RealNumber IsDyadic Precedes const atMost_iff_not_precedes)
+open RatioInterval.Sequence.RealNumber (ofRatio ringLaws Equal AtMost atMost_of_equal
+  atMost_of_precedes)
 
 /-! ### Real numbers below a ratio -/
 
 /-- The real number `x` is smaller than the ratio `ρ`. -/
 def Below (ρ : FiniteRatio) (x : RealNumber) : Prop := Precedes x.val (const ρ)
-
-/-- The real number `x` is at most `y`: the intervals of `y` never lie to the left of those of
-`x`. -/
-def AtMost (x y : RealNumber) : Prop := Not (Precedes y.val x.val)
-
-/-- The real number `x` is at most `y` exactly when at every index the lower end of the interval of
-`x` is at most the upper end of the interval of `y`. -/
-theorem atMost_iff (x y : RealNumber) :
-    Iff (AtMost x y) (∀ k, Le (x.val k).lower (y.val k).upper) :=
-  Iff.intro
-    (fun h k => (FiniteRatio.lt_or_le (y.val k).upper (x.val k).lower).elim
-      (fun l => absurd (Exists.intro k l) h) id)
-    (fun h p => p.elim (fun k l => FiniteRatio.lt_iff_not_le.mp l (h k)))
 
 /-- Of two real roots of nonzero rational polynomials, one is at most the other exactly when they
 are equal or the first is smaller. -/
@@ -56,12 +43,8 @@ theorem IsRoot.atMost_iff {p q : List FiniteRatio} (hp : Not (CoeffList.Same rat
   Iff.intro
     (fun h => (IsRoot.trichotomy (FieldPolynomial.mul_ne_zero fieldTest rationalFieldLaws hp hq)
       (isRoot_mul_iff.mpr (Or.inl hx)) (isRoot_mul_iff.mpr (Or.inr hy))).imp id
-        (fun r => r.elim id (fun g => absurd g h)))
-    (fun h => (RatioPolynomial.atMost_iff x y).mpr (fun k => h.elim
-      (fun e => (e k).left)
-      (fun g => (FiniteRatio.lt_or_le (y.val k).upper (x.val k).lower).elim
-        (fun l => absurd (Exists.intro k l) (g.asymm x.property.ordered x.property.nested
-          y.property.ordered y.property.nested)) id)))
+        (fun r => r.elim id (fun g => absurd g (atMost_iff_not_precedes.mp h))))
+    (fun h => h.elim atMost_of_equal atMost_of_precedes)
 
 /-- Whether a real number is smaller than a ratio depends only on the real number. -/
 theorem below_congr (ρ : FiniteRatio) {x y : RealNumber} (e : Equal x y) (h : Below ρ x) :
@@ -241,7 +224,8 @@ theorem atMost_of_counts {Z X : List RealNumber} (c : Nat)
       (Eq Z₁.length (X₁.length.add c) → AtMost x z) :=
   have sZ := split_sorted hZ eZ
   have sX := split_sorted hX eX
-  ⟨fun l before => (exists_ratio_between before).elim (fun ρ h =>
+  ⟨fun l => atMost_iff_not_precedes.mpr fun before =>
+    (exists_ratio_between before).elim (fun ρ h =>
       (counts ρ).elim (fun i c => c.elim (fun j c =>
         have less : Nat.lt X₁.length j := Counts.length_lt
           (fun b m => below_first h.left (sX.left b m)) h.left
@@ -251,7 +235,8 @@ theorem atMost_of_counts {Z X : List RealNumber} (c : Nat)
           (Eq.subst (motive := fun Z => Counts (Below ρ) Z i) eZ c.left)
         Nat.lt_irrefl _ (Nat.lt_of_lt_of_le less (Nat.le_trans c.right.right.left
           (Eq.subst (motive := Nat.le i) l most)))))),
-    fun l before => (exists_ratio_between before).elim (fun ρ h =>
+    fun l => atMost_iff_not_precedes.mpr fun before =>
+    (exists_ratio_between before).elim (fun ρ h =>
       (counts ρ).elim (fun i d => d.elim (fun j d =>
         have less : Nat.lt Z₁.length i := Counts.length_lt
           (fun b m => below_first h.left (sZ.left b m)) h.left
