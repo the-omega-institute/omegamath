@@ -4,17 +4,19 @@ use vstd::prelude::verus;
 use vstd::prelude::*;
 
 verus! {
-fn comparison_native_profile(planner: bool) -> (profile: (&'static str, &'static str, &'static str, &'static str))
+fn comparison_native_profile(planner: bool, exact: bool) -> (profile: (&'static str, &'static str, &'static str, &'static str, Option<&'static str>))
     ensures profile == if planner {
-        ("comparison-planner", "omegaBackendPlan", "omegaBackendPlan:exe", "OmegaBuild.Plan")
+        ("comparison-planner", "omegaBackendPlan", "omegaBackendPlan:exe", "OmegaBuild.Plan", None)
     } else {
-        ("comparison-auditor", "omegaAudit", "omegaAudit:exe", "OmegaChecks.Audit")
+        ("comparison-auditor", "omegaAudit", "omegaAudit:exe", "OmegaChecks.Audit",
+          if exact { Some("OmegaChecks.Interface.Equations") } else { None })
     },
 {
     if planner {
-        ("comparison-planner", "omegaBackendPlan", "omegaBackendPlan:exe", "OmegaBuild.Plan")
+        ("comparison-planner", "omegaBackendPlan", "omegaBackendPlan:exe", "OmegaBuild.Plan", None)
     } else {
-        ("comparison-auditor", "omegaAudit", "omegaAudit:exe", "OmegaChecks.Audit")
+        ("comparison-auditor", "omegaAudit", "omegaAudit:exe", "OmegaChecks.Audit",
+          if exact { Some("OmegaChecks.Interface.Equations") } else { None })
     }
 }
 
@@ -40,6 +42,7 @@ use serde_json::{Value, json};
 #[derive(Clone, Copy)]
 enum ComparisonBuild<'a> {
     Native(bool),
+    ExactAudit,
     Modules {
         live: &'a [String],
         cache: &'a [String],
@@ -56,15 +59,23 @@ struct Selection {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 75c6c042e615e9c9fe99f403dc3d8a14efeed6d34303cab18442049e9a967f0e Attach explicit cache facets to the exact ordinary Lake targets.
+// verus-boundary 23681e02ba51de1234ac76e424c30dafd71468025bc70b30fdbe12851dcd271c Attach explicit cache facets to the exact ordinary Lake targets.
 fn selection(build: ComparisonBuild<'_>) -> Selection {
     match build {
-        ComparisonBuild::Native(planner) => {
-            let (profile, executable, facet, module) = comparison_native_profile(planner);
+        ComparisonBuild::Native(_) | ComparisonBuild::ExactAudit => {
+            let planner = matches!(build, ComparisonBuild::Native(true));
+            let exact = matches!(build, ComparisonBuild::ExactAudit);
+            let (profile, executable, facet, module, support) = comparison_native_profile(planner, exact);
+            let mut modules = args![module];
+            let mut facets = args![facet];
+            if let Some(support) = support {
+                modules.push(support.into());
+                facets.push(format!("+{support}:olean"));
+            }
             Selection {
                 profile,
-                modules: args![module],
-                facets: args![facet],
+                modules,
+                facets,
                 targets: args![executable],
                 executable: Some(executable),
             }
@@ -83,7 +94,7 @@ fn selection(build: ComparisonBuild<'_>) -> Selection {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary e65a39dfa2e01c4f3950f6966438a7077b7f18e987edfb33bc5920850d0d578d Bind the selected targets to the default comparison workspace, selected compiler closure and observed runner.
+// verus-boundary cc63d9d343df3691b573ae055d64c42115f1b6a44dbb1da70e1897b8ce32e913 Bind the selected targets to the default comparison workspace, selected compiler closure and observed runner.
 fn key(
     workspace: &Path,
     publisher: &Path,
@@ -131,7 +142,7 @@ fn key(
         })
         .into_iter()
         .collect::<Result<Vec<_>>>()?;
-    let value = if selected.executable.is_some() {
+    let value = if selected.executable.is_some() && selected.facets.len() == 1 {
         // Preserve the deployed native product addresses.
         json!({"workspace": "checks/mathlib", "facet": selected.facets[0], "module": keys[0],
             "descriptors": locks, "environment": graph["environment"], "platform": platform})
@@ -294,6 +305,12 @@ pub(crate) fn build(planner: bool, environment: Option<&Environment>) -> Result<
         &clean(),
     )
     .map(drop)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 26e0013fde332057166de98d05beb1c3d5ce7b53b16d1b526616c29894d488e1 Select the native comparison auditor and the interface facet needed by its exact library audit.
+pub(crate) fn exact_audit() -> Result<()> {
+    build_in(&path(lake::MATHLIB), ComparisonBuild::ExactAudit, None, &clean()).map(drop)
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -538,23 +555,30 @@ fn build_in(
 #[test]
 fn comparison_native_profiles_have_separate_targets_and_product_addresses() {
     assert_eq!(
-        comparison_native_profile(true),
+        comparison_native_profile(true, false),
         (
             "comparison-planner",
             "omegaBackendPlan",
             "omegaBackendPlan:exe",
-            "OmegaBuild.Plan"
+            "OmegaBuild.Plan",
+            None,
         )
     );
     assert_eq!(
-        comparison_native_profile(false),
+        comparison_native_profile(false, false),
         (
             "comparison-auditor",
             "omegaAudit",
             "omegaAudit:exe",
-            "OmegaChecks.Audit"
+            "OmegaChecks.Audit",
+            None,
         )
     );
+    let exact = selection(ComparisonBuild::ExactAudit);
+    assert_eq!(exact.profile, "comparison-auditor");
+    assert_eq!(exact.targets, ["omegaAudit"]);
+    assert_eq!(exact.modules, ["OmegaChecks.Audit", "OmegaChecks.Interface.Equations"]);
+    assert_eq!(exact.facets, ["omegaAudit:exe", "+OmegaChecks.Interface.Equations:olean"]);
 }
 
 #[cfg(test)]
@@ -687,7 +711,10 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
         (false, "wrong-workspace"),
         (false, "corrupt"),
         (false, "accepted"),
+        (false, "exact-cold"),
+        (false, "exact-warm"),
     ] {
+        let exact = fault.starts_with("exact-");
         let scratch = tempfile::tempdir()?;
         let workspace = scratch.path().canonicalize()?;
         fs::create_dir_all(workspace.join(".lake/build/bin"))?;
@@ -700,7 +727,8 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
             "locked dependency fixture",
         )?;
         fs::write(workspace.join("lean-toolchain"), "toolchain fixture")?;
-        let executable = workspace.join(".lake/build/bin/omegaBackendPlan");
+        let executable_name = if exact { "omegaAudit" } else { "omegaBackendPlan" };
+        let executable = workspace.join(".lake/build/bin").join(executable_name);
         if local {
             fs::write(&executable, "local plan fixture")?;
         }
@@ -733,8 +761,13 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
                             return Ok(Output { status: ExitStatus::from_raw(0), stdout: vec![], stderr: vec![] });
                         }
                         if args[2] == "--no-cache" {
-                            assert!(local || fault == "accepted");
-                            assert_eq!(args[2..], ["--no-cache", "--no-build", "build", "omegaBackendPlan:exe"]);
+                            assert!(local || matches!(fault, "accepted" | "exact-warm"));
+                            let expected = if exact {
+                                &["--no-cache", "--no-build", "build", "omegaAudit:exe", "+OmegaChecks.Interface.Equations:olean"][..]
+                            } else {
+                                &["--no-cache", "--no-build", "build", "omegaBackendPlan:exe"][..]
+                            };
+                            assert_eq!(&args[2..], expected);
                             if local {
                                 if fault == "stale" || (fault == "overlay" && observed.borrow().is_empty()) {
                                     code = 3;
@@ -751,7 +784,7 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
                                 observed.borrow_mut().push("live materialization");
                             }
                         } else {
-                            assert_eq!(args[2..], ["build", "omegaBackendPlan"]);
+                            assert_eq!(args[2..], ["build", executable_name]);
                             assert_eq!(executable.exists(), local);
                             fs::write(&executable, "ordinary compiled planner fixture")?;
                             observed.borrow_mut().push("ordinary build");
@@ -760,14 +793,24 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
                     }
                     "/fixture/publisher" if args[0] == "compiler-source-keys" => {
                         assert_eq!(cmd.get_current_dir(), Some(observed_workspace.as_path()));
-                        assert_eq!(args[1..], ["OmegaBuild.Plan"]);
+                        let names = if exact {
+                            &["OmegaChecks.Audit", "OmegaChecks.Interface.Equations"][..]
+                        } else {
+                            &["OmegaBuild.Plan"][..]
+                        };
+                        assert_eq!(&args[1..], names);
                         observed.borrow_mut().push("comparison identity");
-                        json!({"targets":{"OmegaBuild.Plan":{"key":"a".repeat(64)}},"environment":["comparison"]}).to_string()
+                        json!({"targets":{
+                            "OmegaBuild.Plan":{"key":"a".repeat(64)},
+                            "OmegaChecks.Audit":{"key":"b".repeat(64)},
+                            "OmegaChecks.Interface.Equations":{"key":"c".repeat(64)}
+                        },"environment":["comparison"]}).to_string()
                     }
                     "/fixture/reader" => {
-                        assert_eq!(args[..2], ["fetch-compiler-product", "comparison-planner"]);
+                        let profile = if exact { "comparison-auditor" } else { "comparison-planner" };
+                        assert_eq!(args[..2], ["fetch-compiler-product", profile]);
                         observed.borrow_mut().push("protected lookup");
-                        if matches!(fault, "missing" | "stale" | "probe-failure") {
+                        if matches!(fault, "missing" | "stale" | "probe-failure" | "exact-cold") {
                             "null".into()
                         } else {
                             let bundle = Path::new(args[3]).join("bundle");
@@ -782,7 +825,12 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
                     "/fixture/publisher" => {
                         assert_eq!(args[0], "restore-generated-product");
                         assert_eq!(args[7..9], ["accept-comparison-cache", "/fixture/publisher"]);
-                        assert_eq!(args[11], "--facet=omegaBackendPlan:exe");
+                        let expected = if exact {
+                            &["--facet=omegaAudit:exe", "--facet=+OmegaChecks.Interface.Equations:olean"][..]
+                        } else {
+                            &["--facet=omegaBackendPlan:exe"][..]
+                        };
+                        assert_eq!(&args[11..], expected);
                         let config = lake::config(Path::new(args[9]))?;
                         assert_eq!(config["name"].as_str(), Some("omegamathMathlibChecks"));
                         assert!(Path::new(config["buildDir"].as_str().unwrap()).starts_with(observed_workspace.join(".lake")));
@@ -802,7 +850,8 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
                 Ok(Output { status: ExitStatus::from_raw(code << 8), stdout: output.into_bytes(), stderr: b"artifact fixture".to_vec() })
             }));
         });
-        let result = build_in(&workspace, ComparisonBuild::Native(true), None, &env);
+        let request = if exact { ComparisonBuild::ExactAudit } else { ComparisonBuild::Native(true) };
+        let result = build_in(&workspace, request, None, &env);
         MOCK.with(|mock| mock.borrow_mut().take());
         result?;
         let expected: &[&str] = match (local, fault) {
@@ -832,7 +881,7 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
                 "secure replay rejected",
                 "ordinary build",
             ],
-            (_, "accepted") => &[
+            (_, "accepted" | "exact-warm") => &[
                 "comparison identity",
                 "protected lookup",
                 "secure replay accepted",
@@ -841,12 +890,12 @@ fn comparison_native_build_prefers_the_live_target_and_keeps_the_cold_gate() -> 
             _ => &["comparison identity", "protected lookup", "ordinary build"],
         };
         assert_eq!(*calls.borrow(), expected);
-        let file = workspace.join(".lake/build/bin/omegaBackendPlan");
+        let file = workspace.join(".lake/build/bin").join(executable_name);
         assert_eq!(
             bytes(&file)?,
             if local && matches!(fault, "unused" | "overlay") {
                 &b"local plan fixture"[..]
-            } else if fault == "accepted" {
+            } else if matches!(fault, "accepted" | "exact-warm") {
                 &b"restored plan fixture"[..]
             } else {
                 &b"ordinary compiled planner fixture"[..]

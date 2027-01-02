@@ -48052,6 +48052,10 @@
         {
           "kind": "runtime-input",
           "to": "file:tools/audit/src/portable.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:src/OmegaChecks/Interface/Equations.lean"
         }
       ],
       "verification": {
