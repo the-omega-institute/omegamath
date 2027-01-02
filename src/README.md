@@ -69,7 +69,8 @@ OmegaMath
 ├── Algebra
 │   ├── AffineReciprocal
 │   ├── BigOperators
-│   │   ├── BinomialSquareSum, CommGroup, Convolution, NewtonErrorBounds, PowerGapFactorization
+│   │   ├── BinomialSquareSum, CommGroup, Convolution, ListMember, ListSum, NewtonErrorBounds
+│   │   ├── PowerGapFactorization
 │   │   └── Range, RangeBilinear, RangeProduct, RangeRing
 │   ├── CayleyMomentLowWeights, CayleyMomentWeights
 │   ├── ClosedWord
@@ -99,7 +100,9 @@ OmegaMath
 │   ├── Jet2
 │   │   └── Instances
 │   ├── Matrix
-│   │   └── Annihilator, Diagonal, Polynomial, PrincipalSubmatrix, Symmetric, TraceOfPolynomial
+│   │   ├── Annihilator, Diagonal, Interpolation, LinearQuotient, OrthogonalColumns
+│   │   ├── OrthogonalResolution, Polynomial, PrincipalSubmatrix, Symmetric, TraceOfPolynomial
+│   │   └── WeightedProduct
 │   ├── Monoid
 │   │   └── Basic, ExactOrder
 │   ├── NaturalSignedBinomial, NaturalSignedBinomialMoments
@@ -166,9 +169,10 @@ OmegaMath
 │   │   ├── Product, QuadraticRoots, Range
 │   │   ├── Sequence
 │   │   │   ├── Basic, BinaryGrid, Bisection, Bounds, Convergent, Diagonal, Dyadic, Inverse, Moduli
+│   │   │   ├── Order
 │   │   │   ├── Overlap
 │   │   │   ├── Pell
-│   │   │   └── PolynomialRoot, Precedes, QuadraticPowers, QuadraticRoots, Ring, Shifts
+│   │   │   └── PolynomialRoot, Precedes, QuadraticPowers, QuadraticRoots, RealOrder, Ring, Shifts
 │   │   └── Sum, Width
 │   ├── ReciprocalReadings
 │   ├── RootIsolation
@@ -179,7 +183,12 @@ OmegaMath
 │   │   ├── Symmetric
 │   │   │   ├── DiagonalEntry, Eigenvalues, Interlacing, MinimalPolynomial, OrthogonalChain
 │   │   │   ├── OrthogonalKernel, PrincipalEigenvalues, Recurrence, RepeatedRoots, ReversedChain
-│   │   │   ├── RootFamily, RootsBelow, SeparatedRoots, SignChange, SizeTwo, Splitting, TraceForm
+│   │   │   ├── RootFamily, RootsBelow, SeparatedRoots, SignChange, SizeTwo
+│   │   │   ├── Spectral
+│   │   │   │   ├── Coordinates, Decomposition, DistinctRoots, Eigenbasis, Extremes
+│   │   │   │   ├── OrthogonalMatrix, PositiveForm, Projector, Rayleigh, SymmetricCase, Trace
+│   │   │   │   └── WithoutSymmetry
+│   │   │   ├── Splitting, TraceForm
 │   │   │   └── WeakInterlacing
 │   │   └── TotalMultiplicity, Vanish
 │   ├── SimultaneousFloor, SplitPair, TwoPeriods
@@ -191,6 +200,9 @@ OmegaMath
 │   ├── DFiniteJet
 │   │   └── Basic, Cayley, Coefficients, Identities
 │   ├── Functions
+│   │   ├── Arctangent
+│   │   │   ├── Addition, Basic, Bounds, Circle, Integral, Irrational, Order, RationalValue, Ring
+│   │   │   └── Root, Symbolic
 │   │   ├── Derivative
 │   │   ├── Elementary
 │   │   │   ├── Adjoin, Agreement, Application, Composition, Domain, Expression, ExpressionIntegral
@@ -203,7 +215,10 @@ OmegaMath
 │   │   │   └── PartialSums, ScaledError
 │   │   ├── Logarithm
 │   │   │   └── Basic, Inverse, Laws
-│   │   ├── PowerSeries, PrimitiveRules, SquareRoot, SquareRootExtension
+│   │   ├── Pi
+│   │   │   ├── Basic, Integral, Inverse, Irrational, LeastPeriod, Machin, Periods, Sine, SineBounds
+│   │   │   └── Total, Zeros
+│   │   ├── PowerSeries, PrimitiveRules, RealSquareRoot, SquareRoot, SquareRootExtension
 │   │   ├── SquareRootIntegral
 │   │   ├── Taylor
 │   │   │   ├── Comparison, Divided, Example, Expression, Formula, Ordinary, Polynomial, Remainder
@@ -211,10 +226,18 @@ OmegaMath
 │   │   └── UniformLimit
 │   ├── GridScheme
 │   │   ├── Bounds
+│   │   ├── Exact
+│   │   │   ├── AreaSine, AreaSineLogarithm, AreaSineReal, CosineFlow, CosineFlowBounds
+│   │   │   ├── CosineFlowError, CosineFlowProfile, CosineFlowSolution, Example, Expression, Flow
+│   │   │   ├── JetFlow, MovingPeak, MovingPeakError, Near, Numbers, Order, Peak, Plane, Profile
+│   │   │   └── Rate, Rational, StandingWave, StandingWaveError, StraightLine, Taylor, Values, Wave
 │   │   ├── Flow
 │   │   │   └── Arctangent, Curvature, Error, Monotone, Quotient, Tangent
 │   │   ├── Growth
 │   │   │   └── Bound, DividedPower, Sum
+│   │   ├── Jet
+│   │   │   ├── Compound, Condition, Convergence, Curvature, Error, Parabolic, Polynomials, Samples
+│   │   │   └── Scheme, Taylor, Values, Wave
 │   │   ├── Sawtooth, TaylorBound
 │   │   ├── Wave
 │   │   │   ├── Bound, Comparison, Cone, Energy, EnergyBound, Instability, Residual, Semilinear
@@ -288,6 +311,9 @@ OmegaMath
 │   │   ├── BidirectionalThreshold
 │   │   ├── CountedWalks, FixedRate, FixedRateSaturation, GcdSaturation, GreatestGap, MatchingWords
 │   │   └── ObservedPhases, OneAction, PrintedClocks, ShortestWalk, Threshold, TwoCycles, TwoThree
+│   ├── EffectiveFunction
+│   │   ├── Basic, Codes, Determinants, Diagonal, Eigenvalues, Elementary, Expression, Integral
+│   │   └── Lists, Machines, Operations, PolynomialGcd, Polynomials, PowerSeries, RealRoots
 │   ├── FiniteOrbit
 │   ├── Fractran
 │   │   └── Division
