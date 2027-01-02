@@ -910,7 +910,7 @@ fn facade_preserves_meta_imports_and_scoped_notation() -> Result<()> {
         assert_eq!(input, None);
         Ok(output_record(0, exports.to_string(), ""))
     }));
-    let generated = portable::facades("lean", Path::new("strict"), &modules, "standard")?;
+    let generated = portable::facades("lean", Path::new("strict"), &modules, "standard", None)?;
     let array = &generated[&modules[0]].0;
     assert!(array.contains("public import OmegaInit.Core\npublic meta import OmegaInit.Core\n"));
     assert!(array.contains("attribute [scoped macro Array.«term_~_»]"));

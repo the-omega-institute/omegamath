@@ -64,6 +64,8 @@ use super::*;
 #[cfg(not(verus_keep_ghost))]
 use lake::{AUDIT, COMMON, MATHLIB};
 #[cfg(not(verus_keep_ghost))]
+pub(crate) const EXPORTS_PROBE: &str = "OmegaChecks.Portable.Exports";
+#[cfg(not(verus_keep_ghost))]
 use scope::{CERT, closure};
 #[cfg(not(verus_keep_ghost))]
 use serde::Deserialize;
@@ -175,18 +177,16 @@ struct Exports {
 #[cfg(not(verus_keep_ghost))]
 type Facades = Map<String, (String, String)>;
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 98b2bfb72322998292175254ae639fd771ffa40106530293d7dcb9a76c2bfa00 Run the compiled export enumerator and serialize normal and sealed Lean interfaces.
+// verus-boundary b9676fe9126f29384c585b8116ac18c373234e48739e01b4d607efa9c933fb03 Run the compiled export enumerator and serialize normal and sealed Lean interfaces.
 pub(crate) fn facades(
     lean: &str,
     strict: &Path,
     basis: &[String],
     search: &str,
+    comparison: Option<&tempfile::TempDir>,
 ) -> Result<Facades> {
     let env = clean();
-    run(
-        &mathlib(&argv!["build", "+OmegaChecks.Portable.Exports"]),
-        Some(&env),
-    )?;
+    comparison_native::probe(&[EXPORTS_PROBE], comparison, Some(&env))?;
     let mut cmd = mathlib(&argv![
         "env",
         lean,
@@ -315,7 +315,7 @@ pub(crate) fn facades(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary bbbcd03c240aa11aad1fa936cb3ff75f52e5b0a0b01a72263b8952f6498b103e Compile strict modules and replace generated interfaces without following links.
+// verus-boundary c38b19fff5fa40c1591dc102a9e88461137e36f7fc40c934ef9b7b2c3e4b4ff5 Compile strict modules and replace generated interfaces without following links.
 pub fn regenerate() -> Result<()> {
     let lean = output(&argv!["lake", "env", "printenv", "LEAN"], None, None)?;
     let (sources, g) = import_graph(lean.trim(), scope::STRICT)?;
@@ -329,7 +329,7 @@ pub fn regenerate() -> Result<()> {
     run(&cmd, None)?;
     let search = output(&mathlib(&argv!["env", "printenv", "LEAN_PATH"]), None, None)?;
     let mut changes = vec![];
-    for (name, (body, _)) in facades(lean.trim(), &strict, &basis, search.trim())? {
+    for (name, (body, _)) in facades(lean.trim(), &strict, &basis, search.trim(), None)? {
         let base = if root(&name) == "OmegaInit" {
             "src"
         } else {
@@ -1486,12 +1486,13 @@ impl Comparison<'_> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary d9da0b584bf36532f46c17ba0462e2f302fb199439a11cbddbd3f89d5dfe2c86 Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
+// verus-boundary 39d1b5e4f0e642abb76da356842d44de84991f6a59b67ea2687aff2e81b0a809 Coordinate immutable Lake snapshots, compile each requested backend and publish selected outputs.
 pub fn check(
     only: &[String],
     backend: Backend,
     destination: Option<&Path>,
     scope: Option<&scope::Scope>,
+    comparison: Option<&tempfile::TempDir>,
 ) -> Result<()> {
     let lean = output(&argv!["lake", "env", "printenv", "LEAN"], None, None)?;
     let lean = lean.trim();
@@ -1695,7 +1696,8 @@ pub fn check(
                 &official_sources,
                 &closure(&official_graph, &[common.as_slice(), &certificates].concat())?,
             )?;
-            for (name, (normal, sealed)) in facades(lean, &strict, &common_basis, &official_path)? {
+            let facades = facades(lean, &strict, &common_basis, &official_path, comparison)?;
+            for (name, (normal, sealed)) in facades {
                 ensure!(
                     bytes(&official_basis[&name])? == normal.as_bytes(),
                     "{name} does not re-export the compiled strict interface"

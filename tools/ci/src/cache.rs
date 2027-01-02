@@ -32,10 +32,19 @@ pub fn fits(used: u64, size: u64, max_item: u64, total: u64) -> (ok: bool)
     size > 0 && size <= max_item && used <= total && size <= total - used
 }
 
-fn has_hosted_product(comparison: bool, count: usize, directory: bool) -> (hosted: bool)
+fn has_comparison_hosted(comparison: bool, count: usize, directory: bool) -> (hosted: bool)
     ensures hosted == (comparison && (count == 5 || (count == 6 && directory))),
 {
     comparison && (count == 5 || (count == 6 && directory))
+}
+
+fn strict_product_entry(name: &str) -> (known: bool)
+    ensures known == (name@ == "producer.json"@ || name@ == "receipt.json"@
+        || name@ == "payload.tar.gz"@ || name@ == "hosted/"@
+        || name@ == "hosted/receipt.json"@ || name@ == "hosted/payload.tar.gz"@),
+{
+    name == "producer.json" || name == "receipt.json" || name == "payload.tar.gz"
+        || name == "hosted/" || name == "hosted/receipt.json" || name == "hosted/payload.tar.gz"
 }
 
 const COMPARISON_UPLOAD: &str = "Upload the Omega comparison compiler cache";
@@ -51,6 +60,8 @@ const PORTABLE_STRICT_UPLOAD: &str = "Upload the Omega Portable Strict compiler 
 const PRODUCT_MIB: u64 = 1024 * 1024;
 const STANDARD_PRODUCT_BYTES: u64 = 128 * PRODUCT_MIB;
 const INITPORT_PRODUCT_BYTES: u64 = 384 * PRODUCT_MIB;
+const HOSTED_PRODUCT_BYTES: u64 = 2 * PRODUCT_MIB;
+const PRODUCT_RECEIPT_BYTES: u64 = 2 * PRODUCT_MIB;
 const CURL_DIAGNOSTIC_BYTES: usize = 1024;
 
 fn curl_diagnostic_bytes(bytes: usize) -> (retained: usize)
@@ -619,7 +630,7 @@ fn product_bundle(raw: &[u8], expected_producer: &Value, bundle: &Path) -> Resul
     extract_product_bundle(raw, expected_producer, bundle, "native").map(|(root, _)| root)
 }
 
-// verus-boundary 3740b5653f5ea3040b26acd8e0fda1e1125270e3d3e407d72705c1765d767b78 Decodes the fixed compiler ZIP layout and optionally returns the independently addressed Hosted sibling from the same comparison upload.
+// verus-boundary 97215bbd64b233dac69a863864289902e2daa44933538446ba752b9e38309884 Decodes the fixed compiler ZIP layout and optionally returns the independently addressed Hosted sibling from the same comparison upload.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn extract_product_bundle(
     raw: &[u8],
@@ -629,9 +640,18 @@ pub(super) fn extract_product_bundle(
 ) -> Result<((String, Value), Option<Value>)> {
     let mut zip = ZipArchive::new(Cursor::new(raw))?;
     let directory = zip.by_name("hosted/").is_ok_and(|entry| entry.is_dir());
-    let hosted = has_hosted_product(profile == "comparison", zip.len(), directory);
+    let (hosted, valid_inventory) = if profile == "strict-isolated" {
+        let names_valid = zip.file_names().all(|name| name.is_ok_and(|name| strict_product_entry(&name)));
+        let directory_valid = directory || !zip.file_names().any(|name| {
+            name.is_ok_and(|name| name == "hosted/")
+        });
+        (zip.len() > 3, names_valid && directory_valid)
+    } else {
+        let hosted = has_comparison_hosted(profile == "comparison", zip.len(), directory);
+        (hosted, zip.len() == 3 || hosted)
+    };
     ensure!(
-        !zip.has_duplicate_names() && (zip.len() == 3 || hosted),
+        !zip.has_duplicate_names() && valid_inventory,
         "invalid compiler product ZIP inventory"
     );
     fs::create_dir(bundle)?;
@@ -645,12 +665,18 @@ pub(super) fn extract_product_bundle(
         (|| -> Result<Value> {
             let location = bundle.join("hosted");
             fs::create_dir(&location)?;
-            let (digest, receipt) = product_files(&mut zip, &location, "hosted/", 2 * MIB)?;
+            let payload_limit = if profile == "strict-isolated" {
+                let parent_bytes = fs::metadata(bundle.join("payload.tar.gz"))?.len();
+                HOSTED_PRODUCT_BYTES.min(product_bytes(profile).saturating_sub(parent_bytes))
+            } else {
+                HOSTED_PRODUCT_BYTES
+            };
+            let (digest, receipt) = product_files(&mut zip, &location, "hosted/", payload_limit)?;
             ensure!(receipt["request"]["source"] == expected_producer["sha"],
                     "Hosted receipt producer mismatch");
             Ok(json!({"bundle": location, "source": expected_producer["sha"], "receipt_sha256": digest}))
         })().map(Some).unwrap_or_else(|error| {
-            eprintln!("Ignored Hosted compiler product in verified comparison artifact: {error:#}");
+            eprintln!("Ignored Hosted compiler product in verified {profile} artifact: {error:#}");
             None
         })
     } else {
@@ -659,7 +685,7 @@ pub(super) fn extract_product_bundle(
     Ok((root, sibling))
 }
 
-// verus-boundary b5283782d016ffbe1ef275cb79cbe901389340fbcdb1ed8c1027340b353f507e Reads one namespaced exact receipt and payload into the caller's private directory.
+// verus-boundary e3a18b59331a6d0702a04f5cce497afcfc34534709dc5973dae690fbecbdb7e9 Reads one namespaced exact receipt and payload into the caller's private directory.
 #[cfg(not(verus_keep_ghost))]
 fn product_files<R: Read + std::io::Seek>(
     zip: &mut ZipArchive<R>,
@@ -667,7 +693,7 @@ fn product_files<R: Read + std::io::Seek>(
     prefix: &str,
     max: u64,
 ) -> Result<(String, Value)> {
-    let bytes = product_metadata(zip, &format!("{prefix}receipt.json"), 2 * MIB)?;
+    let bytes = product_metadata(zip, &format!("{prefix}receipt.json"), PRODUCT_RECEIPT_BYTES)?;
     let receipt = serde_json::from_slice(&bytes)?;
     fs::write(bundle.join("receipt.json"), &bytes)?;
     let data = product_zip_entry(zip, &format!("{prefix}payload.tar.gz"), max)?;
@@ -951,7 +977,19 @@ pub fn fetch_product(
     Ok(())
 }
 
-// verus-boundary 1a1e39f09ec90f1f65a5fa962a9121fdc7a9d1644f196ebb50c25fdf72fdf39b Records protected workflow provenance and outputs the verified publisher bundle path after checking its input address.
+// verus-boundary 5e0cbc79da62527677022b3d0ec880ac01095791f47819b5ee54b36b54526bbb Read the regular bounded receipt written by the compiler-product publisher.
+#[cfg(not(verus_keep_ghost))]
+fn local_product_receipt(bundle: &Path) -> Result<Value> {
+    let path = bundle.join("receipt.json");
+    ensure!(path.symlink_metadata()?.is_file(), "invalid compiler product receipt");
+    let mut bytes = Vec::new();
+    fs::File::open(path)?.take(PRODUCT_RECEIPT_BYTES + 1).read_to_end(&mut bytes)?;
+    ensure!(fits(0, bytes.len() as u64, PRODUCT_RECEIPT_BYTES, PRODUCT_RECEIPT_BYTES),
+        "invalid receipt size");
+    Ok(serde_json::from_slice(&bytes)?)
+}
+
+// verus-boundary 7cbdc91a559d59fd1eddf83eca5ac1021e1f366e343cdf00ad0885a5af00a116 Records protected workflow provenance and outputs the verified publisher bundle path after checking its input address.
 #[cfg(not(verus_keep_ghost))]
 pub fn prepare_product(env: &Env, profile: &str, key: &str, bundle: &Path) -> Result<()> {
     if !upload_allowed(
@@ -965,15 +1003,10 @@ pub fn prepare_product(env: &Env, profile: &str, key: &str, bundle: &Path) -> Re
     }
     let (name, _) = product_address(profile, key)?;
     let source = oid(required(env, "GITHUB_SHA")?)?;
-    let receipt_file = fs::File::open(bundle.join("receipt.json"))?;
-    let mut receipt = Vec::new();
-    receipt_file.take(2 * MIB + 1).read_to_end(&mut receipt)?;
-    ensure!(
-        fits(0, receipt.len() as u64, 2 * MIB, 2 * MIB),
-        "invalid receipt size"
-    );
-    let receipt: Value = serde_json::from_slice(&receipt)?;
-    let size = fs::metadata(bundle.join("payload.tar.gz"))?.len();
+    let receipt = local_product_receipt(bundle)?;
+    let payload = bundle.join("payload.tar.gz").symlink_metadata()?;
+    ensure!(payload.is_file(), "invalid compiler product payload");
+    let size = payload.len();
     let limit = product_bytes(profile);
     ensure!(
         fits(0, size, limit, limit)
@@ -981,6 +1014,33 @@ pub fn prepare_product(env: &Env, profile: &str, key: &str, bundle: &Path) -> Re
             && receipt["request"]["source"] == source,
         "invalid compiler product receipt or payload size ({size} bytes, capacity {limit})"
     );
+    let hosted = bundle.join("hosted");
+    let mut upload = bundle.to_path_buf();
+    if profile == "strict-isolated" && hosted.try_exists()? {
+        let verified = (|| -> Result<()> {
+            ensure!(hosted.symlink_metadata()?.is_dir(), "invalid Strict Hosted directory");
+            let child = local_product_receipt(&hosted)?;
+            let payload = hosted.join("payload.tar.gz").symlink_metadata()?;
+            let members = fs::read_dir(&hosted)?.collect::<std::io::Result<Vec<_>>>()?;
+            ensure!(members.len() == 2
+                && payload.is_file()
+                && fits(size, payload.len(), HOSTED_PRODUCT_BYTES, limit)
+                && child["request"]["source"] == source
+                && child["request"]["input_sha256"].as_str().is_some_and(|key| policy::hex(key.as_bytes(), 64)),
+                "invalid Strict Hosted product");
+            Ok(())
+        })();
+        if let Err(error) = verified {
+            eprintln!("Omitting the unavailable Strict Hosted product: {error:#}");
+            let isolated = tempfile::Builder::new()
+                .prefix("strict-isolated-parent-")
+                .tempdir_in(bundle.parent().context("missing product parent")?)?;
+            for entry in ["receipt.json", "payload.tar.gz"] {
+                fs::hard_link(bundle.join(entry), isolated.path().join(entry))?;
+            }
+            upload = isolated.keep();
+        }
+    }
     let producer = json!({
         "repository_id": required(env, "GITHUB_REPOSITORY_ID")?.parse::<u64>()?,
         "run_id": required(env, "GITHUB_RUN_ID")?.parse::<u64>()?,
@@ -989,11 +1049,11 @@ pub fn prepare_product(env: &Env, profile: &str, key: &str, bundle: &Path) -> Re
         "branch": "dev",
     });
     serde_json::to_writer(
-        fs::File::create_new(bundle.join("producer.json"))?,
+        fs::File::create_new(upload.join("producer.json"))?,
         &producer,
     )?;
     append(env, "GITHUB_OUTPUT", &format!("name={name}"))?;
-    append(env, "GITHUB_OUTPUT", &format!("path={}", bundle.display()))?;
+    append(env, "GITHUB_OUTPUT", &format!("path={}", upload.display()))?;
     Ok(())
 }
 
