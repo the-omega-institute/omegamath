@@ -158,6 +158,10 @@ public import OmegaMath.Computability.ArchivePeriod.MatchingWords
 public import OmegaMath.Computability.ArchivePeriod.PrintedClocks
 public import OmegaMath.Computability.ArchivePeriod.Threshold
 public import OmegaMath.Computability.ArchivePeriod.TwoThree
+public import OmegaMath.Computability.EffectiveFunction.Diagonal
+public import OmegaMath.Computability.EffectiveFunction.Eigenvalues
+public import OmegaMath.Computability.EffectiveFunction.Expression
+public import OmegaMath.Computability.EffectiveFunction.Machines
 public import OmegaMath.Computability.Fractran
 public import OmegaMath.Computability.IntervalMachine.Diagonal
 public import OmegaMath.Computability.IntervalMachine.Quadratic
