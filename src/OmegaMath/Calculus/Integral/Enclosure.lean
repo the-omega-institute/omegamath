@@ -218,9 +218,9 @@ def level (F : Extension D) (a b ε : FiniteRatio) : Nat :=
 
 /-- The integral of the interval extension `F` from `a` to `b`: the sequence of its enclosures, read
 at computed levels at which the width is at most `2 ^ -k`. The endpoints are rational, and the
-function must be supplied with an interval extension, so it has rational values at rational points;
-the integral of the exponential function, for example, is not covered. The theorems assume
-`a ≤ b`. -/
+function must be supplied with an interval extension, so it has rational values at rational points.
+For functions with irrational values at rational points, such as the exponential function, the
+integral is defined in `StreamExtension.integral`. The theorems assume `a ≤ b`. -/
 def integral (F : Extension D) (a b : FiniteRatio) : Nat → RatioInterval :=
   sample (sampleLevel (level F a b)) (enclosure F.map.toFun a b)
 
