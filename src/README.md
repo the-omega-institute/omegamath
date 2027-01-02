@@ -181,9 +181,17 @@ OmegaMath
 │   │   └── Basic, Cayley, Coefficients, Identities
 │   ├── Functions
 │   │   ├── Derivative
+│   │   ├── Elementary
+│   │   │   └── Agreement, Composition, Range, Reciprocal
 │   │   ├── Exponential
 │   │   │   └── Addition, Basic, Properties, Series, Trigonometric
-│   │   ├── IntervalArguments, PowerSeries, PrimitiveRules, SquareRoot, SquareRootExtension
+│   │   ├── IntervalArguments
+│   │   ├── IrrationalValues
+│   │   │   ├── Arguments, EvenSeries, Exponential, Extensions, Irrational, LinearForms, Logarithm
+│   │   │   └── PartialSums, ScaledError
+│   │   ├── Logarithm
+│   │   │   └── Basic, Inverse, Laws
+│   │   ├── PowerSeries, PrimitiveRules, SquareRoot, SquareRootExtension
 │   │   └── SquareRootIntegral, UniformLimit
 │   ├── Integral
 │   │   ├── Additive, Antiderivative, Enclosure, Example, Extension, Linear, Lipschitz, Mesh
