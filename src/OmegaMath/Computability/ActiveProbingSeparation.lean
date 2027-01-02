@@ -42,7 +42,8 @@ structure PassiveLearner (Output : Type) where
 
 /-- Agreement at every observed key gives identical complete passive transcripts. -/
 theorem transcript_eq_of_agree {Key : Type} (first second : Key → Bool)
-    (history : List Key) (agree : ∀ k, (Omega.Membership.mem (history) (k)) → (Omega.Eq (first k) (second k))) :
+    (history : List Key) (agree : ∀ k, (Omega.Membership.mem (history) (k)) → (Omega.Eq (first k)
+        (second k))) :
     (Omega.Eq (transcript first history) (transcript second history)) := by
   induction history with
   | nil => rfl
@@ -50,7 +51,8 @@ theorem transcript_eq_of_agree {Key : Type} (first second : Key → Bool)
     have hk : (Omega.Eq (first k) (second k)) := agree k (.head rest)
     have hr : (Omega.Eq (transcript first rest) (transcript second rest)) :=
       ih (fun j hj => agree j (.tail k hj))
-    change (Omega.Eq ((Omega.List.cons (first k) (transcript first rest))) ((Omega.List.cons (second k) (transcript second rest))))
+    change (Omega.Eq ((Omega.List.cons (first k) (transcript first rest))) ((Omega.List.cons
+        (second k) (transcript second rest))))
     rw [hk, hr]
 
 /-- Every transcript-only learner fails on at least one of two disagreeing twins.
@@ -59,7 +61,9 @@ theorem passive_twin_prefix_impossibility {Key Output : Type}
     (first second : Key → Bool) (history : List Key) (unseen : Key)
     (agree : ∀ k, (Omega.Membership.mem (history) (k)) → (Omega.Eq (first k) (second k)))
     (disagree : (Omega.Ne (first unseen) (second unseen))) (learner : PassiveLearner Output) :
-    (Omega.Or ((Omega.Ne (learner.predict (learner.run (transcript first history))) (first unseen))) ((Omega.Ne (learner.predict (learner.run (transcript second history))) (second unseen)))) := by
+    (Omega.Or ((Omega.Ne (learner.predict (learner.run (transcript first history))) (first unseen)
+        )) ((Omega.Ne (learner.predict (learner.run (transcript second history))) (second unseen))
+        )) := by
   have ht := transcript_eq_of_agree first second history agree
   refine dite (Omega.Eq (learner.predict (learner.run (transcript first history))) (first unseen))
     (fun h => ?_) (fun h => ?_)
@@ -76,7 +80,8 @@ theorem passive_twin_sink_eq {Key Output : Type}
     (first second : Key → Bool) (history : List Key)
     (agree : ∀ k, (Omega.Membership.mem (history) (k)) → (Omega.Eq (first k) (second k)))
     (learner : PassiveLearner Output) :
-    (Omega.Eq (learner.coldSink (learner.run (transcript first history))) (learner.coldSink (learner.run (transcript second history)))) := by
+    (Omega.Eq (learner.coldSink (learner.run (transcript first history))) (learner.coldSink
+        (learner.run (transcript second history)))) := by
   rw [transcript_eq_of_agree first second history agree]
 
 /-- Zero-one prediction loss. -/
@@ -87,7 +92,9 @@ theorem passive_minimax_error {Key Output : Type}
     (first second : Key → Bool) (history : List Key) (unseen : Key)
     (agree : ∀ k, (Omega.Membership.mem (history) (k)) → (Omega.Eq (first k) (second k)))
     (disagree : (Omega.Ne (first unseen) (second unseen))) (learner : PassiveLearner Output) :
-    (Omega.Or ((Omega.Nat.le (1) (errorBit (learner.predict (learner.run (transcript first history))) (first unseen)))) ((Omega.Nat.le (1) (errorBit (learner.predict (learner.run (transcript second history)))
+    (Omega.Or ((Omega.Nat.le (1) (errorBit (learner.predict (learner.run (transcript first
+        history))) (first unseen)))) ((Omega.Nat.le (1) (errorBit (learner.predict (learner.run
+        (transcript second history)))
         (second unseen))))) := by
   cases passive_twin_prefix_impossibility first second history unseen agree disagree learner with
   | inl h => exact Or.inl (by unfold errorBit; rw [ite_eq_right h]; exact Nat.le_refl 1)
@@ -122,16 +129,20 @@ private theorem prefix_key_eq (length : Nat) (k : Key)
           (Eq.subst (motive := fun xs => List.Mem k xs)
             (congrArg List.tail equality) membership)) rfl) length k hk
 
-theorem twins_agree_on_prefix (length : Nat) (k : Key) (hk : (Omega.Membership.mem (passivePrefix length) (k))) :
+theorem twins_agree_on_prefix (length : Nat) (k : Key) (hk : (Omega.Membership.mem (passivePrefix
+    length) (k))) :
     (Omega.Eq (law Omega.Bool.false k) (law Omega.Bool.true k)) :=
   Eq.subst (motive := fun j => Eq (law Bool.false j) (law Bool.true j))
     (prefix_key_eq length k hk).symm rfl
 
 theorem twin_transcript_eq (length : Nat) :
-    (Omega.Eq (transcript (law Omega.Bool.false) (passivePrefix length)) (transcript (law Omega.Bool.true) (passivePrefix length))) :=
+    (Omega.Eq (transcript (law Omega.Bool.false) (passivePrefix length)) (transcript (law
+        Omega.Bool.true) (passivePrefix length))) :=
   transcript_eq_of_agree _ _ _ (twins_agree_on_prefix length)
 
-theorem twins_disagree_on_probe : (Omega.Ne (law Omega.Bool.false .probe) (law Omega.Bool.true .probe)) := by exact Omega.of_decide_eq_true rfl
+theorem twins_disagree_on_probe : (Omega.Ne (law Omega.Bool.false .probe) (law Omega.Bool.true
+    .probe)) := by
+  exact Omega.of_decide_eq_true rfl
 
 /-- One memory bit and one cold-sink bit; the law bit belongs to the world. -/
 structure Microstate where
@@ -164,15 +175,18 @@ theorem step_injective (key : Key) (s t : Microstate) (h : (Omega.Eq (step key s
     ((congrArg (unstep key) h).trans (unstep_step key t))
 
 /-- Surjectivity comes with an explicit preimage for every target microstate. -/
-theorem step_surjective (key : Key) (s : Microstate) : (Omega.Exists (fun t => (Omega.Eq (step key t) (s)))) :=
+theorem step_surjective (key : Key) (s : Microstate) : (Omega.Exists (fun t => (Omega.Eq (step key
+    t) (s)))) :=
   ⟨unstep key s, step_unstep key s⟩
 
 /-- The sink write event emits exactly one bit, including when that bit is false. -/
-noncomputable def coldWrites (key : Key) (s : Microstate) : List Bool := (Omega.List.cons ((step key s).cold) (Omega.List.nil))
+noncomputable def coldWrites (key : Key) (s : Microstate) : List Bool := (Omega.List.cons ((step
+    key s).cold) (Omega.List.nil))
 
 noncomputable def coldWriteCount (key : Key) (s : Microstate) : Nat := (coldWrites key s).length
 
-theorem coldWriteCount_eq_one (key : Key) (s : Microstate) : (Omega.Eq (coldWriteCount key s) (1)) :=
+theorem coldWriteCount_eq_one (key : Key) (s : Microstate) : (Omega.Eq (coldWriteCount key s) (1))
+    :=
   rfl
 
 /-- Exact equal dissipation in the stipulated write-bit budget on every trajectory. -/
@@ -182,7 +196,8 @@ theorem equal_dissipation_every_trajectory (passiveState activeState : Microstat
 /-- Both observer modes use the same one-bit memory register. -/
 noncomputable def observerMemoryBits (_key : Key) : Nat := 1
 
-theorem equal_observer_memory : (Omega.Eq (observerMemoryBits .passive) (observerMemoryBits .probe)) :=
+theorem equal_observer_memory : (Omega.Eq (observerMemoryBits .passive) (observerMemoryBits
+    .probe)) :=
   rfl
 
 noncomputable def initial (world : Bool) : Microstate := ⟨world, Omega.Bool.false, Omega.Bool.false⟩
@@ -194,18 +209,21 @@ noncomputable def activePrediction (world : Bool) : Bool := (step .probe (initia
 noncomputable def correctBit (prediction truth : Bool) : Nat := ite (Eq prediction truth) 1 0
 
 /-- The passive control always predicts false. -/
-theorem passivePrediction_eq_false (world : Bool) : (Omega.Eq (passivePrediction world) (Omega.Bool.false)) := by
+theorem passivePrediction_eq_false (world : Bool) : (Omega.Eq (passivePrediction world)
+    (Omega.Bool.false)) := by
   cases world <;> rfl
 
 /-- One discriminating probe is enough for exact unseen prediction in both worlds. -/
-theorem activePrediction_correct (world : Bool) : (Omega.Eq (activePrediction world) (law world .probe)) :=
+theorem activePrediction_correct (world : Bool) : (Omega.Eq (activePrediction world) (law world
+    .probe)) :=
   by cases world <;> rfl
 
 /-- The target key is distinct from the discriminating probe. -/
 theorem probe_ne_test : (Omega.Ne (Key.probe) (Key.test)) := fun h => Key.noConfusion h
 
 /-- No passive history contains the unseen prediction target. -/
-theorem test_not_in_passivePrefix (length : Nat) : (Omega.Not (Omega.Membership.mem (passivePrefix length) (Key.test))) :=
+theorem test_not_in_passivePrefix (length : Nat) : (Omega.Not (Omega.Membership.mem (passivePrefix
+    length) (Key.test))) :=
   fun h => Key.noConfusion (prefix_key_eq length Key.test h)
 
 /-- The single query is precisely the probe, never the held-out target. -/
@@ -220,37 +238,55 @@ theorem active_unseen_target_correct (world : Bool) :
   cases world <;> rfl
 
 /-- Both twins disagree on the held-out target, while agreeing on their histories. -/
-theorem twins_disagree_on_test : (Omega.Ne (law Omega.Bool.false .test) (law Omega.Bool.true .test)) := by exact Omega.of_decide_eq_true rfl
+theorem twins_disagree_on_test : (Omega.Ne (law Omega.Bool.false .test) (law Omega.Bool.true
+    .test)) := by
+  exact Omega.of_decide_eq_true rfl
 
 /-- Counting correct predictions over the two rival worlds: exactly one out of two. -/
 theorem passive_control_accuracy_one_of_two :
-    (Omega.Eq ((Omega.Nat.add (correctBit (passivePrediction Omega.Bool.false) (law Omega.Bool.false .test)) (correctBit (passivePrediction Omega.Bool.true) (law Omega.Bool.true .test)))) (1)) := by exact Omega.of_decide_eq_true rfl
+    (Omega.Eq ((Omega.Nat.add (correctBit (passivePrediction Omega.Bool.false) (law
+        Omega.Bool.false .test)) (correctBit (passivePrediction Omega.Bool.true) (law
+        Omega.Bool.true .test)))) (1)) := by
+      exact Omega.of_decide_eq_true rfl
 
 /-- Every deterministic prediction on the shared history has at most 50% twin accuracy.
 The integer statement avoids introducing division, measure, or real-number axioms. -/
 theorem every_passive_accuracy_one_of_two {Output : Type}
     (learner : PassiveLearner Output) (length : Nat) :
-    (Omega.Eq ((Omega.Nat.add (correctBit (learner.predict (learner.run (transcript (law Omega.Bool.false) (passivePrefix length))))
-        (law Omega.Bool.false .test)) (correctBit (learner.predict (learner.run (transcript (law Omega.Bool.true) (passivePrefix length))))
+    (Omega.Eq ((Omega.Nat.add (correctBit (learner.predict (learner.run (transcript (law
+        Omega.Bool.false) (passivePrefix length))))
+        (law Omega.Bool.false .test)) (correctBit (learner.predict (learner.run (transcript (law
+            Omega.Bool.true) (passivePrefix length))))
         (law Omega.Bool.true .test)))) (1)) := by
   rw [← twin_transcript_eq length]
-  cases learner.predict (learner.run (transcript (law Omega.Bool.false) (passivePrefix length))) <;> rfl
+  cases learner.predict (learner.run (transcript (law Omega.Bool.false) (passivePrefix length)))
+      <;> rfl
 
 /-- The active policy is correct on both worlds: exactly 100% twin accuracy. -/
 theorem active_accuracy_two_of_two :
-    (Omega.Eq ((Omega.Nat.add (correctBit (activePrediction Omega.Bool.false) (law Omega.Bool.false .test)) (correctBit (activePrediction Omega.Bool.true) (law Omega.Bool.true .test)))) (2)) := by exact Omega.of_decide_eq_true rfl
+    (Omega.Eq ((Omega.Nat.add (correctBit (activePrediction Omega.Bool.false) (law
+        Omega.Bool.false .test)) (correctBit (activePrediction Omega.Bool.true) (law
+        Omega.Bool.true .test)))) (2)) := by
+      exact Omega.of_decide_eq_true rfl
 
 /-- The active and passive observer both perform exactly one query per step. -/
 noncomputable def queryCount (_key : Key) (_s : Microstate) : Nat := 1
 
-theorem active_uses_one_probe (world : Bool) : (Omega.Eq (queryCount .probe (initial world)) (1)) := rfl
+theorem active_uses_one_probe (world : Bool) : (Omega.Eq (queryCount .probe (initial world)) (1))
+    := rfl
 
 /-- The passive control fails in the true-law twin. -/
-theorem passive_control_fails_on_twin : (Omega.Ne (passivePrediction Omega.Bool.true) (law Omega.Bool.true .test)) := by exact Omega.of_decide_eq_true rfl
+theorem passive_control_fails_on_twin : (Omega.Ne (passivePrediction Omega.Bool.true) (law
+    Omega.Bool.true .test)) := by
+  exact Omega.of_decide_eq_true rfl
 
 /-- Fully bundled finite separation: reversible steps, equal writes, and strict accuracy gain. -/
 theorem reversible_equal_dissipation_separation :
-    (Omega.And ((∀ key s, (Omega.Eq (unstep key (step key s)) (s)))) ((Omega.And ((∀ key s, (Omega.Eq (step key (unstep key s)) (s)))) ((Omega.And ((∀ s t, (Omega.Eq (coldWriteCount .passive s) (coldWriteCount .probe t)))) ((Omega.And ((∀ world, (Omega.Eq (activePrediction world) (law world .test)))) ((Omega.Ne (passivePrediction Omega.Bool.true) (law Omega.Bool.true .test)))))))))) :=
+    (Omega.And ((∀ key s, (Omega.Eq (unstep key (step key s)) (s)))) ((Omega.And ((∀ key s,
+        (Omega.Eq (step key (unstep key s)) (s)))) ((Omega.And ((∀ s t, (Omega.Eq (coldWriteCount
+        .passive s) (coldWriteCount .probe t)))) ((Omega.And ((∀ world, (Omega.Eq
+        (activePrediction world) (law world .test)))) ((Omega.Ne (passivePrediction
+        Omega.Bool.true) (law Omega.Bool.true .test)))))))))) :=
   ⟨unstep_step, step_unstep, equal_dissipation_every_trajectory,
     active_unseen_target_correct, passive_control_fails_on_twin⟩
 

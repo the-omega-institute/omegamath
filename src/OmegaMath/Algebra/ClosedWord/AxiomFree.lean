@@ -22,7 +22,6 @@ No new field, point, word or affine operation is introduced.
 set_option genInjectivity false
 set_option warningAsError true
 set_option maxRecDepth 8192
-set_option maxHeartbeats 4000000
 
 noncomputable section
 @[expose] public section
@@ -32,7 +31,8 @@ namespace Omega.ClosedWord.AxiomFree
 private noncomputable instance : DecidableEq F4 := F4.decEq
 
 /-- The canonical field elements in their usual code order. -/
-noncomputable def f4Elements : List F4 := (Omega.List.cons (.zero) ((Omega.List.cons (.one) ((Omega.List.cons (.two) ((Omega.List.cons (.three) (Omega.List.nil))))))))
+noncomputable def f4Elements : List F4 := (Omega.List.cons (.zero) ((Omega.List.cons (.one)
+    ((Omega.List.cons (.two) ((Omega.List.cons (.three) (Omega.List.nil))))))))
 
 theorem f4Elements_complete (a : F4) : (Omega.Membership.mem (f4Elements) (a)) := by
   cases a with
@@ -43,20 +43,23 @@ theorem f4Elements_complete (a : F4) : (Omega.Membership.mem (f4Elements) (a)) :
 
 theorem f4Elements_nodup : f4Elements.Nodup := by exact Omega.of_decide_eq_true rfl
 
-private theorem map_member {A B : Type} (f : A → B) {a : A} {xs : List A} (h : (Omega.Membership.mem (xs) (a))) :
+private theorem map_member {A B : Type} (f : A → B) {a : A} {xs : List A} (h :
+    (Omega.Membership.mem (xs) (a))) :
     (Omega.Membership.mem (xs.map f) (f a)) := by
   induction h with
   | head xs => exact .head _
   | tail b h ih => exact .tail _ ih
 
 private theorem flat_member {A B : Type} (f : A → List B) {a : A} {b : B} {xs : List A}
-    (ha : (Omega.Membership.mem (xs) (a))) (hb : (Omega.Membership.mem (f a) (b))) : (Omega.Membership.mem (xs.flatMap f) (b)) := by
+    (ha : (Omega.Membership.mem (xs) (a))) (hb : (Omega.Membership.mem (f a) (b))) :
+        (Omega.Membership.mem (xs.flatMap f) (b)) := by
   induction ha with
   | head xs => exact List.mem_append_left (xs.flatMap f) hb
   | tail z h ih => exact List.mem_append_right (f z) ih
 
 private theorem map_preimage {A B : Type} (f : A → B) {xs : List A} {b : B}
-    (h : (Omega.Membership.mem (xs.map f) (b))) : (Omega.Exists (fun a => (Omega.And ((Omega.Membership.mem (xs) (a))) ((Omega.Eq (f a) (b)))))) := by
+    (h : (Omega.Membership.mem (xs.map f) (b))) : (Omega.Exists (fun a => (Omega.And
+        ((Omega.Membership.mem (xs) (a))) ((Omega.Eq (f a) (b)))))) := by
   induction xs with
   | nil => exact False.elim (List.not_mem_nil h)
   | cons a xs ih =>
@@ -67,7 +70,8 @@ private theorem map_preimage {A B : Type} (f : A → B) {xs : List A} {b : B}
       exact ⟨c,.tail _ hc,he⟩
 
 private theorem append_member_cases {A : Type} {xs ys : List A} {a : A}
-    (h : (Omega.Membership.mem ((Omega.List.append (xs) (ys))) (a))) : (Omega.Or ((Omega.Membership.mem (xs) (a))) ((Omega.Membership.mem (ys) (a)))) := by
+    (h : (Omega.Membership.mem ((Omega.List.append (xs) (ys))) (a))) : (Omega.Or
+        ((Omega.Membership.mem (xs) (a))) ((Omega.Membership.mem (ys) (a)))) := by
   induction xs with
   | nil => exact .inr h
   | cons b xs ih =>
@@ -79,7 +83,8 @@ private theorem append_member_cases {A : Type} {xs ys : List A} {a : A}
       | inr h => exact .inr h
 
 private theorem flat_preimage {A B : Type} (f : A → List B) {xs : List A} {b : B}
-    (h : (Omega.Membership.mem (xs.flatMap f) (b))) : (Omega.Exists (fun a => (Omega.And ((Omega.Membership.mem (xs) (a))) ((Omega.Membership.mem (f a) (b)))))) := by
+    (h : (Omega.Membership.mem (xs.flatMap f) (b))) : (Omega.Exists (fun a => (Omega.And
+        ((Omega.Membership.mem (xs) (a))) ((Omega.Membership.mem (f a) (b)))))) := by
   induction xs with
   | nil => exact False.elim (List.not_mem_nil h)
   | cons a xs ih =>
@@ -90,7 +95,8 @@ private theorem flat_preimage {A B : Type} (f : A → List B) {xs : List A} {b :
       exact ⟨c,.tail _ hc,he⟩
 
 private theorem append_nodup {A : Type} (xs ys : List A) (hx : xs.Nodup) (hy : ys.Nodup)
-    (separate : ∀ a, (Omega.Membership.mem (xs) (a)) → ∀ b, (Omega.Membership.mem (ys) (b)) → (Omega.Ne (a) (b))) : ((Omega.List.append (xs) (ys))).Nodup := by
+    (separate : ∀ a, (Omega.Membership.mem (xs) (a)) → ∀ b, (Omega.Membership.mem (ys) (b)) →
+        (Omega.Ne (a) (b))) : ((Omega.List.append (xs) (ys))).Nodup := by
   induction hx with
   | nil => exact hy
   | @cons a xs hhead htail ih =>
@@ -118,7 +124,8 @@ private theorem map_nodup {A B : Type} (f : A → B) (xs : List A) (h : xs.Nodup
 
 private theorem flatMap_nodup {A B : Type} (f : A → List B) (xs : List A) (h : xs.Nodup)
     (each : ∀ a, (f a).Nodup)
-    (sep : ∀ a b, (Omega.Ne (a) (b)) → ∀ x, (Omega.Membership.mem (f a) (x)) → ∀ y, (Omega.Membership.mem (f b) (y)) → (Omega.Ne (x) (y))) :
+    (sep : ∀ a b, (Omega.Ne (a) (b)) → ∀ x, (Omega.Membership.mem (f a) (x)) → ∀ y,
+        (Omega.Membership.mem (f b) (y)) → (Omega.Ne (x) (y))) :
     (xs.flatMap f).Nodup := by
   induction h with
   | nil => exact .nil
@@ -152,19 +159,23 @@ private theorem canonical_add_comm (n m : Nat) :
     Omega.Eq (Omega.Nat.add n m) (Omega.Nat.add m n) := Nat.add_comm n m
 
 private theorem append_length {A : Type} (xs ys : List A) :
-    (Omega.Eq (((Omega.List.append (xs) (ys))).length) ((Omega.Nat.add (xs.length) (ys.length)))) := by
+    (Omega.Eq (((Omega.List.append (xs) (ys))).length) ((Omega.Nat.add (xs.length) (ys.length))))
+        := by
   induction xs with
   | nil => exact (Nat.zero_add _).symm
   | cons a xs ih =>
-    change (Omega.Eq ((Omega.Nat.add (((Omega.List.append (xs) (ys))).length) (1))) ((Omega.Nat.add (((Omega.Nat.add (xs.length) (1)))) (ys.length))))
+    change (Omega.Eq ((Omega.Nat.add (((Omega.List.append (xs) (ys))).length) (1)))
+        ((Omega.Nat.add (((Omega.Nat.add (xs.length) (1)))) (ys.length))))
     rw [ih,add_step_left]
 
 private theorem flatMap_constant_length {A B : Type} (f : A → List B) (xs : List A)
-    (k : Nat) (h : ∀ a, (Omega.Eq ((f a).length) (k))) : (Omega.Eq ((xs.flatMap f).length) ((Omega.Nat.mul (xs.length) (k)))) := by
+    (k : Nat) (h : ∀ a, (Omega.Eq ((f a).length) (k))) : (Omega.Eq ((xs.flatMap f).length)
+        ((Omega.Nat.mul (xs.length) (k)))) := by
   induction xs with
   | nil => exact (Nat.zero_mul k).symm
   | cons a xs ih =>
-    change (Omega.Eq (((Omega.List.append (f a) (xs.flatMap f))).length) ((Omega.Nat.mul (((Omega.Nat.add (xs.length) (1)))) (k))))
+    change (Omega.Eq (((Omega.List.append (f a) (xs.flatMap f))).length) ((Omega.Nat.mul
+        (((Omega.Nat.add (xs.length) (1)))) (k))))
     rw [append_length,h a,ih,mul_step_left,canonical_add_comm]
 
 /-- All points of the existing three-axis affine carrier. -/

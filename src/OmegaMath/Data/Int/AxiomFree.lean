@@ -61,13 +61,16 @@ private theorem canonical_negSucc_mul_negOfNat (a b : Nat) :
     Eq (Int.mul (Int.negSucc a) (Int.negOfNat b)) (Int.ofNat (Nat.mul (Nat.add a 1) b)) :=
   Int.negSucc_mul_negOfNat a b
 
-theorem nat_mul_assoc (a b c : Nat) : (Omega.Eq ((Nat.mul ((Nat.mul (a) (b))) (c))) ((Nat.mul (a) (((Nat.mul (b) (c))))))) := by
+theorem nat_mul_assoc (a b c : Nat) : (Omega.Eq ((Nat.mul ((Nat.mul (a) (b))) (c))) ((Nat.mul (a)
+    (((Nat.mul (b) (c))))))) := by
   induction c with
   | zero => rfl
   | succ c ih => rw [CanonicalNat.mul_succ, CanonicalNat.mul_succ, CanonicalNat.mul_add, ih]
 
-theorem nat_add_mul (a b c : Nat) : (Omega.Eq ((Nat.mul (((Nat.add (a) (b)))) (c))) ((Nat.add ((Nat.mul (a) (c))) ((Nat.mul (b) (c)))))) := by
-  rw [CanonicalNat.mul_comm ((Nat.add (a) (b))) c, CanonicalNat.mul_add, CanonicalNat.mul_comm c a, CanonicalNat.mul_comm c b]
+theorem nat_add_mul (a b c : Nat) : (Omega.Eq ((Nat.mul (((Nat.add (a) (b)))) (c))) ((Nat.add
+    ((Nat.mul (a) (c))) ((Nat.mul (b) (c)))))) := by
+  rw [CanonicalNat.mul_comm ((Nat.add (a) (b))) c, CanonicalNat.mul_add, CanonicalNat.mul_comm c
+      a, CanonicalNat.mul_comm c b]
 
 private def normalizedDifference (positive negative : Nat) : Int :=
   Int.negOfNat.match_1 (fun _ => Int) negative (fun _ => Int.ofNat positive) Int.negSucc
@@ -92,7 +95,8 @@ theorem subNatNat_add_add (a b c : Nat) :
   | succ c ih => rw [CanonicalNat.add_succ, CanonicalNat.add_succ, subNatNat_succ, ih]
 
 theorem subNatNat_add_nat (a b c : Nat) :
-    (Omega.Eq (Int.subNatNat ((Nat.add (a) (b))) c) ((Int.add (Int.ofNat a) (Int.subNatNat b c)))) := by
+    (Omega.Eq (Int.subNatNat ((Nat.add (a) (b))) c) ((Int.add (Int.ofNat a) (Int.subNatNat b c))))
+        := by
   induction c generalizing b with
   | zero => rw [subNatNat_zero, subNatNat_zero]; rfl
   | succ c ih =>
@@ -101,15 +105,21 @@ theorem subNatNat_add_nat (a b c : Nat) :
     | succ b => rw [CanonicalNat.add_succ, subNatNat_succ, subNatNat_succ, ih]
 
 theorem subNatNat_add_neg (a b c : Nat) :
-    (Omega.Eq ((Int.add (Int.subNatNat a b) (Int.negSucc c))) (Int.subNatNat a ((Nat.add (b) (((Nat.add (c) (1)))))))) := by
+    (Omega.Eq ((Int.add (Int.subNatNat a b) (Int.negSucc c))) (Int.subNatNat a ((Nat.add (b)
+        (((Nat.add (c) (1)))))))) := by
   induction a generalizing b with
   | zero =>
     rw [zero_subNatNat, zero_subNatNat]
     cases b with
-    | zero => change (Omega.Eq (Int.negSucc c) (Int.negOfNat ((Nat.add (0) (((Nat.add (c) (1)))))))); rw [CanonicalNat.zero_add]; rfl
+    | zero =>
+      change (Omega.Eq (Int.negSucc c) (Int.negOfNat ((Nat.add (0) (((Nat.add (c) (1))))))));
+      rw [CanonicalNat.zero_add];
+      rfl
     | succ b =>
-      change (Omega.Eq (Int.negSucc ((Nat.add ((Nat.add (b) (c))) (1)))) (Int.negOfNat ((Nat.add (((Nat.add (b) (1)))) (((Nat.add (c) (1))))))))
-      rw [CanonicalNat.add_assoc b 1 ((Nat.add (c) (1))), CanonicalNat.add_comm 1 ((Nat.add (c) (1)))]
+      change (Omega.Eq (Int.negSucc ((Nat.add ((Nat.add (b) (c))) (1)))) (Int.negOfNat ((Nat.add
+          (((Nat.add (b) (1)))) (((Nat.add (c) (1))))))))
+      rw [CanonicalNat.add_assoc b 1 ((Nat.add (c) (1))), CanonicalNat.add_comm 1 ((Nat.add (c)
+          (1)))]
       rw [← CanonicalNat.add_assoc, CanonicalNat.add_assoc b c 1]
       rfl
   | succ a ih =>
@@ -127,27 +137,33 @@ theorem add_comm (a b : Int) : (Omega.Eq ((Int.add (a) (b))) ((Int.add (b) (a)))
   | negSucc a =>
     cases b with
     | ofNat b => rfl
-    | negSucc b => exact congrArg (fun n => Int.negSucc ((Nat.add (n) (1)))) (CanonicalNat.add_comm a b)
+    | negSucc b =>
+      exact congrArg (fun n => Int.negSucc ((Nat.add (n) (1)))) (CanonicalNat.add_comm a b)
 
 theorem add_zero (a : Int) : (Omega.Eq ((Int.add (a) (0))) (a)) := Int.add_zero a
 
 theorem zero_add (a : Int) : (Omega.Eq ((Int.add (0) (a))) (a)) := by rw [add_comm, add_zero]
 
 private theorem add_assoc_nat_nat (a b : Nat) (c : Int) :
-    (Omega.Eq ((Int.add (((Int.add (Int.ofNat a) (Int.ofNat b)))) (c))) ((Int.add (Int.ofNat a) (((Int.add (Int.ofNat b) (c))))))) := by
+    (Omega.Eq ((Int.add (((Int.add (Int.ofNat a) (Int.ofNat b)))) (c))) ((Int.add (Int.ofNat a)
+        (((Int.add (Int.ofNat b) (c))))))) := by
   cases c with
   | ofNat c => exact congrArg Int.ofNat (CanonicalNat.add_assoc a b c)
   | negSucc c => exact subNatNat_add_nat a b ((Nat.add (c) (1)))
 
 private theorem add_assoc_neg_neg_nat (a b c : Nat) :
-    (Omega.Eq ((Int.add (((Int.add (Int.negSucc a) (Int.negSucc b)))) (Int.ofNat c))) ((Int.add (Int.negSucc a) (((Int.add (Int.negSucc b) (Int.ofNat c))))))) := by
-  change (Omega.Eq (Int.subNatNat c ((Nat.add (((Nat.add ((Nat.add (a) (b))) (1)))) (1)))) ((Int.add (Int.negSucc a) (Int.subNatNat c ((Nat.add (b) (1)))))))
+    (Omega.Eq ((Int.add (((Int.add (Int.negSucc a) (Int.negSucc b)))) (Int.ofNat c))) ((Int.add
+        (Int.negSucc a) (((Int.add (Int.negSucc b) (Int.ofNat c))))))) := by
+  change (Omega.Eq (Int.subNatNat c ((Nat.add (((Nat.add ((Nat.add (a) (b))) (1)))) (1))))
+      ((Int.add (Int.negSucc a) (Int.subNatNat c ((Nat.add (b) (1)))))))
   rw [add_comm (Int.negSucc a), subNatNat_add_neg]
-  rw [CanonicalNat.add_comm a b, CanonicalNat.add_assoc b a 1, CanonicalNat.add_assoc b 1 ((Nat.add (a) (1))),
+  rw [CanonicalNat.add_comm a b, CanonicalNat.add_assoc b a 1, CanonicalNat.add_assoc b 1
+      ((Nat.add (a) (1))),
     CanonicalNat.add_comm a 1, CanonicalNat.add_assoc b ((Nat.add (1) (a))) 1,
     CanonicalNat.add_comm ((Nat.add (1) (a))) 1]
 
-theorem add_assoc (a b c : Int) : (Omega.Eq ((Int.add ((Int.add (a) (b))) (c))) ((Int.add (a) (((Int.add (b) (c))))))) := by
+theorem add_assoc (a b c : Int) : (Omega.Eq ((Int.add ((Int.add (a) (b))) (c))) ((Int.add (a)
+    (((Int.add (b) (c))))))) := by
   cases a with
   | ofNat a =>
     cases b with
@@ -177,9 +193,12 @@ theorem add_assoc (a b c : Int) : (Omega.Eq ((Int.add ((Int.add (a) (b))) (c))) 
       cases c with
       | ofNat c => exact add_assoc_neg_neg_nat a b c
       | negSucc c =>
-        change (Omega.Eq (Int.negSucc ((Nat.add ((Nat.add (((Nat.add ((Nat.add (a) (b))) (1)))) (c))) (1)))) (Int.negSucc ((Nat.add ((Nat.add (a) (((Nat.add ((Nat.add (b) (c))) (1)))))) (1)))))
+        change (Omega.Eq (Int.negSucc ((Nat.add ((Nat.add (((Nat.add ((Nat.add (a) (b))) (1))))
+            (c))) (1)))) (Int.negSucc ((Nat.add ((Nat.add (a) (((Nat.add ((Nat.add (b) (c))) (1)))
+            ))) (1)))))
         exact congrArg Int.negSucc (by rw [CanonicalNat.add_assoc a b 1,
-          CanonicalNat.add_assoc a ((Nat.add (b) (1))) c, CanonicalNat.add_assoc b 1 c, CanonicalNat.add_comm 1 c,
+          CanonicalNat.add_assoc a ((Nat.add (b) (1))) c, CanonicalNat.add_assoc b 1 c,
+              CanonicalNat.add_comm 1 c,
           ← CanonicalNat.add_assoc b c 1])
 
 theorem add_left_neg (a : Int) : (Omega.Eq ((Int.add ((Int.neg (a))) (a))) (0)) := by
@@ -199,7 +218,8 @@ theorem mul_comm (a b : Int) : (Omega.Eq ((Int.mul (a) (b))) ((Int.mul (b) (a)))
   | negSucc a =>
     cases b with
     | ofNat b => exact congrArg Int.negOfNat (CanonicalNat.mul_comm ((Nat.add (a) (1))) b)
-    | negSucc b => exact congrArg Int.ofNat (CanonicalNat.mul_comm ((Nat.add (a) (1))) ((Nat.add (b) (1))))
+    | negSucc b =>
+      exact congrArg Int.ofNat (CanonicalNat.mul_comm ((Nat.add (a) (1))) ((Nat.add (b) (1))))
 
 theorem mul_zero (a : Int) : (Omega.Eq ((Int.mul (a) (0))) (0)) := Int.mul_zero a
 
@@ -210,28 +230,34 @@ theorem one_mul (a : Int) : (Omega.Eq ((Int.mul (1) (a))) (a)) := Int.one_mul a
 theorem mul_one (a : Int) : (Omega.Eq ((Int.mul (a) (1))) (a)) := by rw [mul_comm, one_mul]
 
 
-theorem add_right_neg (a : Int) : (Omega.Eq ((Int.add (a) ((Int.neg (a))))) (0)) := by rw [add_comm, add_left_neg]
+theorem add_right_neg (a : Int) : (Omega.Eq ((Int.add (a) ((Int.neg (a))))) (0)) := by
+  rw [add_comm, add_left_neg]
 
-theorem add_left_cancel {a b c : Int} (h : (Omega.Eq ((Int.add (a) (b))) ((Int.add (a) (c))))) : (Omega.Eq (b) (c)) := by
+theorem add_left_cancel {a b c : Int} (h : (Omega.Eq ((Int.add (a) (b))) ((Int.add (a) (c))))) :
+    (Omega.Eq (b) (c)) := by
   have h' := congrArg (fun x => (Int.add ((Int.neg (a))) (x))) h
   rw [← add_assoc, ← add_assoc, add_left_neg, zero_add, zero_add] at h'
   exact h'
 
-theorem neg_eq_of_add_eq_zero {a b : Int} (h : (Omega.Eq ((Int.add (a) (b))) (0))) : (Omega.Eq ((Int.neg (a))) (b)) := by
+theorem neg_eq_of_add_eq_zero {a b : Int} (h : (Omega.Eq ((Int.add (a) (b))) (0))) : (Omega.Eq
+    ((Int.neg (a))) (b)) := by
   have h' := congrArg (fun x => (Int.add ((Int.neg (a))) (x))) h
   rw [← add_assoc, add_left_neg, zero_add, add_zero] at h'
   exact h'.symm
 
 theorem negOfNat_add (a b : Nat) :
-    (Omega.Eq ((Int.add (Int.negOfNat a) (Int.negOfNat b))) (Int.negOfNat ((Nat.add (a) (b))))) := by
+    (Omega.Eq ((Int.add (Int.negOfNat a) (Int.negOfNat b))) (Int.negOfNat ((Nat.add (a) (b))))) :=
+        by
   cases a with
   | zero => rw [CanonicalNat.zero_add]; exact zero_add _
   | succ a =>
     cases b with
     | zero => rfl
     | succ b =>
-      change (Omega.Eq (Int.negSucc ((Nat.add ((Nat.add (a) (b))) (1)))) (Int.negOfNat ((Nat.add ((Nat.add (a) (1))) (((Nat.add (b) (1))))))))
-      rw [CanonicalNat.add_assoc a 1 ((Nat.add (b) (1))), CanonicalNat.add_comm 1 ((Nat.add (b) (1))), ← CanonicalNat.add_assoc]
+      change (Omega.Eq (Int.negSucc ((Nat.add ((Nat.add (a) (b))) (1)))) (Int.negOfNat ((Nat.add
+          ((Nat.add (a) (1))) (((Nat.add (b) (1))))))))
+      rw [CanonicalNat.add_assoc a 1 ((Nat.add (b) (1))), CanonicalNat.add_comm 1 ((Nat.add (b)
+          (1))), ← CanonicalNat.add_assoc]
       rfl
 
 theorem ofNat_mul_negOfNat (a b : Nat) :
@@ -243,10 +269,12 @@ theorem negOfNat_mul_ofNat (a b : Nat) :
   rw [mul_comm, ofNat_mul_negOfNat, CanonicalNat.mul_comm]
 
 theorem negOfNat_mul_negSucc (a b : Nat) :
-    (Omega.Eq ((Int.mul (Int.negOfNat a) (Int.negSucc b))) (Int.ofNat ((Nat.mul (a) (((Nat.add (b) (1)))))))) := by
+    (Omega.Eq ((Int.mul (Int.negOfNat a) (Int.negSucc b))) (Int.ofNat ((Nat.mul (a) (((Nat.add (b)
+        (1)))))))) := by
   rw [mul_comm, canonical_negSucc_mul_negOfNat, CanonicalNat.mul_comm]
 
-theorem mul_assoc (a b c : Int) : (Omega.Eq ((Int.mul ((Int.mul (a) (b))) (c))) ((Int.mul (a) (((Int.mul (b) (c))))))) := by
+theorem mul_assoc (a b c : Int) : (Omega.Eq ((Int.mul ((Int.mul (a) (b))) (c))) ((Int.mul (a)
+    (((Int.mul (b) (c))))))) := by
   cases a with
   | ofNat a =>
     cases b with
@@ -254,32 +282,43 @@ theorem mul_assoc (a b c : Int) : (Omega.Eq ((Int.mul ((Int.mul (a) (b))) (c))) 
       cases c with
       | ofNat c => exact congrArg Int.ofNat (nat_mul_assoc a b c)
       | negSucc c =>
-        change (Omega.Eq (Int.negOfNat ((Nat.mul (((Nat.mul (a) (b)))) (((Nat.add (c) (1))))))) ((Int.mul (Int.ofNat a) (Int.negOfNat ((Nat.mul (b) (((Nat.add (c) (1))))))))))
+        change (Omega.Eq (Int.negOfNat ((Nat.mul (((Nat.mul (a) (b)))) (((Nat.add (c) (1)))))))
+            ((Int.mul (Int.ofNat a) (Int.negOfNat ((Nat.mul (b) (((Nat.add (c) (1))))))))))
         rw [ofNat_mul_negOfNat, nat_mul_assoc]
     | negSucc b =>
       cases c with
       | ofNat c =>
-        change (Omega.Eq ((Int.mul (Int.negOfNat ((Nat.mul (a) (((Nat.add (b) (1))))))) (Int.ofNat c))) ((Int.mul (Int.ofNat a) (Int.negOfNat ((Nat.mul (((Nat.add (b) (1)))) (c)))))))
+        change (Omega.Eq ((Int.mul (Int.negOfNat ((Nat.mul (a) (((Nat.add (b) (1))))))) (Int.ofNat
+            c))) ((Int.mul (Int.ofNat a) (Int.negOfNat ((Nat.mul (((Nat.add (b) (1)))) (c)))))))
         rw [negOfNat_mul_ofNat, ofNat_mul_negOfNat, nat_mul_assoc]
       | negSucc c =>
-        change (Omega.Eq ((Int.mul (Int.negOfNat ((Nat.mul (a) (((Nat.add (b) (1))))))) (Int.negSucc c))) (Int.ofNat ((Nat.mul (a) (((Nat.mul (((Nat.add (b) (1)))) (((Nat.add (c) (1)))))))))))
+        change (Omega.Eq ((Int.mul (Int.negOfNat ((Nat.mul (a) (((Nat.add (b) (1)))))))
+            (Int.negSucc c))) (Int.ofNat ((Nat.mul (a) (((Nat.mul (((Nat.add (b) (1)))) (((Nat.add
+            (c) (1)))))))))))
         rw [negOfNat_mul_negSucc, nat_mul_assoc]
   | negSucc a =>
     cases b with
     | ofNat b =>
       cases c with
       | ofNat c =>
-        change (Omega.Eq ((Int.mul (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (b)))) (Int.ofNat c))) (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (((Nat.mul (b) (c))))))))
+        change (Omega.Eq ((Int.mul (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (b)))) (Int.ofNat
+            c))) (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (((Nat.mul (b) (c))))))))
         rw [negOfNat_mul_ofNat, nat_mul_assoc]
       | negSucc c =>
-        change (Omega.Eq ((Int.mul (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (b)))) (Int.negSucc c))) ((Int.mul (Int.negSucc a) (Int.negOfNat ((Nat.mul (b) (((Nat.add (c) (1))))))))))
+        change (Omega.Eq ((Int.mul (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (b))))
+            (Int.negSucc c))) ((Int.mul (Int.negSucc a) (Int.negOfNat ((Nat.mul (b) (((Nat.add (c)
+            (1))))))))))
         rw [negOfNat_mul_negSucc, canonical_negSucc_mul_negOfNat, nat_mul_assoc]
     | negSucc b =>
       cases c with
       | ofNat c =>
-        change (Omega.Eq (Int.ofNat ((Nat.mul (((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (b) (1))))))) (c)))) ((Int.mul (Int.negSucc a) (Int.negOfNat ((Nat.mul (((Nat.add (b) (1)))) (c)))))))
+        change (Omega.Eq (Int.ofNat ((Nat.mul (((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (b) (1))
+            ))))) (c)))) ((Int.mul (Int.negSucc a) (Int.negOfNat ((Nat.mul (((Nat.add (b) (1))))
+            (c)))))))
         rw [canonical_negSucc_mul_negOfNat, nat_mul_assoc]
-      | negSucc c => exact congrArg Int.negOfNat (nat_mul_assoc ((Nat.add (a) (1))) ((Nat.add (b) (1))) ((Nat.add (c) (1))))
+      | negSucc c =>
+        exact congrArg Int.negOfNat (nat_mul_assoc ((Nat.add (a) (1))) ((Nat.add (b) (1)))
+            ((Nat.add (c) (1))))
 
 /-- Negating a normalized difference swaps its two natural coordinates. -/
 theorem neg_subNatNat (a b : Nat) :
@@ -296,7 +335,8 @@ theorem neg_subNatNat (a b : Nat) :
 
 /-- Multiplication respects the normalized natural-coordinate difference. -/
 theorem ofNat_mul_subNatNat (a b c : Nat) :
-    (Omega.Eq ((Int.mul (Int.ofNat a) (Int.subNatNat b c))) (Int.subNatNat ((Nat.mul (a) (b))) ((Nat.mul (a) (c))))) := by
+    (Omega.Eq ((Int.mul (Int.ofNat a) (Int.subNatNat b c))) (Int.subNatNat ((Nat.mul (a) (b)))
+        ((Nat.mul (a) (c))))) := by
   induction b generalizing c with
   | zero =>
     rw [zero_subNatNat, ofNat_mul_negOfNat, CanonicalNat.mul_zero, zero_subNatNat]
@@ -306,7 +346,8 @@ theorem ofNat_mul_subNatNat (a b c : Nat) :
     | succ c => rw [subNatNat_succ, CanonicalNat.mul_succ, CanonicalNat.mul_succ,
         subNatNat_add_add, ih]
 
-theorem neg_mul (a b : Int) : (Omega.Eq ((Int.mul ((Int.neg (a))) (b))) ((Int.neg (((Int.mul (a) (b))))))) := by
+theorem neg_mul (a b : Int) : (Omega.Eq ((Int.mul ((Int.neg (a))) (b))) ((Int.neg (((Int.mul (a)
+    (b))))))) := by
   cases a with
   | ofNat a =>
     cases a with
@@ -323,11 +364,13 @@ theorem neg_mul (a b : Int) : (Omega.Eq ((Int.mul ((Int.neg (a))) (b))) ((Int.ne
     | negSucc b => rfl
 
 theorem negSucc_mul_subNatNat (a b c : Nat) :
-    (Omega.Eq ((Int.mul (Int.negSucc a) (Int.subNatNat b c))) (Int.subNatNat ((Nat.mul (((Nat.add (a) (1)))) (c))) ((Nat.mul (((Nat.add (a) (1)))) (b))))) := by
+    (Omega.Eq ((Int.mul (Int.negSucc a) (Int.subNatNat b c))) (Int.subNatNat ((Nat.mul (((Nat.add
+        (a) (1)))) (c))) ((Nat.mul (((Nat.add (a) (1)))) (b))))) := by
   change (Omega.Eq ((Int.mul ((Int.neg (Int.ofNat ((Nat.add (a) (1)))))) (Int.subNatNat b c))) (_))
   rw [neg_mul, ofNat_mul_subNatNat, neg_subNatNat]
 
-theorem mul_add (a b c : Int) : (Omega.Eq ((Int.mul (a) (((Int.add (b) (c)))))) ((Int.add ((Int.mul (a) (b))) ((Int.mul (a) (c)))))) := by
+theorem mul_add (a b c : Int) : (Omega.Eq ((Int.mul (a) (((Int.add (b) (c)))))) ((Int.add
+    ((Int.mul (a) (b))) ((Int.mul (a) (c)))))) := by
   cases a with
   | ofNat a =>
     cases b with
@@ -335,46 +378,64 @@ theorem mul_add (a b c : Int) : (Omega.Eq ((Int.mul (a) (((Int.add (b) (c)))))) 
       cases c with
       | ofNat c => exact congrArg Int.ofNat (CanonicalNat.mul_add a b c)
       | negSucc c =>
-        change (Omega.Eq ((Int.mul (Int.ofNat a) (Int.subNatNat b ((Nat.add (c) (1)))))) ((Int.add (Int.ofNat ((Nat.mul (a) (b)))) (Int.negOfNat ((Nat.mul (a) (((Nat.add (c) (1))))))))))
+        change (Omega.Eq ((Int.mul (Int.ofNat a) (Int.subNatNat b ((Nat.add (c) (1)))))) ((Int.add
+            (Int.ofNat ((Nat.mul (a) (b)))) (Int.negOfNat ((Nat.mul (a) (((Nat.add (c) (1)))))))))
+            )
         rw [ofNat_mul_subNatNat, ← zero_subNatNat, ← subNatNat_add_nat,
           CanonicalNat.add_zero]; rfl
     | negSucc b =>
       cases c with
       | ofNat c =>
-        change (Omega.Eq ((Int.mul (Int.ofNat a) (Int.subNatNat c ((Nat.add (b) (1)))))) ((Int.add (Int.negOfNat ((Nat.mul (a) (((Nat.add (b) (1))))))) (Int.ofNat ((Nat.mul (a) (c)))))))
+        change (Omega.Eq ((Int.mul (Int.ofNat a) (Int.subNatNat c ((Nat.add (b) (1)))))) ((Int.add
+            (Int.negOfNat ((Nat.mul (a) (((Nat.add (b) (1))))))) (Int.ofNat ((Nat.mul (a) (c))))))
+            )
         rw [ofNat_mul_subNatNat, add_comm, ← zero_subNatNat,
           ← subNatNat_add_nat, CanonicalNat.add_zero]; rfl
       | negSucc c =>
-        change (Omega.Eq (Int.negOfNat ((Nat.mul (a) (((Nat.add (((Nat.add ((Nat.add (b) (c))) (1)))) (1))))))) ((Int.add (Int.negOfNat ((Nat.mul (a) (((Nat.add (b) (1))))))) (Int.negOfNat ((Nat.mul (a) (((Nat.add (c) (1))))))))))
+        change (Omega.Eq (Int.negOfNat ((Nat.mul (a) (((Nat.add (((Nat.add ((Nat.add (b) (c))) (1)
+            ))) (1))))))) ((Int.add (Int.negOfNat ((Nat.mul (a) (((Nat.add (b) (1)))))))
+            (Int.negOfNat ((Nat.mul (a) (((Nat.add (c) (1))))))))))
         rw [negOfNat_add, ← CanonicalNat.mul_add]
         exact congrArg (fun n => Int.negOfNat ((Nat.mul (a) (n))))
-          (by rw [CanonicalNat.add_assoc b 1 ((Nat.add (c) (1))), CanonicalNat.add_comm 1 ((Nat.add (c) (1))),
+          (by rw [CanonicalNat.add_assoc b 1 ((Nat.add (c) (1))), CanonicalNat.add_comm 1
+              ((Nat.add (c) (1))),
             ← CanonicalNat.add_assoc]; rfl)
   | negSucc a =>
     cases b with
     | ofNat b =>
       cases c with
       | ofNat c =>
-        change (Omega.Eq (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (b) (c))))))) ((Int.add (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (b)))) (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (c)))))))
+        change (Omega.Eq (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (b) (c)))))))
+            ((Int.add (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (b)))) (Int.negOfNat ((Nat.mul
+            (((Nat.add (a) (1)))) (c)))))))
         rw [negOfNat_add, CanonicalNat.mul_add]
       | negSucc c =>
-        change (Omega.Eq ((Int.mul (Int.negSucc a) (Int.subNatNat b ((Nat.add (c) (1)))))) ((Int.add (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (b)))) (Int.ofNat ((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (c) (1))))))))))
+        change (Omega.Eq ((Int.mul (Int.negSucc a) (Int.subNatNat b ((Nat.add (c) (1))))))
+            ((Int.add (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (b)))) (Int.ofNat ((Nat.mul
+            (((Nat.add (a) (1)))) (((Nat.add (c) (1))))))))))
         rw [negSucc_mul_subNatNat, add_comm, ← zero_subNatNat,
           ← subNatNat_add_nat, CanonicalNat.add_zero]; rfl
     | negSucc b =>
       cases c with
       | ofNat c =>
-        change (Omega.Eq ((Int.mul (Int.negSucc a) (Int.subNatNat c ((Nat.add (b) (1)))))) ((Int.add (Int.ofNat ((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (b) (1))))))) (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (c)))))))
+        change (Omega.Eq ((Int.mul (Int.negSucc a) (Int.subNatNat c ((Nat.add (b) (1))))))
+            ((Int.add (Int.ofNat ((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (b) (1)))))))
+            (Int.negOfNat ((Nat.mul (((Nat.add (a) (1)))) (c)))))))
         rw [negSucc_mul_subNatNat, ← zero_subNatNat,
           ← subNatNat_add_nat, CanonicalNat.add_zero]; rfl
       | negSucc c =>
-        change (Omega.Eq (Int.ofNat ((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (((Nat.add ((Nat.add (b) (c))) (1)))) (1))))))) (Int.ofNat ((Nat.add ((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (b) (1)))))) ((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (c) (1))))))))))
+        change (Omega.Eq (Int.ofNat ((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (((Nat.add
+            ((Nat.add (b) (c))) (1)))) (1))))))) (Int.ofNat ((Nat.add ((Nat.mul (((Nat.add (a) (1)
+            ))) (((Nat.add (b) (1)))))) ((Nat.mul (((Nat.add (a) (1)))) (((Nat.add (c) (1)))))))))
+            )
         rw [← CanonicalNat.mul_add]
         exact congrArg (fun n => Int.ofNat ((Nat.mul (((Nat.add (a) (1)))) (n))))
-          (by rw [CanonicalNat.add_assoc b 1 ((Nat.add (c) (1))), CanonicalNat.add_comm 1 ((Nat.add (c) (1))),
+          (by rw [CanonicalNat.add_assoc b 1 ((Nat.add (c) (1))), CanonicalNat.add_comm 1
+              ((Nat.add (c) (1))),
             ← CanonicalNat.add_assoc]; rfl)
 
-theorem add_mul (a b c : Int) : (Omega.Eq ((Int.mul (((Int.add (a) (b)))) (c))) ((Int.add ((Int.mul (a) (c))) ((Int.mul (b) (c)))))) := by
+theorem add_mul (a b c : Int) : (Omega.Eq ((Int.mul (((Int.add (a) (b)))) (c))) ((Int.add
+    ((Int.mul (a) (c))) ((Int.mul (b) (c)))))) := by
   rw [mul_comm, mul_add, mul_comm c a, mul_comm c b]
 
 end Omega.Int.AxiomFree

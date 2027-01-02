@@ -26,8 +26,10 @@ namespace Omega.FiniteChains
 structure FinitePoset (n : Nat) where
   le : Fin n → Fin n → Bool
   refl : ∀ i, (Omega.Eq (le i i) (Omega.Bool.true))
-  antisymm : ∀ {i j}, (Omega.Eq (le i j) (Omega.Bool.true)) → (Omega.Eq (le j i) (Omega.Bool.true)) → (Omega.Eq (i) (j))
-  trans : ∀ {i j k}, (Omega.Eq (le i j) (Omega.Bool.true)) → (Omega.Eq (le j k) (Omega.Bool.true)) → (Omega.Eq (le i k) (Omega.Bool.true))
+  antisymm : ∀ {i j}, (Omega.Eq (le i j) (Omega.Bool.true)) → (Omega.Eq (le j i) (Omega.Bool.true)
+      ) → (Omega.Eq (i) (j))
+  trans : ∀ {i j k}, (Omega.Eq (le i j) (Omega.Bool.true)) → (Omega.Eq (le j k) (Omega.Bool.true))
+      → (Omega.Eq (le i k) (Omega.Bool.true))
 
 /-- A strict causal arrow. -/
 def strict {n : Nat} (P : FinitePoset n) (i j : Fin n) : Prop :=
@@ -45,7 +47,8 @@ def first (n : Nat) : Fin ((Omega.Nat.add (n) (1))) := ⟨0, Nat.zero_lt_succ n�
 /-- A constructive count on a finite Boolean predicate. -/
 noncomputable def finiteCount : (n : Nat) → (Fin n → Bool) → Nat
   | 0, _ => 0
-  | (Omega.Nat.succ n), p => (Omega.Nat.add ((Bool.toNat (p (first n)))) (finiteCount n (fun i => p i.succ)))
+  | (Omega.Nat.succ n), p =>
+    (Omega.Nat.add ((Bool.toNat (p (first n)))) (finiteCount n (fun i => p i.succ)))
 
 /-- The count of a predicate never exceeds the ambient finite cardinality. -/
 theorem finiteCount_le (n : Nat) (p : Fin n → Bool) : (Omega.Nat.le (finiteCount n p) (n)) := by
@@ -53,19 +56,24 @@ theorem finiteCount_le (n : Nat) (p : Fin n → Bool) : (Omega.Nat.le (finiteCou
   | zero => exact Nat.le_refl 0
   | succ n ih =>
     have h := ih (fun i => p i.succ)
-    change (Omega.Nat.le ((Omega.Nat.add ((p (first n)).toNat) (finiteCount n (fun i => p i.succ)))) ((Omega.Nat.add (n) (1))))
+    change (Omega.Nat.le ((Omega.Nat.add ((p (first n)).toNat) (finiteCount n (fun i => p i.succ))
+        )) ((Omega.Nat.add (n) (1))))
     cases p (first n)
     next =>
-      change (Omega.Nat.le ((Omega.Nat.add (0) (finiteCount n (fun i => p i.succ)))) ((Omega.Nat.add (n) (1))))
-      exact Nat.le_trans ((Int.AxiomFree.CanonicalNat.zero_add (finiteCount n (fun i => p i.succ))).symm ▸ h) (Nat.le_succ n)
+      change (Omega.Nat.le ((Omega.Nat.add (0) (finiteCount n (fun i => p i.succ))))
+          ((Omega.Nat.add (n) (1))))
+      exact Nat.le_trans ((Int.AxiomFree.CanonicalNat.zero_add (finiteCount n (fun i => p i.succ))
+          ).symm ▸ h) (Nat.le_succ n)
     next =>
-      change (Omega.Nat.le ((Omega.Nat.add (1) (finiteCount n (fun i => p i.succ)))) ((Omega.Nat.add (n) (1))))
+      change (Omega.Nat.le ((Omega.Nat.add (1) (finiteCount n (fun i => p i.succ))))
+          ((Omega.Nat.add (n) (1))))
       rw [Int.AxiomFree.CanonicalNat.add_comm 1]
       exact Nat.succ_le_succ h
 
 /-- Pointwise Boolean implication increases finite counts. -/
 theorem finiteCount_mono (n : Nat) (p q : Fin n → Bool)
-    (h : ∀ i, (Omega.Eq (p i) (Omega.Bool.true)) → (Omega.Eq (q i) (Omega.Bool.true))) : (Omega.Nat.le (finiteCount n p) (finiteCount n q)) := by
+    (h : ∀ i, (Omega.Eq (p i) (Omega.Bool.true)) → (Omega.Eq (q i) (Omega.Bool.true))) :
+        (Omega.Nat.le (finiteCount n p) (finiteCount n q)) := by
   induction n with
   | zero => exact Nat.le_refl 0
   | succ n ih =>
@@ -86,7 +94,8 @@ theorem finiteCount_mono (n : Nat) (p q : Fin n → Bool)
 /-- A strict point of Boolean inclusion strictly increases the finite count. -/
 theorem finiteCount_strict (n : Nat) (p q : Fin n → Bool)
     (h : ∀ i, (Omega.Eq (p i) (Omega.Bool.true)) → (Omega.Eq (q i) (Omega.Bool.true)))
-    (witness : Fin n) (hp : (Omega.Eq (p witness) (Omega.Bool.false))) (hq : (Omega.Eq (q witness) (Omega.Bool.true))) :
+    (witness : Fin n) (hp : (Omega.Eq (p witness) (Omega.Bool.false))) (hq : (Omega.Eq (q witness)
+        (Omega.Bool.true))) :
     (Omega.Nat.lt (finiteCount n p) (finiteCount n q)) := by
   induction n with
   | zero => exact Fin.elim0 witness
@@ -96,11 +105,13 @@ theorem finiteCount_strict (n : Nat) (p q : Fin n → Bool)
     | zero =>
       have ht := finiteCount_mono n (fun i => p i.succ) (fun i => q i.succ)
         (fun i => h i.succ)
-      change (Omega.Nat.lt ((Omega.Nat.add ((p (first n)).toNat) (finiteCount n (fun i => p i.succ)))) ((Omega.Nat.add ((q (first n)).toNat) (finiteCount n (fun i => q i.succ)))))
+      change (Omega.Nat.lt ((Omega.Nat.add ((p (first n)).toNat) (finiteCount n (fun i => p
+          i.succ)))) ((Omega.Nat.add ((q (first n)).toNat) (finiteCount n (fun i => q i.succ)))))
       have hp0 : (Omega.Eq (p (first n)) (Omega.Bool.false)) := hp
       have hq0 : (Omega.Eq (q (first n)) (Omega.Bool.true)) := hq
       rw [hp0, hq0]
-      change (Omega.Nat.lt ((Omega.Nat.add (0) (finiteCount n (fun i => p i.succ)))) ((Omega.Nat.add (1) (finiteCount n (fun i => q i.succ)))))
+      change (Omega.Nat.lt ((Omega.Nat.add (0) (finiteCount n (fun i => p i.succ))))
+          ((Omega.Nat.add (1) (finiteCount n (fun i => q i.succ)))))
       rw [Int.AxiomFree.CanonicalNat.zero_add, Int.AxiomFree.CanonicalNat.add_comm 1]
       exact Nat.lt_succ_of_le ht
     | succ k =>

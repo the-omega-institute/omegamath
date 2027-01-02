@@ -64,7 +64,9 @@ noncomputable def cyclePuncture : Chart → CycleAssignment
 /-- Each of the four three-chart subfamilies has an exact consistent assignment. -/
 theorem cycle_every_three (omitted chart : Chart) (h : (Omega.Ne (chart) (omitted))) :
     cycleChart chart (cyclePuncture omitted) := by
-  cases omitted <;> cases chart <;> first | exact False.elim (h rfl) | exact Omega.of_decide_eq_true rfl
+  cases omitted <;> cases chart <;> first
+    | exact False.elim (h rfl)
+    | exact Omega.of_decide_eq_true rfl
 
 /-- Every proper collection of charts has an exact consistent assignment. -/
 theorem cycle_every_proper (included : Chart → Prop) (omitted : Chart)
@@ -100,7 +102,8 @@ theorem cycle_each_chart_satisfiable (chart : Chart) :
   next =>
     exact ⟨⟨Omega.Bool.false, Omega.Bool.false, Omega.Bool.false, Omega.Bool.false⟩, rfl⟩
   next =>
-    exact ⟨⟨Omega.Bool.false, Omega.Bool.false, Omega.Bool.false, Omega.Bool.true⟩, by exact Omega.of_decide_eq_true rfl⟩
+    exact ⟨⟨Omega.Bool.false, Omega.Bool.false, Omega.Bool.false, Omega.Bool.true⟩,
+      by exact Omega.of_decide_eq_true rfl⟩
 
 /-- The existing three-party binary assignment type. -/
 abbrev Triple := NotAllEqual.Triple
@@ -118,7 +121,8 @@ instance (s : Triple) : Decidable (nae s) := F2.decEq _ _
 
 /-- NAE is the binary cube with its two constant words removed. -/
 theorem nae_exact (s : Triple) :
-    (Omega.Iff (nae s) ((Omega.And ((Omega.Ne (s) (⟨.zero, .zero, .zero⟩))) ((Omega.Ne (s) (⟨.one, .one, .one⟩)))))) := by
+    (Omega.Iff (nae s) ((Omega.And ((Omega.Ne (s) (⟨.zero, .zero, .zero⟩))) ((Omega.Ne (s) (⟨.one,
+        .one, .one⟩)))))) := by
   rcases s with ⟨a, b, c⟩
   cases a <;> cases b <;> cases c <;> exact Omega.of_decide_eq_true rfl
 
@@ -127,11 +131,13 @@ noncomputable def puncturedParity (s : Triple) : Prop :=
   (Omega.And ((Omega.Eq ((s.fst.add s.snd.fst).add s.snd.snd) (.zero))) (nae s))
 
 instance (s : Triple) : Decidable (puncturedParity s) :=
-  inferInstanceAs (Decidable ((Omega.And ((Omega.Eq ((s.fst.add s.snd.fst).add s.snd.snd) (.zero))) (nae s))))
+  inferInstanceAs (Decidable ((Omega.And ((Omega.Eq ((s.fst.add s.snd.fst).add s.snd.snd) (.zero))
+      ) (nae s))))
 
 /-- Explicit characterization of the three allowed punctured-parity words. -/
 theorem puncturedParity_exact (s : Triple) :
-    (Omega.Iff (puncturedParity s) ((Omega.Or ((Omega.Eq (s) (⟨.zero, .one, .one⟩))) ((Omega.Or ((Omega.Eq (s) (⟨.one, .zero, .one⟩))) ((Omega.Eq (s) (⟨.one, .one, .zero⟩)))))))) := by
+    (Omega.Iff (puncturedParity s) ((Omega.Or ((Omega.Eq (s) (⟨.zero, .one, .one⟩))) ((Omega.Or
+        ((Omega.Eq (s) (⟨.one, .zero, .one⟩))) ((Omega.Eq (s) (⟨.one, .one, .zero⟩)))))))) := by
   rcases s with ⟨a, b, c⟩
   cases a <;> cases b <;> cases c <;> exact Omega.of_decide_eq_true rfl
 
@@ -150,7 +156,10 @@ theorem nae_not_affine : (Omega.Not (TernaryXorClosed nae)) :=
 theorem puncturedParity_not_affine : (Omega.Not (TernaryXorClosed puncturedParity)) := by
   intro h
   have impossible := h ⟨.zero, .one, .one⟩ ⟨.one, .zero, .one⟩
-    ⟨.one, .one, .zero⟩ (by exact Omega.of_decide_eq_true rfl) (by exact Omega.of_decide_eq_true rfl) (by exact Omega.of_decide_eq_true rfl)
+    ⟨.one, .one, .zero⟩
+    (by exact Omega.of_decide_eq_true rfl)
+    (by exact Omega.of_decide_eq_true rfl)
+    (by exact Omega.of_decide_eq_true rfl)
   exact F2.zero_ne_one impossible.2
 
 /-- Three singleton pinning charts and one genuinely three-party relation. -/
@@ -173,7 +182,9 @@ noncomputable def parityPuncture : Chart → Triple
 /-- All three-chart restrictions of the non-affine system are satisfiable. -/
 theorem parity_every_three (omitted chart : Chart) (h : (Omega.Ne (chart) (omitted))) :
     parityChart chart (parityPuncture omitted) := by
-  cases omitted <;> cases chart <;> first | exact False.elim (h rfl) | exact Omega.of_decide_eq_true rfl
+  cases omitted <;> cases chart <;> first
+    | exact False.elim (h rfl)
+    | exact Omega.of_decide_eq_true rfl
 
 /-- Every proper subfamily of the punctured-parity system has a section. -/
 theorem parity_every_proper (included : Chart → Prop) (omitted : Chart)
@@ -215,7 +226,9 @@ instance (chart : Chart) (s : Triple) : Decidable (naeChart chart s) := by
 /-- Each three-chart restriction of the NAE-3SAT family has an exact section. -/
 theorem nae_every_three (omitted chart : Chart) (h : (Omega.Ne (chart) (omitted))) :
     naeChart chart (parityPuncture omitted) := by
-  cases omitted <;> cases chart <;> first | exact False.elim (h rfl) | exact Omega.of_decide_eq_true rfl
+  cases omitted <;> cases chart <;> first
+    | exact False.elim (h rfl)
+    | exact Omega.of_decide_eq_true rfl
 
 /-- Every proper chart collection of the NAE-3SAT family has a section. -/
 theorem nae_every_proper (included : Chart → Prop) (omitted : Chart)
@@ -274,7 +287,8 @@ noncomputable def level2 (s : ReflectiveWorld) : Bool :=
   Bool.rec (primary s) (backup s) (selfCheck s)
 
 /-- Exact memory-size equality of the two observer classes. -/
-theorem reflective_equal_memory : (Omega.Eq (memoryBits Omega.Bool.false) (memoryBits Omega.Bool.true)) := rfl
+theorem reflective_equal_memory : (Omega.Eq (memoryBits Omega.Bool.false) (memoryBits
+    Omega.Bool.true)) := rfl
 
 /-- The reflective observer is correct in every world. -/
 theorem level2_always_correct (s : ReflectiveWorld) : (Omega.Eq (level2 s) (s.hidden)) := by
@@ -283,23 +297,34 @@ theorem level2_always_correct (s : ReflectiveWorld) : (Omega.Eq (level2 s) (s.hi
 
 /-- Every Level-1 policy fails in one blind world, while Level 2 succeeds there. -/
 theorem reflective_strict_advantage (policy : Level1Policy) :
-    (Omega.Exists (fun (s : ReflectiveWorld) => (Omega.And ((Omega.Ne (level1 policy s) (s.hidden))) ((Omega.Eq (level2 s) (s.hidden)))))) := by
-  refine ⟨⟨(Omega.Bool.not ((policy Omega.Bool.false))), Omega.Bool.true⟩, ?_, level2_always_correct _⟩
+    (Omega.Exists (fun (s : ReflectiveWorld) => (Omega.And ((Omega.Ne (level1 policy s) (s.hidden)
+        )) ((Omega.Eq (level2 s) (s.hidden)))))) := by
+  refine ⟨⟨(Omega.Bool.not ((policy Omega.Bool.false))), Omega.Bool.true⟩, ?_,
+      level2_always_correct _⟩
   change (Omega.Ne (policy Omega.Bool.false) ((Omega.Bool.not ((policy Omega.Bool.false)))))
   cases policy Omega.Bool.false <;> exact Omega.of_decide_eq_true rfl
 
 /-- Exact total error over the four possible hidden-bit/failure-flag worlds. -/
 noncomputable def totalErrors (observer : ReflectiveWorld → Bool) : Nat :=
-  (Omega.Nat.add ((Omega.Nat.add ((Omega.Nat.add (errorBit (observer ⟨Omega.Bool.false, Omega.Bool.false⟩) Omega.Bool.false) (errorBit (observer ⟨Omega.Bool.true, Omega.Bool.false⟩) Omega.Bool.true))) (errorBit (observer ⟨Omega.Bool.false, Omega.Bool.true⟩) Omega.Bool.false))) (errorBit (observer ⟨Omega.Bool.true, Omega.Bool.true⟩) Omega.Bool.true))
+  (Omega.Nat.add ((Omega.Nat.add ((Omega.Nat.add (errorBit (observer ⟨Omega.Bool.false,
+      Omega.Bool.false⟩) Omega.Bool.false) (errorBit (observer ⟨Omega.Bool.true, Omega.Bool.false⟩
+      ) Omega.Bool.true))) (errorBit (observer ⟨Omega.Bool.false, Omega.Bool.true⟩)
+      Omega.Bool.false))) (errorBit (observer ⟨Omega.Bool.true, Omega.Bool.true⟩) Omega.Bool.true)
+      )
 
 /-- Level 2 makes zero errors on the entire four-world space. -/
-theorem level2_zero_total_error : (Omega.Eq (totalErrors level2) (0)) := by exact Omega.of_decide_eq_true rfl
+theorem level2_zero_total_error : (Omega.Eq (totalErrors level2) (0)) := by
+  exact Omega.of_decide_eq_true rfl
 
 /-- Every primary-only policy makes at least one error in the four-world space. -/
 theorem level1_positive_total_error (policy : Level1Policy) :
     (Omega.Nat.le (1) (totalErrors (level1 policy))) := by
-  change (Omega.Nat.le (1) ((Omega.Nat.add ((Omega.Nat.add ((Omega.Nat.add (errorBit (policy Omega.Bool.false) Omega.Bool.false) (errorBit (policy Omega.Bool.true) Omega.Bool.true))) (errorBit (policy Omega.Bool.false) Omega.Bool.false))) (errorBit (policy Omega.Bool.false) Omega.Bool.true))))
-  cases policy Omega.Bool.false <;> cases policy Omega.Bool.true <;> exact Omega.of_decide_eq_true rfl
+  change (Omega.Nat.le (1) ((Omega.Nat.add ((Omega.Nat.add ((Omega.Nat.add (errorBit (policy
+      Omega.Bool.false) Omega.Bool.false) (errorBit (policy Omega.Bool.true) Omega.Bool.true)))
+      (errorBit (policy Omega.Bool.false) Omega.Bool.false))) (errorBit (policy Omega.Bool.false)
+      Omega.Bool.true))))
+  cases policy Omega.Bool.false <;> cases policy Omega.Bool.true <;> exact Omega.of_decide_eq_true
+      rfl
 
 /-- A strict finite uniform-accuracy advantage over every Level-1 policy. -/
 theorem level2_strict_total_advantage (policy : Level1Policy) :

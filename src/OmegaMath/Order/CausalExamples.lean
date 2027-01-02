@@ -26,11 +26,13 @@ open FiniteChains FiniteSums
 
 /-- The three-event total causal order, whose incidence algebra is UT₃. -/
 def chain3 : FinitePoset 3 :=
-  let relation : Fin 3 → Fin 3 → Bool := fun i j => Omega.Decidable.decide (Omega.Nat.le i.val j.val)
+  let relation : Fin 3 → Fin 3 → Bool := fun i j => Omega.Decidable.decide (Omega.Nat.le i.val
+      j.val)
   let reflexive : ∀ i, Eq (relation i i) Bool.true := Omega.of_decide_eq_true Omega.rfl
   let antisymmetric : ∀ i j, Eq (relation i j) Bool.true → Eq (relation j i) Bool.true → Eq i j :=
     Omega.of_decide_eq_true Omega.rfl
-  let transitive : ∀ i j k, Eq (relation i j) Bool.true → Eq (relation j k) Bool.true → Eq (relation i k) Bool.true :=
+  let transitive : ∀ i j k, Eq (relation i j) Bool.true → Eq (relation j k) Bool.true → Eq
+      (relation i k) Bool.true :=
     Omega.of_decide_eq_true Omega.rfl
   ⟨relation, reflexive, fun {i j} => antisymmetric i j, fun {i j k} => transitive i j k⟩
 
@@ -41,27 +43,32 @@ def diamond4 : FinitePoset 4 :=
   let reflexive : ∀ i, Eq (relation i i) Bool.true := Omega.of_decide_eq_true Omega.rfl
   let antisymmetric : ∀ i j, Eq (relation i j) Bool.true → Eq (relation j i) Bool.true → Eq i j :=
     Omega.of_decide_eq_true Omega.rfl
-  let transitive : ∀ i j k, Eq (relation i j) Bool.true → Eq (relation j k) Bool.true → Eq (relation i k) Bool.true :=
+  let transitive : ∀ i j k, Eq (relation i j) Bool.true → Eq (relation j k) Bool.true → Eq
+      (relation i k) Bool.true :=
     Omega.of_decide_eq_true Omega.rfl
   ⟨relation, reflexive, fun {i j} => antisymmetric i j, fun {i j k} => transitive i j k⟩
 
 /-- A fork: event 0 precedes the incomparable leaves 1 and 2. -/
 def fork3 : FinitePoset 3 :=
-  let relation : Fin 3 → Fin 3 → Bool := fun i j => Omega.Decidable.decide (Or (Eq i.val j.val) (Eq i.val 0))
+  let relation : Fin 3 → Fin 3 → Bool := fun i j => Omega.Decidable.decide (Or (Eq i.val j.val)
+      (Eq i.val 0))
   let reflexive : ∀ i, Eq (relation i i) Bool.true := Omega.of_decide_eq_true Omega.rfl
   let antisymmetric : ∀ i j, Eq (relation i j) Bool.true → Eq (relation j i) Bool.true → Eq i j :=
     Omega.of_decide_eq_true Omega.rfl
-  let transitive : ∀ i j k, Eq (relation i j) Bool.true → Eq (relation j k) Bool.true → Eq (relation i k) Bool.true :=
+  let transitive : ∀ i j k, Eq (relation i j) Bool.true → Eq (relation j k) Bool.true → Eq
+      (relation i k) Bool.true :=
     Omega.of_decide_eq_true Omega.rfl
   ⟨relation, reflexive, fun {i j} => antisymmetric i j, fun {i j k} => transitive i j k⟩
 
 /-- A collider, the order dual of the fork. -/
 def collider3 : FinitePoset 3 :=
-  let relation : Fin 3 → Fin 3 → Bool := fun i j => Omega.Decidable.decide (Or (Eq i.val j.val) (Eq j.val 0))
+  let relation : Fin 3 → Fin 3 → Bool := fun i j => Omega.Decidable.decide (Or (Eq i.val j.val)
+      (Eq j.val 0))
   let reflexive : ∀ i, Eq (relation i i) Bool.true := Omega.of_decide_eq_true Omega.rfl
   let antisymmetric : ∀ i j, Eq (relation i j) Bool.true → Eq (relation j i) Bool.true → Eq i j :=
     Omega.of_decide_eq_true Omega.rfl
-  let transitive : ∀ i j k, Eq (relation i j) Bool.true → Eq (relation j k) Bool.true → Eq (relation i k) Bool.true :=
+  let transitive : ∀ i j k, Eq (relation i j) Bool.true → Eq (relation j k) Bool.true → Eq
+      (relation i k) Bool.true :=
     Omega.of_decide_eq_true Omega.rfl
   ⟨relation, reflexive, fun {i j} => antisymmetric i j, fun {i j k} => transitive i j k⟩
 
@@ -79,23 +86,30 @@ theorem nsum_single {n : Nat} (i : Fin n) (v : Nat) :
   induction n with
   | zero => exact Fin.elim0 i
   | succ n ih =>
-    refine lastCases (motive := fun i => (Omega.Eq (nsum (fun k => (Omega.ite ((Omega.Eq (k) (i))) (v) (0)))) (v)))
+    refine lastCases (motive := fun i => (Omega.Eq (nsum (fun k => (Omega.ite ((Omega.Eq (k) (i)))
+        (v) (0)))) (v)))
       ?_ (fun j => ?_) i
     next =>
-      change (Omega.Eq ((Omega.Nat.add (nsum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (Fin.last n))) (v) (0)))) (((Omega.ite ((Omega.Eq (Fin.last n) (Fin.last n))) (v) (0)))))) (v))
+      change (Omega.Eq ((Omega.Nat.add (nsum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc)
+          (Fin.last n))) (v) (0)))) (((Omega.ite ((Omega.Eq (Fin.last n) (Fin.last n))) (v) (0))))
+          )) (v))
       rw [ite_eq_left rfl]
-      have hh : (Omega.Eq (nsum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (Fin.last n))) (v) (0)))) (0)) := by
+      have hh : (Omega.Eq (nsum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (Fin.last n))
+          ) (v) (0)))) (0)) := by
         have hc : ∀ k : Fin n, (Omega.Ne (k.castSucc) (Fin.last n)) :=
           fun k h => Nat.ne_of_lt k.isLt (congrArg Fin.val h)
         exact (nsum_congr _ (fun _ => 0) (fun k => ite_eq_right (hc k))).trans
           (nsum_zero n)
       rw [hh, Int.AxiomFree.CanonicalNat.zero_add]
     next =>
-      change (Omega.Eq ((Omega.Nat.add (nsum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (j.castSucc))) (v) (0)))) (((Omega.ite ((Omega.Eq (Fin.last n) (j.castSucc))) (v) (0)))))) (v))
+      change (Omega.Eq ((Omega.Nat.add (nsum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc)
+          (j.castSucc))) (v) (0)))) (((Omega.ite ((Omega.Eq (Fin.last n) (j.castSucc))) (v) (0))))
+          )) (v))
       have hn : (Omega.Ne (Fin.last n) (j.castSucc)) :=
         fun h => Nat.ne_of_lt j.isLt (congrArg Fin.val h.symm)
       rw [ite_eq_right hn, Int.AxiomFree.CanonicalNat.add_zero]
-      have hh : (Omega.Eq (nsum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (j.castSucc))) (v) (0)))) (nsum (fun k : Fin n => (Omega.ite ((Omega.Eq (k) (j))) (v) (0))))) := by
+      have hh : (Omega.Eq (nsum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (j.castSucc))
+          ) (v) (0)))) (nsum (fun k : Fin n => (Omega.ite ((Omega.Eq (k) (j))) (v) (0))))) := by
         apply nsum_congr
         intro k
         refine (Omega.dite ((Omega.Eq (k) (j))) (fun h => ?_) (fun h => ?_))
@@ -110,8 +124,10 @@ theorem nsum_single {n : Nat} (i : Fin n) (v : Nat) :
 
 /-- Reflexivity contributes exactly one diagonal coordinate in each row. -/
 theorem basis_row_split {n : Nat} (P : FinitePoset n) (i : Fin n) :
-    (Omega.Eq (nsum (fun j => (P.le i j).toNat)) ((Omega.Nat.add (1) (nsum (fun j => (Omega.ite ((Omega.Ne (i) (j))) ((P.le i j).toNat) (0))))))) := by
-  have entry : ∀ j, (Omega.Eq ((P.le i j).toNat) ((Omega.Nat.add (((Omega.ite ((Omega.Eq (j) (i))) (1) (0)))) (((Omega.ite ((Omega.Ne (i) (j))) ((P.le i j).toNat) (0))))))) := by
+    (Omega.Eq (nsum (fun j => (P.le i j).toNat)) ((Omega.Nat.add (1) (nsum (fun j => (Omega.ite
+        ((Omega.Ne (i) (j))) ((P.le i j).toNat) (0))))))) := by
+  have entry : ∀ j, (Omega.Eq ((P.le i j).toNat) ((Omega.Nat.add (((Omega.ite ((Omega.Eq (j) (i)))
+      (1) (0)))) (((Omega.ite ((Omega.Ne (i) (j))) ((P.le i j).toNat) (0))))))) := by
     intro j
     refine (Omega.dite ((Omega.Eq (i) (j))) (fun h => ?_) (fun h => ?_))
     next =>
@@ -130,7 +146,8 @@ theorem basisCount_eq_size_add_strict {n : Nat} (P : FinitePoset n) :
 
 /-- The strict-coordinate count is positive exactly when a strict arrow exists. -/
 theorem strictCount_positive_iff {n : Nat} (P : FinitePoset n) :
-    (Omega.Iff ((Omega.Nat.lt (0) (strictCount P))) ((Omega.Exists (fun i => (Omega.Exists (fun j => strict P i j)))))) := by
+    (Omega.Iff ((Omega.Nat.lt (0) (strictCount P))) ((Omega.Exists (fun i => (Omega.Exists (fun j
+        => strict P i j)))))) := by
   constructor
   next =>
     intro h
@@ -160,7 +177,8 @@ theorem strictCount_positive_iff {n : Nat} (P : FinitePoset n) :
 
 /-- Unconditional strict flattening-rank jump exactly detects strict causality. -/
 theorem dimension_jump {n : Nat} (P : FinitePoset n) :
-    (Omega.Iff ((Omega.Nat.lt (n) (basisCount P))) ((Omega.Exists (fun i => (Omega.Exists (fun j => strict P i j)))))) := by
+    (Omega.Iff ((Omega.Nat.lt (n) (basisCount P))) ((Omega.Exists (fun i => (Omega.Exists (fun j
+        => strict P i j)))))) := by
   rw [basisCount_eq_size_add_strict]
   constructor
   next =>
@@ -173,7 +191,8 @@ theorem dimension_jump {n : Nat} (P : FinitePoset n) :
 
 /-- The actual coordinate type of incidence-algebra matrix units. -/
 def SupportedCoordinate {n : Nat} (P : FinitePoset n) :=
-  (Omega.Subtype (fun (ij : (Omega.Prod (Fin n) (Fin n))) => (Omega.Eq (P.le ij.1 ij.2) (Omega.Bool.true))))
+  (Omega.Subtype (fun (ij : (Omega.Prod (Fin n) (Fin n))) => (Omega.Eq (P.le ij.1 ij.2)
+      (Omega.Bool.true))))
 
 /-- Arbitrary-coefficient arrays supported on the causal relation. -/
 structure SupportedArray {n : Nat} (P : FinitePoset n) (R : Type) (zero : R) where
@@ -188,9 +207,11 @@ def flatten {n : Nat} {P : FinitePoset n} {R : Type} {zero : R}
 /-- Filling the supported coordinates gives an exact inverse to flattening. -/
 def unflatten {n : Nat} {P : FinitePoset n} {R : Type} (zero : R)
     (coefficients : SupportedCoordinate P → R) : SupportedArray P R zero where
-  entry i j := (Omega.dite ((Omega.Eq (P.le i j) (Omega.Bool.true))) (fun h => coefficients ⟨(Omega.Prod.mk (i) (j)), h⟩) (fun _ => zero))
+  entry i j := (Omega.dite ((Omega.Eq (P.le i j) (Omega.Bool.true))) (fun h => coefficients
+      ⟨(Omega.Prod.mk (i) (j)), h⟩) (fun _ => zero))
   support i j h := by
-    have hn : (Omega.Not ((Omega.Eq (P.le i j) (Omega.Bool.true)))) := fun ht => Bool.noConfusion (h.symm.trans ht)
+    have hn : (Omega.Not ((Omega.Eq (P.le i j) (Omega.Bool.true)))) := fun ht => Bool.noConfusion
+        (h.symm.trans ht)
     exact dite_eq_right hn
 
 /-- Every arbitrary coefficient list on supported coordinates is realizable. -/
@@ -204,7 +225,8 @@ theorem flatten_unflatten {n : Nat} {P : FinitePoset n} {R : Type} (zero : R)
 theorem unflatten_flatten {n : Nat} {P : FinitePoset n} {R : Type} (zero : R)
     (A : SupportedArray P R zero) (i j : Fin n) :
     (Omega.Eq ((unflatten zero (flatten A)).entry i j) (A.entry i j)) := by
-  change (Omega.Eq (((Omega.dite ((Omega.Eq (P.le i j) (Omega.Bool.true))) (fun h => flatten A ⟨(Omega.Prod.mk (i) (j)), h⟩) (fun _ => zero)))) (A.entry i j))
+  change (Omega.Eq (((Omega.dite ((Omega.Eq (P.le i j) (Omega.Bool.true))) (fun h => flatten A
+      ⟨(Omega.Prod.mk (i) (j)), h⟩) (fun _ => zero)))) (A.entry i j))
   refine (Omega.dite ((Omega.Eq (P.le i j) (Omega.Bool.true))) (fun ht => ?_) (fun ht => ?_))
   next =>
     exact dite_eq_left ht
@@ -260,21 +282,25 @@ def colliderHeight (i : Fin 3) : Nat := (Omega.ite ((Omega.Eq (i.val) (0))) (1) 
 
 /-- Diamond heights strictly increase on strict causal arrows. -/
 theorem diamond_strict_height : ∀ i j, strict diamond4 i j →
-    (Omega.Nat.lt (diamondHeight i) (diamondHeight j)) := by unfold strict; exact Omega.of_decide_eq_true Omega.rfl
+    (Omega.Nat.lt (diamondHeight i) (diamondHeight j)) := by
+      unfold strict; exact Omega.of_decide_eq_true Omega.rfl
 
 /-- Fork heights strictly increase on strict causal arrows. -/
 theorem fork_strict_height : ∀ i j, strict fork3 i j →
-    (Omega.Nat.lt (forkHeight i) (forkHeight j)) := by unfold strict; exact Omega.of_decide_eq_true Omega.rfl
+    (Omega.Nat.lt (forkHeight i) (forkHeight j)) := by
+      unfold strict; exact Omega.of_decide_eq_true Omega.rfl
 
 /-- Collider heights strictly increase on strict causal arrows. -/
 theorem collider_strict_height : ∀ i j, strict collider3 i j →
-    (Omega.Nat.lt (colliderHeight i) (colliderHeight j)) := by unfold strict; exact Omega.of_decide_eq_true Omega.rfl
+    (Omega.Nat.lt (colliderHeight i) (colliderHeight j)) := by
+      unfold strict; exact Omega.of_decide_eq_true Omega.rfl
 
 /-- A pointwise strictly increasing natural height bounds every strict chain. -/
 theorem chain_height_growth {n m : Nat} (P : FinitePoset n)
     (height : Fin n → Nat)
     (increases : ∀ i j, strict P i j → (Omega.Nat.lt (height i) (height j)))
-    {i j : Fin n} (h : Chain P m i j) : (Omega.Nat.le ((Omega.Nat.add (height i) (m))) (height j)) := by
+    {i j : Fin n} (h : Chain P m i j) : (Omega.Nat.le ((Omega.Nat.add (height i) (m))) (height j))
+        := by
   induction h with
   | nil i => exact Nat.le_refl _
   | @cons i k j m hik _ ih =>
@@ -285,13 +311,16 @@ theorem chain_height_growth {n m : Nat} (P : FinitePoset n)
     exact sum
 
 /-- The diamond's height is at most two. -/
-theorem diamond_height_bound : ∀ i, (Omega.Nat.le (diamondHeight i) (2)) := by exact Omega.of_decide_eq_true Omega.rfl
+theorem diamond_height_bound : ∀ i, (Omega.Nat.le (diamondHeight i) (2)) := by
+  exact Omega.of_decide_eq_true Omega.rfl
 
 /-- The fork's height is at most one. -/
-theorem fork_height_bound : ∀ i, (Omega.Nat.le (forkHeight i) (1)) := by exact Omega.of_decide_eq_true Omega.rfl
+theorem fork_height_bound : ∀ i, (Omega.Nat.le (forkHeight i) (1)) := by
+  exact Omega.of_decide_eq_true Omega.rfl
 
 /-- The collider's height is at most one. -/
-theorem collider_height_bound : ∀ i, (Omega.Nat.le (colliderHeight i) (1)) := by exact Omega.of_decide_eq_true Omega.rfl
+theorem collider_height_bound : ∀ i, (Omega.Nat.le (colliderHeight i) (1)) := by
+  exact Omega.of_decide_eq_true Omega.rfl
 
 /-- Three strict arrows are impossible in the four-event diamond. -/
 theorem no_chain_three_diamond (i j : Fin 4) : (Omega.Not (Chain diamond4 3 i j)) := by

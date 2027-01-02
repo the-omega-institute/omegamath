@@ -37,7 +37,8 @@ local instance (n m : Nat) : Decidable (Nat.lt n m) := Nat.decLt n m
 noncomputable def J_step (h : Bool) (s : (Omega.Prod (Bool) (Bool))) : (Omega.Prod (Bool) (Bool)) :=
   (Omega.Prod.mk (controlledNot h s.2) (s.1))
 
-noncomputable def J_unstep (h : Bool) (s : (Omega.Prod (Bool) (Bool))) : (Omega.Prod (Bool) (Bool)) :=
+noncomputable def J_unstep (h : Bool) (s : (Omega.Prod (Bool) (Bool))) : (Omega.Prod (Bool) (Bool)
+    ) :=
   (Omega.Prod.mk (s.2) (controlledNot h s.1))
 
 /-- The inherited past kernel is a different, involutive conjugated exchange. -/
@@ -54,20 +55,25 @@ theorem J_step_unstep (h : Bool) (s : (Omega.Prod (Bool) (Bool))) :
   rcases s with ⟨a,r⟩
   cases h <;> cases a <;> cases r <;> rfl
 
-theorem E_involution (h : Bool) (s : (Omega.Prod (Bool) (Bool))) : (Omega.Eq (E_step h (E_step h s)) (s)) := by
+theorem E_involution (h : Bool) (s : (Omega.Prod (Bool) (Bool))) : (Omega.Eq (E_step h (E_step h
+    s)) (s)) := by
   rcases s with ⟨a,r⟩
   cases h <;> cases a <;> cases r <;> rfl
 
-theorem J_injective (h : Bool) (s t : (Omega.Prod (Bool) (Bool))) (he : (Omega.Eq (J_step h s) (J_step h t))) :
+theorem J_injective (h : Bool) (s t : (Omega.Prod (Bool) (Bool))) (he : (Omega.Eq (J_step h s)
+    (J_step h t))) :
     (Omega.Eq (s) (t)) :=
   (J_unstep_step h s).symm.trans ((congrArg (J_unstep h) he).trans (J_unstep_step h t))
 
-theorem J_surjective (h : Bool) (s : (Omega.Prod (Bool) (Bool))) : (Omega.Exists (fun t => (Omega.Eq (J_step h t) (s)))) :=
+theorem J_surjective (h : Bool) (s : (Omega.Prod (Bool) (Bool))) : (Omega.Exists (fun t =>
+    (Omega.Eq (J_step h t) (s)))) :=
   ⟨J_unstep h s, J_step_unstep h s⟩
 
 /-- J must not be mistaken for the involutive past kernel. -/
 theorem J_not_involution :
-    (Omega.Ne (J_step Omega.Bool.true (J_step Omega.Bool.true (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false)))) ((Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false)))) := by exact Omega.of_decide_eq_true rfl
+    (Omega.Ne (J_step Omega.Bool.true (J_step Omega.Bool.true (Omega.Prod.mk (Omega.Bool.false)
+        (Omega.Bool.false)))) ((Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false)))) := by
+      exact Omega.of_decide_eq_true rfl
 
 abbrev Law := (Omega.Prod (Bool) (Bool))
 
@@ -92,7 +98,8 @@ noncomputable def acquire (answer : Key → Bool) (q0 q1 : Key) (old : Law)
     (prefixOutgoing : List Bool) : Acquisition :=
   let first := J_step (answer q0) (Omega.Prod.mk (old.1) (Omega.Bool.false))
   let second := J_step (answer q1) (Omega.Prod.mk (old.2) (Omega.Bool.false))
-  ⟨(Omega.Prod.mk (first.1) (second.1)),(Omega.List.append (prefixOutgoing) ((Omega.List.cons (first.2) ((Omega.List.cons (second.2) (Omega.List.nil))))))⟩
+  ⟨(Omega.Prod.mk (first.1) (second.1)),(Omega.List.append (prefixOutgoing) ((Omega.List.cons
+      (first.2) ((Omega.List.cons (second.2) (Omega.List.nil))))))⟩
 
 noncomputable def active (h : Law) (old : Law) (past : List Bool) : Acquisition :=
   acquire (reply h) .probe0 .probe1 old past
@@ -103,7 +110,8 @@ noncomputable def passive (h : Law) (old : Law) (past : List Bool) : Acquisition
 /-- Arbitrary old selector bits are emitted unchanged, not erased for free. -/
 theorem outgoing_eq_old (answer : Key → Bool) (q0 q1 : Key) (old : Law)
     (past : List Bool) :
-    (Omega.Eq ((acquire answer q0 q1 old past).outgoing) ((Omega.List.append (past) ((Omega.List.cons (old.1) ((Omega.List.cons (old.2) (Omega.List.nil)))))))) := rfl
+    (Omega.Eq ((acquire answer q0 q1 old past).outgoing) ((Omega.List.append (past)
+        ((Omega.List.cons (old.1) ((Omega.List.cons (old.2) (Omega.List.nil)))))))) := rfl
 
 /-- Exact bit-for-bit equality, stronger than equality of lengths or Hamming weights. -/
 theorem paired_outgoing_bit_identical (h old : Law) (past : List Bool) :
@@ -118,7 +126,8 @@ theorem active_recovers_law (h old : Law) (past : List Bool) :
   cases h0 <;> cases h1 <;> rfl
 
 theorem passive_selector_blank (h old : Law) (past : List Bool) :
-    (Omega.Eq ((passive h old past).selector) ((Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false)))) := rfl
+    (Omega.Eq ((passive h old past).selector) ((Omega.Prod.mk (Omega.Bool.false)
+        (Omega.Bool.false)))) := rfl
 
 /-- The predictor reads the acquired selector, never the immutable law register. -/
 noncomputable def predict (learned : Law) : Key → Bool
@@ -128,7 +137,8 @@ noncomputable def predict (learned : Law) : Key → Bool
   | .target0 => learned.1
   | .target1 => learned.2
 
-noncomputable def activeQueries : List Key := (Omega.List.cons (.probe0) ((Omega.List.cons (.probe1) (Omega.List.nil))))
+noncomputable def activeQueries : List Key := (Omega.List.cons (.probe0) ((Omega.List.cons
+    (.probe1) (Omega.List.nil))))
 
 theorem exactly_two_active_probes : (Omega.Eq (activeQueries.length) (2)) := rfl
 
@@ -155,14 +165,21 @@ theorem target1_unqueried : (Omega.Not ((Omega.Membership.mem (activeQueries) (K
       List.not_mem_nil)
 
 theorem active_unqueried_targets_correct (h old : Law) (past : List Bool) :
-    (Omega.And ((Omega.Eq (predict (active h old past).selector .target0) (reply h .target0))) ((Omega.Eq (predict (active h old past).selector .target1) (reply h .target1)))) := by
+    (Omega.And ((Omega.Eq (predict (active h old past).selector .target0) (reply h .target0)))
+        ((Omega.Eq (predict (active h old past).selector .target1) (reply h .target1)))) := by
   rw [active_recovers_law]
   exact ⟨rfl,rfl⟩
 
 noncomputable def hit (prediction truth : Law) : Nat := ite (Eq prediction truth) 1 0
 
 noncomputable def fourHits (prediction : Law → Law) : Nat :=
-  (Omega.Nat.add ((Omega.Nat.add ((Omega.Nat.add (hit (prediction (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false))) (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false))) (hit (prediction (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.true))) (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.true))))) (hit (prediction (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.false))) (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.false))))) (hit (prediction (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.true))) (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.true))))
+  (Omega.Nat.add ((Omega.Nat.add ((Omega.Nat.add (hit (prediction (Omega.Prod.mk
+      (Omega.Bool.false) (Omega.Bool.false))) (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false)
+      )) (hit (prediction (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.true))) (Omega.Prod.mk
+      (Omega.Bool.false) (Omega.Bool.true))))) (hit (prediction (Omega.Prod.mk (Omega.Bool.true)
+      (Omega.Bool.false))) (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.false))))) (hit
+      (prediction (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.true))) (Omega.Prod.mk
+      (Omega.Bool.true) (Omega.Bool.true))))
 
 theorem active_four_of_four (old : Law) (past : List Bool) :
     (Omega.Eq (fourHits (fun h => (active h old past).selector)) (4)) := by
@@ -177,16 +194,28 @@ theorem common_guess_one_of_four (guess : Law) : (Omega.Eq (fourHits (fun _ => g
 when the whole past transcript agrees in all four rival laws. -/
 theorem every_passive_one_of_four {Transcript : Type}
     (history : Law → Transcript) (policy : Transcript → Law)
-    (same : ∀ h, (Omega.Eq (history h) (history (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false))))) :
+    (same : ∀ h, (Omega.Eq (history h) (history (Omega.Prod.mk (Omega.Bool.false)
+        (Omega.Bool.false))))) :
     (Omega.Eq (fourHits (fun h => policy (history h))) (1)) := by
-  change (Omega.Eq ((Omega.Nat.add ((Omega.Nat.add ((Omega.Nat.add (hit (policy (history (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false)))) (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false))) (hit (policy (history (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.true)))) (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.true))))) (hit (policy (history (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.false)))) (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.false))))) (hit (policy (history (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.true)))) (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.true))))) (1))
-  rw [same (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.true)), same (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.false)), same (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.true))]
-  exact common_guess_one_of_four (policy (history (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false))))
+  change (Omega.Eq ((Omega.Nat.add ((Omega.Nat.add ((Omega.Nat.add (hit (policy (history
+      (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false)))) (Omega.Prod.mk (Omega.Bool.false)
+      (Omega.Bool.false))) (hit (policy (history (Omega.Prod.mk (Omega.Bool.false)
+      (Omega.Bool.true)))) (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.true))))) (hit (policy
+      (history (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.false)))) (Omega.Prod.mk
+      (Omega.Bool.true) (Omega.Bool.false))))) (hit (policy (history (Omega.Prod.mk
+      (Omega.Bool.true) (Omega.Bool.true)))) (Omega.Prod.mk (Omega.Bool.true) (Omega.Bool.true))))
+      ) (1))
+  rw [same (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.true)), same (Omega.Prod.mk
+      (Omega.Bool.true) (Omega.Bool.false)), same (Omega.Prod.mk (Omega.Bool.true)
+      (Omega.Bool.true))]
+  exact common_guess_one_of_four (policy (history (Omega.Prod.mk (Omega.Bool.false)
+      (Omega.Bool.false))))
 
 /-- Exact minimax ceiling in integer hit-count form: at most one of four laws. -/
 theorem passive_minimax_hit_ceiling {Transcript : Type}
     (history : Law → Transcript) (policy : Transcript → Law)
-    (same : ∀ h, (Omega.Eq (history h) (history (Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false))))) :
+    (same : ∀ h, (Omega.Eq (history h) (history (Omega.Prod.mk (Omega.Bool.false)
+        (Omega.Bool.false))))) :
     (Omega.Nat.le (fourHits (fun h => policy (history h))) (1)) := by
   rw [every_passive_one_of_four history policy same]
   exact Nat.le_refl 1
@@ -215,7 +244,8 @@ theorem hideLayer_involution (s : FiveBits) : (Omega.Eq (hideLayer (hideLayer s)
 noncomputable def layerAt (t : Nat) (s : FiveBits) : FiveBits :=
   ite (Eq t 0) (copyLayer s) (ite (Eq t 2) (hideLayer s) s)
 
-theorem every_layer_reversible (t : Nat) (s : FiveBits) : (Omega.Eq (layerAt t (layerAt t s)) (s)) := by
+theorem every_layer_reversible (t : Nat) (s : FiveBits) : (Omega.Eq (layerAt t (layerAt t s)) (s))
+    := by
   unfold layerAt
   refine dite (Omega.Eq (t) (0)) (fun h0 => ?_) (fun h0 => ?_)
   next =>
@@ -261,7 +291,8 @@ theorem exterior_all_subsequent_layers (start : Nat) (hs : (Omega.Nat.le (1) (st
 
 noncomputable def ClosedFrom (t : Nat) : Prop := ∀ k s, (Omega.Eq ((runFrom t k s).Z) (s.Z))
 
-noncomputable def initial (x : Bool) : FiveBits := ⟨x,Omega.Bool.false,Omega.Bool.false,Omega.Bool.false,Omega.Bool.false⟩
+noncomputable def initial (x : Bool) : FiveBits := ⟨x,Omega.Bool.false,Omega.Bool.false,
+    Omega.Bool.false,Omega.Bool.false⟩
 
 theorem trap_time_one : ClosedFrom 1 := exterior_all_subsequent_layers 1 (Nat.le_refl 1)
 
@@ -279,33 +310,43 @@ noncomputable def evolve : Nat → FiveBits → FiveBits
 
 noncomputable def shell (s : FiveBits) : (Omega.Prod (Bool) (Bool)) := (Omega.Prod.mk (s.Y0) (s.Y1))
 
-theorem shell_early_recovers (x : Bool) (t : Nat) (ht : (Omega.Or ((Omega.Eq (t) (1))) ((Omega.Eq (t) (2))))) :
+theorem shell_early_recovers (x : Bool) (t : Nat) (ht : (Omega.Or ((Omega.Eq (t) (1))) ((Omega.Eq
+    (t) (2))))) :
     (Omega.Eq (shell (evolve t (initial x))) ((Omega.Prod.mk (x) (Omega.Bool.false)))) := by
   cases ht with
   | inl h => cases h; cases x <;> rfl
   | inr h => cases h; cases x <;> rfl
 
-theorem shell_hidden (x : Bool) (t : Nat) (ht : (Omega.Or ((Omega.Eq (t) (3))) ((Omega.Or ((Omega.Eq (t) (4))) ((Omega.Eq (t) (5))))))) :
-    (Omega.Eq (shell (evolve t (initial x))) ((Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false)))) := by
+theorem shell_hidden (x : Bool) (t : Nat) (ht : (Omega.Or ((Omega.Eq (t) (3))) ((Omega.Or
+    ((Omega.Eq (t) (4))) ((Omega.Eq (t) (5))))))) :
+    (Omega.Eq (shell (evolve t (initial x))) ((Omega.Prod.mk (Omega.Bool.false) (Omega.Bool.false)
+        ))) := by
   cases ht with
   | inl h => cases h; cases x <;> rfl
   | inr h => cases h with
     | inl h => cases h; cases x <;> rfl
     | inr h => cases h; cases x <;> rfl
 
-theorem shell_hidden_independent (x y : Bool) (t : Nat) (ht : (Omega.Or ((Omega.Eq (t) (3))) ((Omega.Or ((Omega.Eq (t) (4))) ((Omega.Eq (t) (5))))))) :
+theorem shell_hidden_independent (x y : Bool) (t : Nat) (ht : (Omega.Or ((Omega.Eq (t) (3)))
+    ((Omega.Or ((Omega.Eq (t) (4))) ((Omega.Eq (t) (5))))))) :
     (Omega.Eq (shell (evolve t (initial x))) (shell (evolve t (initial y)))) :=
   (shell_hidden x t ht).trans (shell_hidden y t ht).symm
 
 /-- All deterministic experiments depending only on the current shell have equal output. -/
-theorem every_shell_only_readout_hidden {Output : Type} (readout : ((Omega.Prod (Bool) (Bool))) → Output)
-    (x y : Bool) (t : Nat) (ht : (Omega.Or ((Omega.Eq (t) (3))) ((Omega.Or ((Omega.Eq (t) (4))) ((Omega.Eq (t) (5))))))) :
+theorem every_shell_only_readout_hidden {Output : Type} (readout : ((Omega.Prod (Bool) (Bool))) →
+    Output)
+    (x y : Bool) (t : Nat) (ht : (Omega.Or ((Omega.Eq (t) (3))) ((Omega.Or ((Omega.Eq (t) (4)))
+        ((Omega.Eq (t) (5))))))) :
     (Omega.Eq (readout (shell (evolve t (initial x)))) (readout (shell (evolve t (initial y))))) :=
   congrArg readout (shell_hidden_independent x y t ht)
 
-theorem not_hidden_at_one : (Omega.Ne (shell (evolve 1 (initial Omega.Bool.false))) (shell (evolve 1 (initial Omega.Bool.true)))) := by exact Omega.of_decide_eq_true rfl
+theorem not_hidden_at_one : (Omega.Ne (shell (evolve 1 (initial Omega.Bool.false))) (shell (evolve
+    1 (initial Omega.Bool.true)))) := by
+  exact Omega.of_decide_eq_true rfl
 
-theorem not_hidden_at_two : (Omega.Ne (shell (evolve 2 (initial Omega.Bool.false))) (shell (evolve 2 (initial Omega.Bool.true)))) := by exact Omega.of_decide_eq_true rfl
+theorem not_hidden_at_two : (Omega.Ne (shell (evolve 2 (initial Omega.Bool.false))) (shell (evolve
+    2 (initial Omega.Bool.true)))) := by
+  exact Omega.of_decide_eq_true rfl
 
 theorem strict_threshold_separation : (Omega.Nat.lt (1) (3)) := by exact Omega.of_decide_eq_true rfl
 
@@ -319,16 +360,24 @@ noncomputable def episodeValue : EpisodeTime → Nat
 /-- Concealment is persistent through the end of the allowed finite episode,
 and the threshold is constrained to lie at or after formation of the causal cut. -/
 noncomputable def ConcealedFrom (t : EpisodeTime) : Prop :=
-  (Omega.And ((Omega.Nat.le (1) (episodeValue t))) (∀ later, (Omega.Nat.le (episodeValue t) (episodeValue later)) → ∀ x y,
-    (Omega.Eq (shell (evolve (episodeValue later) (initial x))) (shell (evolve (episodeValue later) (initial y))))))
+  (Omega.And ((Omega.Nat.le (1) (episodeValue t))) (∀ later, (Omega.Nat.le (episodeValue t)
+      (episodeValue later)) → ∀ x y,
+    (Omega.Eq (shell (evolve (episodeValue later) (initial x))) (shell (evolve (episodeValue
+        later) (initial y))))))
 
 theorem concealed_from_three : ConcealedFrom .t3 := by
   refine ⟨by exact Omega.of_decide_eq_true rfl, ?_⟩
   intro later hl x y
   cases later with
-  | t0 => exact False.elim ((by exact Omega.of_decide_eq_true rfl : (Omega.Not ((Omega.Nat.le (3) (0))))) hl)
-  | t1 => exact False.elim ((by exact Omega.of_decide_eq_true rfl : (Omega.Not ((Omega.Nat.le (3) (1))))) hl)
-  | t2 => exact False.elim ((by exact Omega.of_decide_eq_true rfl : (Omega.Not ((Omega.Nat.le (3) (2))))) hl)
+  | t0 =>
+    exact False.elim ((by exact Omega.of_decide_eq_true rfl : (Omega.Not ((Omega.Nat.le (3) (0))))
+        ) hl)
+  | t1 =>
+    exact False.elim ((by exact Omega.of_decide_eq_true rfl : (Omega.Not ((Omega.Nat.le (3) (1))))
+        ) hl)
+  | t2 =>
+    exact False.elim ((by exact Omega.of_decide_eq_true rfl : (Omega.Not ((Omega.Nat.le (3) (2))))
+        ) hl)
   | t3 => exact shell_hidden_independent x y 3 (.inl rfl)
   | t4 => exact shell_hidden_independent x y 4 (.inr (.inl rfl))
   | t5 => exact shell_hidden_independent x y 5 (.inr (.inr rfl))
@@ -347,7 +396,10 @@ theorem not_concealed_from_two : (Omega.Not (ConcealedFrom .t2)) := by
 
 /-- Formation is exactly at one, while persistent shell concealment first occurs at three. -/
 theorem exact_horizon_vs_concealment :
-    (Omega.And (ClosedFrom 1) ((Omega.And ((Omega.Not (ClosedFrom 0))) ((Omega.And (ConcealedFrom .t3) ((Omega.And ((Omega.Not (ConcealedFrom .t0))) ((Omega.And ((Omega.Not (ConcealedFrom .t1))) ((Omega.And ((Omega.Not (ConcealedFrom .t2))) ((Omega.Nat.lt (1) (3)))))))))))))) :=
+    (Omega.And (ClosedFrom 1) ((Omega.And ((Omega.Not (ClosedFrom 0))) ((Omega.And (ConcealedFrom
+        .t3) ((Omega.And ((Omega.Not (ConcealedFrom .t0))) ((Omega.And ((Omega.Not (ConcealedFrom
+        .t1))) ((Omega.And ((Omega.Not (ConcealedFrom .t2))) ((Omega.Nat.lt (1) (3))))))))))))))
+        :=
   ⟨trap_time_one,not_trapped_at_zero,concealed_from_three,
     not_concealed_from_zero,not_concealed_from_one,not_concealed_from_two,
     strict_threshold_separation⟩
@@ -381,13 +433,15 @@ noncomputable def clockedStep (s : ClockedState) : ClockedState :=
 noncomputable def clockedUnstep (s : ClockedState) : ClockedState :=
   ⟨previous s.clock,layerAt (clockValue (previous s.clock)) s.bits⟩
 
-theorem clocked_unstep_step (s : ClockedState) : (Omega.Eq (clockedUnstep (clockedStep s)) (s)) := by
+theorem clocked_unstep_step (s : ClockedState) : (Omega.Eq (clockedUnstep (clockedStep s)) (s)) :=
+    by
   rcases s with ⟨t,b⟩
   change (Omega.Eq ((⟨previous (next t),layerAt (clockValue (previous (next t)))
     (layerAt (clockValue t) b)⟩ : ClockedState)) (⟨t,b⟩))
   rw [previous_next, every_layer_reversible]
 
-theorem clocked_step_unstep (s : ClockedState) : (Omega.Eq (clockedStep (clockedUnstep s)) (s)) := by
+theorem clocked_step_unstep (s : ClockedState) : (Omega.Eq (clockedStep (clockedUnstep s)) (s)) :=
+    by
   rcases s with ⟨t,b⟩
   change (Omega.Eq ((⟨next (previous t),layerAt (clockValue (previous t))
     (layerAt (clockValue (previous t)) b)⟩ : ClockedState)) (⟨t,b⟩))
@@ -395,7 +449,8 @@ theorem clocked_step_unstep (s : ClockedState) : (Omega.Eq (clockedStep (clocked
 
 /-- The full clocked update is a permutation on all 8×32 states, including wrap. -/
 theorem clocked_bijective :
-    (Omega.And ((∀ s, (Omega.Eq (clockedUnstep (clockedStep s)) (s)))) ((∀ s, (Omega.Eq (clockedStep (clockedUnstep s)) (s))))) :=
+    (Omega.And ((∀ s, (Omega.Eq (clockedUnstep (clockedStep s)) (s)))) ((∀ s, (Omega.Eq
+        (clockedStep (clockedUnstep s)) (s))))) :=
   ⟨clocked_unstep_step,clocked_step_unstep⟩
 
 /-- Iterating the autonomous clocked permutation. -/
@@ -410,7 +465,8 @@ noncomputable def episodeClock : EpisodeTime → Clock
 /-- The natural-time concealment episode is exactly the nonwrapping prefix
 of the full reversible clocked circuit, not a different transition system. -/
 theorem clocked_episode_agrees (t : EpisodeTime) (x : Bool) :
-    (Omega.Eq (clockedIterate (episodeValue t) ⟨.c0,initial x⟩) (⟨episodeClock t,evolve (episodeValue t) (initial x)⟩)) := by
+    (Omega.Eq (clockedIterate (episodeValue t) ⟨.c0,initial x⟩) (⟨episodeClock t,evolve
+        (episodeValue t) (initial x)⟩)) := by
   cases t <;> cases x <;> rfl
 
 end Omega.ReversibleSelectorKernel

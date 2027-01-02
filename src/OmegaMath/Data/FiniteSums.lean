@@ -41,7 +41,8 @@ theorem isum_congr {n : Nat} (f g : Fin n → Int) (h : ∀ i, (Omega.Eq (f i) (
   induction n with
   | zero => rfl
   | succ n ih =>
-    change (Omega.Eq ((Omega.Int.add (isum (fun i => f i.castSucc)) (f (Fin.last n)))) ((Omega.Int.add (isum (fun i => g i.castSucc)) (g (Fin.last n)))))
+    change (Omega.Eq ((Omega.Int.add (isum (fun i => f i.castSucc)) (f (Fin.last n))))
+        ((Omega.Int.add (isum (fun i => g i.castSucc)) (g (Fin.last n)))))
     rw [ih (fun i => f i.castSucc) (fun i => g i.castSucc) (fun i => h i.castSucc),
       h (Fin.last n)]
 
@@ -50,21 +51,27 @@ theorem nsum_congr {n : Nat} (f g : Fin n → Nat) (h : ∀ i, (Omega.Eq (f i) (
   induction n with
   | zero => rfl
   | succ n ih =>
-    change (Omega.Eq ((Omega.Nat.add (nsum (fun i => f i.castSucc)) (f (Fin.last n)))) ((Omega.Nat.add (nsum (fun i => g i.castSucc)) (g (Fin.last n)))))
+    change (Omega.Eq ((Omega.Nat.add (nsum (fun i => f i.castSucc)) (f (Fin.last n))))
+        ((Omega.Nat.add (nsum (fun i => g i.castSucc)) (g (Fin.last n)))))
     rw [ih (fun i => f i.castSucc) (fun i => g i.castSucc) (fun i => h i.castSucc),
       h (Fin.last n)]
 
 theorem isum_zero (n : Nat) : (Omega.Eq (isum (n := n) (fun _ => 0)) (0)) := by
   induction n with
   | zero => rfl
-  | succ n ih => change (Omega.Eq ((Omega.Int.add (isum (fun _ : Fin n => 0)) (0))) (0)); rw [ih]; rfl
+  | succ n ih =>
+    change (Omega.Eq ((Omega.Int.add (isum (fun _ : Fin n => 0)) (0))) (0)); rw [ih]; rfl
 
 theorem isum_add {n : Nat} (f g : Fin n → Int) :
-    (Omega.Eq (isum (fun i => (Omega.Int.add (f i) (g i)))) ((Omega.Int.add (isum f) (isum g)))) := by
+    (Omega.Eq (isum (fun i => (Omega.Int.add (f i) (g i)))) ((Omega.Int.add (isum f) (isum g))))
+        := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    change (Omega.Eq ((Omega.Int.add (isum (fun i => (Omega.Int.add (f i.castSucc) (g i.castSucc)))) (((Omega.Int.add (f (Fin.last n)) (g (Fin.last n))))))) ((Omega.Int.add (((Omega.Int.add (isum (fun i => f i.castSucc)) (f (Fin.last n))))) (((Omega.Int.add (isum (fun i => g i.castSucc)) (g (Fin.last n))))))))
+    change (Omega.Eq ((Omega.Int.add (isum (fun i => (Omega.Int.add (f i.castSucc) (g i.castSucc))
+        )) (((Omega.Int.add (f (Fin.last n)) (g (Fin.last n))))))) ((Omega.Int.add
+        (((Omega.Int.add (isum (fun i => f i.castSucc)) (f (Fin.last n))))) (((Omega.Int.add (isum
+        (fun i => g i.castSucc)) (g (Fin.last n))))))))
     rw [ih, add_assoc, add_assoc]
     exact congrArg (fun x => (Omega.Int.add (isum (fun i => f i.castSucc)) (x)))
       (by rw [← add_assoc, add_comm (isum (fun i => g i.castSucc)) (f (Fin.last n)),
@@ -75,7 +82,9 @@ theorem isum_mul_left {n : Nat} (a : Int) (f : Fin n → Int) :
   induction n with
   | zero => exact (mul_zero a).symm
   | succ n ih =>
-    change (Omega.Eq ((Omega.Int.add (isum (fun i => (Omega.Int.mul (a) (f i.castSucc)))) ((Omega.Int.mul (a) (f (Fin.last n)))))) ((Omega.Int.mul (a) (((Omega.Int.add (isum (fun i => f i.castSucc)) (f (Fin.last n))))))))
+    change (Omega.Eq ((Omega.Int.add (isum (fun i => (Omega.Int.mul (a) (f i.castSucc))))
+        ((Omega.Int.mul (a) (f (Fin.last n)))))) ((Omega.Int.mul (a) (((Omega.Int.add (isum (fun i
+        => f i.castSucc)) (f (Fin.last n))))))))
     rw [ih, mul_add]
 
 theorem isum_mul_right {n : Nat} (f : Fin n → Int) (a : Int) :
@@ -83,7 +92,9 @@ theorem isum_mul_right {n : Nat} (f : Fin n → Int) (a : Int) :
   induction n with
   | zero => exact (zero_mul a).symm
   | succ n ih =>
-    change (Omega.Eq ((Omega.Int.add (isum (fun i => (Omega.Int.mul (f i.castSucc) (a)))) ((Omega.Int.mul (f (Fin.last n)) (a))))) ((Omega.Int.mul (((Omega.Int.add (isum (fun i => f i.castSucc)) (f (Fin.last n))))) (a))))
+    change (Omega.Eq ((Omega.Int.add (isum (fun i => (Omega.Int.mul (f i.castSucc) (a))))
+        ((Omega.Int.mul (f (Fin.last n)) (a))))) ((Omega.Int.mul (((Omega.Int.add (isum (fun i =>
+        f i.castSucc)) (f (Fin.last n))))) (a))))
     rw [ih, add_mul]
 
 theorem isum_swap {n m : Nat} (f : Fin n → Fin m → Int) :
@@ -91,7 +102,9 @@ theorem isum_swap {n m : Nat} (f : Fin n → Fin m → Int) :
   induction n with
   | zero => exact (isum_zero m).symm
   | succ n ih =>
-    change (Omega.Eq ((Omega.Int.add (isum (fun i => isum (fun j => f i.castSucc j))) (isum (fun j => f (Fin.last n) j)))) (isum (fun j => (Omega.Int.add (isum (fun i => f i.castSucc j)) (f (Fin.last n) j)))))
+    change (Omega.Eq ((Omega.Int.add (isum (fun i => isum (fun j => f i.castSucc j))) (isum (fun j
+        => f (Fin.last n) j)))) (isum (fun j => (Omega.Int.add (isum (fun i => f i.castSucc j)) (f
+        (Fin.last n) j)))))
     rw [isum_add, ih]
 
 /-- Constructive elimination of the last index using only natural number cases. -/
@@ -116,20 +129,27 @@ theorem isum_single {n : Nat} (i : Fin n) (v : Int) :
   induction n with
   | zero => exact Fin.elim0 i
   | succ n ih =>
-    refine lastCases (motive := fun i => (Omega.Eq (isum (fun k => (Omega.ite ((Omega.Eq (k) (i))) (v) (0)))) (v)))
+    refine lastCases (motive := fun i => (Omega.Eq (isum (fun k => (Omega.ite ((Omega.Eq (k) (i)))
+        (v) (0)))) (v)))
       ?_ (fun j => ?_) i
     next =>
-      change (Omega.Eq ((Omega.Int.add (isum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (Fin.last n))) (v) (0)))) (((Omega.ite ((Omega.Eq (Fin.last n) (Fin.last n))) (v) (0)))))) (v))
+      change (Omega.Eq ((Omega.Int.add (isum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc)
+          (Fin.last n))) (v) (0)))) (((Omega.ite ((Omega.Eq (Fin.last n) (Fin.last n))) (v) (0))))
+          )) (v))
       rw [ite_eq_left rfl]
-      have hh : (Omega.Eq (isum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (Fin.last n))) (v) (0)))) (0)) :=
+      have hh : (Omega.Eq (isum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (Fin.last n))
+          ) (v) (0)))) (0)) :=
         (isum_congr _ (fun _ => 0) (fun k => ite_eq_right (cast_ne_last k))).trans
           (isum_zero n)
       rw [hh, zero_add]
     next =>
-      change (Omega.Eq ((Omega.Int.add (isum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (j.castSucc))) (v) (0)))) (((Omega.ite ((Omega.Eq (Fin.last n) (j.castSucc))) (v) (0)))))) (v))
+      change (Omega.Eq ((Omega.Int.add (isum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc)
+          (j.castSucc))) (v) (0)))) (((Omega.ite ((Omega.Eq (Fin.last n) (j.castSucc))) (v) (0))))
+          )) (v))
       have hn : (Omega.Ne (Fin.last n) (j.castSucc)) := fun h => cast_ne_last j h.symm
       rw [ite_eq_right hn, add_zero]
-      have hh : (Omega.Eq (isum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (j.castSucc))) (v) (0)))) (isum (fun k : Fin n => (Omega.ite ((Omega.Eq (k) (j))) (v) (0))))) := by
+      have hh : (Omega.Eq (isum (fun k : Fin n => (Omega.ite ((Omega.Eq (k.castSucc) (j.castSucc))
+          ) (v) (0)))) (isum (fun k : Fin n => (Omega.ite ((Omega.Eq (k) (j))) (v) (0))))) := by
         apply isum_congr
         intro k
         refine (Omega.dite ((Omega.Eq (k) (j))) (fun h => ?_) (fun h => ?_))
@@ -137,13 +157,16 @@ theorem isum_single {n : Nat} (i : Fin n) (v : Int) :
           cases h
           rw [ite_eq_left rfl, ite_eq_left rfl]
         next =>
-          have hc : (Omega.Ne (k.castSucc) (j.castSucc)) := fun hc => h (Fin.ext (congrArg (fun x : Fin ((Omega.Nat.add (n) (1))) => x.val) hc))
+          have hc : (Omega.Ne (k.castSucc) (j.castSucc)) := fun hc => h (Fin.ext (congrArg (fun x
+              : Fin ((Omega.Nat.add (n) (1))) => x.val) hc))
           rw [ite_eq_right hc, ite_eq_right h]
       rw [hh, ih]
 
 theorem isum_delta_left {n : Nat} (i : Fin n) (f : Fin n → Int) :
-    (Omega.Eq (isum (fun k => (Omega.Int.mul (((Omega.ite ((Omega.Eq (i) (k))) (1) (0)))) (f k)))) (f i)) := by
-  have hh : (Omega.Eq (isum (fun k => (Omega.Int.mul (((Omega.ite ((Omega.Eq (i) (k))) (1) (0)))) (f k)))) (isum (fun k => (Omega.ite ((Omega.Eq (k) (i))) (f i) (0))))) := by
+    (Omega.Eq (isum (fun k => (Omega.Int.mul (((Omega.ite ((Omega.Eq (i) (k))) (1) (0)))) (f k))))
+        (f i)) := by
+  have hh : (Omega.Eq (isum (fun k => (Omega.Int.mul (((Omega.ite ((Omega.Eq (i) (k))) (1) (0))))
+      (f k)))) (isum (fun k => (Omega.ite ((Omega.Eq (k) (i))) (f i) (0))))) := by
     apply isum_congr
     intro k
     refine (Omega.dite ((Omega.Eq (k) (i))) (fun h => ?_) (fun h => ?_))
@@ -155,8 +178,10 @@ theorem isum_delta_left {n : Nat} (i : Fin n) (f : Fin n → Int) :
   rw [hh, isum_single]
 
 theorem isum_delta_right {n : Nat} (i : Fin n) (f : Fin n → Int) :
-    (Omega.Eq (isum (fun k => (Omega.Int.mul (f k) (((Omega.ite ((Omega.Eq (k) (i))) (1) (0))))))) (f i)) := by
-  have hh : (Omega.Eq (isum (fun k => (Omega.Int.mul (f k) (((Omega.ite ((Omega.Eq (k) (i))) (1) (0))))))) (isum (fun k => (Omega.ite ((Omega.Eq (k) (i))) (f i) (0))))) := by
+    (Omega.Eq (isum (fun k => (Omega.Int.mul (f k) (((Omega.ite ((Omega.Eq (k) (i))) (1) (0)))))))
+        (f i)) := by
+  have hh : (Omega.Eq (isum (fun k => (Omega.Int.mul (f k) (((Omega.ite ((Omega.Eq (k) (i))) (1)
+      (0))))))) (isum (fun k => (Omega.ite ((Omega.Eq (k) (i))) (f i) (0))))) := by
     apply isum_congr
     intro k
     refine (Omega.dite ((Omega.Eq (k) (i))) (fun h => ?_) (fun h => ?_))
@@ -173,15 +198,20 @@ theorem nsum_zero (n : Nat) : (Omega.Eq (nsum (n := n) (fun _ => 0)) (0)) := by
   | succ n ih => change (Omega.Eq ((Omega.Nat.add (nsum (fun _ : Fin n => 0)) (0))) (0)); rw [ih]
 
 theorem nsum_add {n : Nat} (f g : Fin n → Nat) :
-    (Omega.Eq (nsum (fun i => (Omega.Nat.add (f i) (g i)))) ((Omega.Nat.add (nsum f) (nsum g)))) := by
+    (Omega.Eq (nsum (fun i => (Omega.Nat.add (f i) (g i)))) ((Omega.Nat.add (nsum f) (nsum g))))
+        := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    change (Omega.Eq ((Omega.Nat.add (nsum (fun i => (Omega.Nat.add (f i.castSucc) (g i.castSucc)))) (((Omega.Nat.add (f (Fin.last n)) (g (Fin.last n))))))) ((Omega.Nat.add (((Omega.Nat.add (nsum (fun i => f i.castSucc)) (f (Fin.last n))))) (((Omega.Nat.add (nsum (fun i => g i.castSucc)) (g (Fin.last n))))))))
+    change (Omega.Eq ((Omega.Nat.add (nsum (fun i => (Omega.Nat.add (f i.castSucc) (g i.castSucc))
+        )) (((Omega.Nat.add (f (Fin.last n)) (g (Fin.last n))))))) ((Omega.Nat.add
+        (((Omega.Nat.add (nsum (fun i => f i.castSucc)) (f (Fin.last n))))) (((Omega.Nat.add (nsum
+        (fun i => g i.castSucc)) (g (Fin.last n))))))))
     rw [ih]
     rw [Int.AxiomFree.CanonicalNat.add_assoc, Int.AxiomFree.CanonicalNat.add_assoc]
     exact congrArg (fun x => (Omega.Nat.add (nsum (fun i => f i.castSucc)) (x)))
-      (by rw [← Int.AxiomFree.CanonicalNat.add_assoc, Int.AxiomFree.CanonicalNat.add_comm (nsum (fun i => g i.castSucc)) (f (Fin.last n)),
+      (by rw [← Int.AxiomFree.CanonicalNat.add_assoc, Int.AxiomFree.CanonicalNat.add_comm (nsum
+          (fun i => g i.castSucc)) (f (Fin.last n)),
         Int.AxiomFree.CanonicalNat.add_assoc])
 
 theorem nsum_mono {n : Nat} (f g : Fin n → Nat) (h : ∀ i, (Omega.Nat.le (f i) (g i))) :
@@ -192,12 +222,14 @@ theorem nsum_mono {n : Nat} (f g : Fin n → Nat) (h : ∀ i, (Omega.Nat.le (f i
     exact Nat.add_le_add (ih _ _ (fun i => h i.castSucc)) (h (Fin.last n))
 
 theorem nsum_strict {n : Nat} (f g : Fin n → Nat)
-    (h : ∀ i, (Omega.Nat.le (f i) (g i))) (witness : (Omega.Exists (fun i => (Omega.Nat.lt (f i) (g i))))) : (Omega.Nat.lt (nsum f) (nsum g)) := by
+    (h : ∀ i, (Omega.Nat.le (f i) (g i))) (witness : (Omega.Exists (fun i => (Omega.Nat.lt (f i)
+        (g i))))) : (Omega.Nat.lt (nsum f) (nsum g)) := by
   induction n with
   | zero => obtain ⟨i, _⟩ := witness; exact Fin.elim0 i
   | succ n ih =>
     obtain ⟨i, hi⟩ := witness
-    refine lastCases (motive := fun i => (Omega.Nat.lt (f i) (g i)) → (Omega.Nat.lt (nsum f) (nsum g)))
+    refine lastCases (motive := fun i => (Omega.Nat.lt (f i) (g i)) → (Omega.Nat.lt (nsum f) (nsum
+        g)))
       ?_ (fun j => ?_) i hi
     next =>
       intro hl
@@ -210,9 +242,12 @@ theorem nsum_strict {n : Nat} (f g : Fin n → Nat)
 theorem nsum_one (n : Nat) : (Omega.Eq (nsum (n := n) (fun _ => 1)) (n)) := by
   induction n with
   | zero => rfl
-  | succ n ih => change (Omega.Eq ((Omega.Nat.add (nsum (fun _ : Fin n => 1)) (1))) ((Omega.Nat.add (n) (1)))); rw [ih]
+  | succ n ih =>
+    change (Omega.Eq ((Omega.Nat.add (nsum (fun _ : Fin n => 1)) (1))) ((Omega.Nat.add (n) (1))));
+    rw [ih]
 
-theorem nsum_pos_of_exists {n : Nat} (f : Fin n → Nat) (h : (Omega.Exists (fun i => (Omega.Nat.lt (0) (f i))))) :
+theorem nsum_pos_of_exists {n : Nat} (f : Fin n → Nat) (h : (Omega.Exists (fun i => (Omega.Nat.lt
+    (0) (f i))))) :
     (Omega.Nat.lt (0) (nsum f)) := by
   have hh := nsum_strict (fun _ : Fin n => 0) f (fun _ => Nat.zero_le _) h
   rw [nsum_zero] at hh
@@ -228,13 +263,15 @@ theorem exists_pos_of_nsum_pos {n : Nat} (f : Fin n → Nat) (h : (Omega.Nat.lt 
       exact ⟨Fin.last n, hl⟩
     next =>
       have he : (Omega.Eq (f (Fin.last n)) (0)) := Nat.eq_zero_of_not_pos hl
-      change (Omega.Nat.lt (0) ((Omega.Nat.add (nsum (fun i => f i.castSucc)) (f (Fin.last n))))) at h
+      change (Omega.Nat.lt (0) ((Omega.Nat.add (nsum (fun i => f i.castSucc)) (f (Fin.last n)))))
+          at h
       rw [he, Int.AxiomFree.CanonicalNat.add_zero] at h
       obtain ⟨i, hi⟩ := ih (fun i => f i.castSucc) h
       exact ⟨i.castSucc, hi⟩
 
 theorem nsum_positive_iff {n : Nat} (f : Fin n → Nat) :
-    (Omega.Iff ((Omega.Nat.lt (0) (nsum f))) ((Omega.Exists (fun i => (Omega.Nat.lt (0) (f i)))))) :=
+    (Omega.Iff ((Omega.Nat.lt (0) (nsum f))) ((Omega.Exists (fun i => (Omega.Nat.lt (0) (f i))))))
+        :=
   ⟨exists_pos_of_nsum_pos f, nsum_pos_of_exists f⟩
 
 end Omega.FiniteSums

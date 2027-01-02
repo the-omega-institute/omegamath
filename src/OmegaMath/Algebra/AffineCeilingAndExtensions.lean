@@ -28,7 +28,6 @@ Adapted from the zero-axiom Ouroboros affine extension core.
 set_option genInjectivity false
 set_option warningAsError true
 set_option maxRecDepth 131072
-set_option maxHeartbeats 4000000
 
 noncomputable section
 @[expose] public section
@@ -36,21 +35,24 @@ noncomputable section
 namespace Omega.AffineCeilingAndExtensions
 
 open F4
-noncomputable instance canonicalNatLt (n m : Nat) : Decidable (Omega.Nat.lt n m) := Omega.Nat.decLt n m
+noncomputable instance canonicalNatLt (n m : Nat) : Decidable (Omega.Nat.lt n m) :=
+    Omega.Nat.decLt n m
 open ClosedWord.AxiomFree (f4Elements f4Elements_complete)
 abbrev fadd := F4.add
 abbrev fmul := F4.mul
 
 noncomputable instance : DecidableEq F4 := F4.decEq
 
-private theorem map_member {A B : Type} (f : A → B) {a : A} {xs : List A} (h : (Omega.Membership.mem (xs) (a))) :
+private theorem map_member {A B : Type} (f : A → B) {a : A} {xs : List A} (h :
+    (Omega.Membership.mem (xs) (a))) :
     (Omega.Membership.mem (xs.map f) (f a)) := by
   induction h with
   | head xs => exact .head _
   | tail b h ih => exact .tail _ ih
 
 private theorem flat_member {A B : Type} (f : A → List B) {a : A} {b : B} {xs : List A}
-    (ha : (Omega.Membership.mem (xs) (a))) (hb : (Omega.Membership.mem (f a) (b))) : (Omega.Membership.mem (xs.flatMap f) (b)) := by
+    (ha : (Omega.Membership.mem (xs) (a))) (hb : (Omega.Membership.mem (f a) (b))) :
+        (Omega.Membership.mem (xs.flatMap f) (b)) := by
   induction ha with
   | head xs => exact List.mem_append_left (xs.flatMap f) hb
   | tail z h ih => exact List.mem_append_right (f z) ih
@@ -68,7 +70,8 @@ noncomputable instance instDecidableEqMat2 : DecidableEq Mat2 := fun m n =>
         (fun hb =>
           @Omega.dite (Decidable ((Omega.Eq (m) (n)))) ((Omega.Eq (m.c) (n.c))) (F4.decEq m.c n.c)
             (fun hc =>
-              @Omega.dite (Decidable ((Omega.Eq (m) (n)))) ((Omega.Eq (m.d) (n.d))) (F4.decEq m.d n.d)
+              @Omega.dite (Decidable ((Omega.Eq (m) (n)))) ((Omega.Eq (m.d) (n.d))) (F4.decEq m.d
+                  n.d)
                 (fun hd => .isTrue
                   ((Eq.map₂ (fun a b => Mat2.mk a b m.c m.d) ha hb).trans
                     (Eq.map₂ (Mat2.mk n.a n.b) hc hd)))
@@ -109,7 +112,8 @@ noncomputable def pointCode : ProjectivePoint → Nat
   | pw2 => 3
   | infinity => 4
 
-theorem pointCode_injective (a b : ProjectivePoint) (h : (Omega.Eq (pointCode a) (pointCode b))) : (Omega.Eq (a) (b)) := by
+theorem pointCode_injective (a b : ProjectivePoint) (h : (Omega.Eq (pointCode a) (pointCode b))) :
+    (Omega.Eq (a) (b)) := by
   cases a <;> cases b <;> first | rfl | exact False.elim (of_decide_eq_false rfl h)
 
 noncomputable instance instDecidableEqProjectivePoint : DecidableEq ProjectivePoint := fun p q =>
@@ -159,17 +163,23 @@ noncomputable def actG : ProjectivePoint → ProjectivePoint
   | pw2 => pw2
   | infinity => p0
 
-theorem D_action (p : ProjectivePoint) : (Omega.Eq (matrixAction D p) (actD p)) := by cases p <;> rfl
-theorem E_action (p : ProjectivePoint) : (Omega.Eq (matrixAction E p) (actE p)) := by cases p <;> rfl
-theorem G_action (p : ProjectivePoint) : (Omega.Eq (matrixAction G p) (actG p)) := by cases p <;> rfl
-theorem specialD_same_action (p : ProjectivePoint) : (Omega.Eq (matrixAction specialD p) (actD p)) := by
+theorem D_action (p : ProjectivePoint) : (Omega.Eq (matrixAction D p) (actD p)) := by
   cases p <;> rfl
-theorem specialE_same_action (p : ProjectivePoint) : (Omega.Eq (matrixAction specialE p) (actE p)) := by
+theorem E_action (p : ProjectivePoint) : (Omega.Eq (matrixAction E p) (actE p)) := by
+  cases p <;> rfl
+theorem G_action (p : ProjectivePoint) : (Omega.Eq (matrixAction G p) (actG p)) := by
+  cases p <;> rfl
+theorem specialD_same_action (p : ProjectivePoint) : (Omega.Eq (matrixAction specialD p) (actD p))
+    := by
+  cases p <;> rfl
+theorem specialE_same_action (p : ProjectivePoint) : (Omega.Eq (matrixAction specialE p) (actE p))
+    := by
   cases p <;> rfl
 
 theorem D_E_inverse (p : ProjectivePoint) : (Omega.Eq (actD (actE p)) (p)) := by cases p <;> rfl
 theorem E_D_inverse (p : ProjectivePoint) : (Omega.Eq (actE (actD p)) (p)) := by cases p <;> rfl
-theorem G_order_three (p : ProjectivePoint) : (Omega.Eq (actG (actG (actG p))) (p)) := by cases p <;> rfl
+theorem G_order_three (p : ProjectivePoint) : (Omega.Eq (actG (actG (actG p))) (p)) := by
+  cases p <;> rfl
 
 theorem special_linear_identity_kernel (m : Mat2) (hdet : (Omega.Eq (determinant m) (one)))
     (h : ∀ p, (Omega.Eq (matrixAction m p) (p))) : (Omega.Eq (m) (identityMatrix)) := by
@@ -178,28 +188,53 @@ theorem special_linear_identity_kernel (m : Mat2) (hdet : (Omega.Eq (determinant
   have hi := h infinity
   rcases m with ⟨a,b,c,d⟩
   cases a <;> cases b <;> cases c <;> cases d <;>
-    first | rfl | exact False.elim (of_decide_eq_false rfl hdet) | exact False.elim (of_decide_eq_false rfl h0) | exact False.elim (of_decide_eq_false rfl hi) | exact False.elim (of_decide_eq_false rfl h1)
+    first
+      | rfl
+      | exact False.elim (of_decide_eq_false rfl hdet)
+      | exact False.elim (of_decide_eq_false rfl h0)
+      | exact False.elim (of_decide_eq_false rfl hi)
+      | exact False.elim (of_decide_eq_false rfl h1)
 
 /-- A scalar GL₂ matrix can act trivially; raw GL₂ is not faithful on P¹. -/
 theorem scalar_kernel_counterexample (p : ProjectivePoint) :
     (Omega.Eq (matrixAction ⟨two,zero,zero,two⟩ p) (p)) := by cases p <;> rfl
 
-theorem scalar_kernel_nonidentity : (Omega.Ne ((⟨two,zero,zero,two⟩ : Mat2)) (identityMatrix)) := by exact Omega.of_decide_eq_true rfl
+theorem scalar_kernel_nonidentity : (Omega.Ne ((⟨two,zero,zero,two⟩ : Mat2)) (identityMatrix)) := by
+  exact Omega.of_decide_eq_true rfl
 
 
 noncomputable def matrices : List Mat2 := f4Elements.flatMap fun a =>
   f4Elements.flatMap fun b => f4Elements.flatMap fun c =>
     f4Elements.map fun d => ⟨a,b,c,d⟩
 
-noncomputable def specialLinearMatrices : List Mat2 := matrices.filter (fun m => Omega.Decidable.decide ((Omega.Eq (determinant m) (one))))
+noncomputable def specialLinearMatrices : List Mat2 := matrices.filter (fun m =>
+    Omega.Decidable.decide ((Omega.Eq (determinant m) (one))))
 
 
 noncomputable def actionCode (m : Mat2) : Nat :=
-  (Omega.Nat.add ((Omega.Nat.mul (((Omega.Nat.add ((Omega.Nat.mul (pointCode (matrixAction m p0)) (5))) (pointCode (matrixAction m p1))))) (5))) (pointCode (matrixAction m infinity)))
+  (Omega.Nat.add ((Omega.Nat.mul (((Omega.Nat.add ((Omega.Nat.mul (pointCode (matrixAction m p0))
+      (5))) (pointCode (matrixAction m p1))))) (5))) (pointCode (matrixAction m infinity)))
 
 theorem special_linear_cardinality : (Omega.Eq (specialLinearMatrices.length) (60)) := rfl
 
-theorem special_linear_action_codes : (Omega.Eq (specialLinearMatrices.map actionCode) ((Omega.List.cons (105) ((Omega.List.cons (45) ((Omega.List.cons (85) ((Omega.List.cons (65) ((Omega.List.cons (115) ((Omega.List.cons (55) ((Omega.List.cons (35) ((Omega.List.cons (95) ((Omega.List.cons (110) ((Omega.List.cons (80) ((Omega.List.cons (70) ((Omega.List.cons (40) ((Omega.List.cons (9) ((Omega.List.cons (21) ((Omega.List.cons (13) ((Omega.List.cons (17) ((Omega.List.cons (29) ((Omega.List.cons (101) ((Omega.List.cons (53) ((Omega.List.cons (77) ((Omega.List.cons (69) ((Omega.List.cons (86) ((Omega.List.cons (48) ((Omega.List.cons (107) ((Omega.List.cons (89) ((Omega.List.cons (66) ((Omega.List.cons (108) ((Omega.List.cons (47) ((Omega.List.cons (19) ((Omega.List.cons (7) ((Omega.List.cons (11) ((Omega.List.cons (23) ((Omega.List.cons (59) ((Omega.List.cons (117) ((Omega.List.cons (96) ((Omega.List.cons (38) ((Omega.List.cons (79) ((Omega.List.cons (27) ((Omega.List.cons (51) ((Omega.List.cons (103) ((Omega.List.cons (39) ((Omega.List.cons (97) ((Omega.List.cons (116) ((Omega.List.cons (58) ((Omega.List.cons (14) ((Omega.List.cons (8) ((Omega.List.cons (22) ((Omega.List.cons (16) ((Omega.List.cons (84) ((Omega.List.cons (113) ((Omega.List.cons (42) ((Omega.List.cons (71) ((Omega.List.cons (44) ((Omega.List.cons (73) ((Omega.List.cons (82) ((Omega.List.cons (111) ((Omega.List.cons (54) ((Omega.List.cons (28) ((Omega.List.cons (102) ((Omega.List.cons (76) (Omega.List.nil)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) := rfl
+theorem special_linear_action_codes : (Omega.Eq (specialLinearMatrices.map actionCode)
+    ((Omega.List.cons (105) ((Omega.List.cons (45) ((Omega.List.cons (85) ((Omega.List.cons (65)
+    ((Omega.List.cons (115) ((Omega.List.cons (55) ((Omega.List.cons (35) ((Omega.List.cons (95)
+    ((Omega.List.cons (110) ((Omega.List.cons (80) ((Omega.List.cons (70) ((Omega.List.cons (40)
+    ((Omega.List.cons (9) ((Omega.List.cons (21) ((Omega.List.cons (13) ((Omega.List.cons (17)
+    ((Omega.List.cons (29) ((Omega.List.cons (101) ((Omega.List.cons (53) ((Omega.List.cons (77)
+    ((Omega.List.cons (69) ((Omega.List.cons (86) ((Omega.List.cons (48) ((Omega.List.cons (107)
+    ((Omega.List.cons (89) ((Omega.List.cons (66) ((Omega.List.cons (108) ((Omega.List.cons (47)
+    ((Omega.List.cons (19) ((Omega.List.cons (7) ((Omega.List.cons (11) ((Omega.List.cons (23)
+    ((Omega.List.cons (59) ((Omega.List.cons (117) ((Omega.List.cons (96) ((Omega.List.cons (38)
+    ((Omega.List.cons (79) ((Omega.List.cons (27) ((Omega.List.cons (51) ((Omega.List.cons (103)
+    ((Omega.List.cons (39) ((Omega.List.cons (97) ((Omega.List.cons (116) ((Omega.List.cons (58)
+    ((Omega.List.cons (14) ((Omega.List.cons (8) ((Omega.List.cons (22) ((Omega.List.cons (16)
+    ((Omega.List.cons (84) ((Omega.List.cons (113) ((Omega.List.cons (42) ((Omega.List.cons (71)
+    ((Omega.List.cons (44) ((Omega.List.cons (73) ((Omega.List.cons (82) ((Omega.List.cons (111)
+    ((Omega.List.cons (54) ((Omega.List.cons (28) ((Omega.List.cons (102) ((Omega.List.cons (76)
+    (Omega.List.nil)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+    ))))))))))))))))))))))))))))))))))))))))))) := rfl
 
 theorem special_linear_action_codes_nodup : (specialLinearMatrices.map actionCode).Nodup := by
   rw [special_linear_action_codes]
@@ -213,14 +248,17 @@ theorem every_matrix (m : Mat2) : (Omega.Membership.mem (matrices) (m)) :=
           (f4Elements_complete m.d))))
 
 theorem filter_member {A : Type} (p : A → Bool) {a : A} {xs : List A}
-    (h : (Omega.Membership.mem (xs) (a))) (ha : (Omega.Eq (p a) (Omega.Bool.true))) : (Omega.Membership.mem (xs.filter p) (a)) := by
+    (h : (Omega.Membership.mem (xs) (a))) (ha : (Omega.Eq (p a) (Omega.Bool.true))) :
+        (Omega.Membership.mem (xs.filter p) (a)) := by
   induction h with
   | head xs =>
-    change (Omega.Membership.mem (((Omega.cond (p a) ((Omega.List.cons (a) (xs.filter p))) (xs.filter p)))) (a))
+    change (Omega.Membership.mem (((Omega.cond (p a) ((Omega.List.cons (a) (xs.filter p)))
+        (xs.filter p)))) (a))
     rw [ha]
     exact .head _
   | @tail b xs h ih =>
-    change (Omega.Membership.mem (((Omega.cond (p b) ((Omega.List.cons (b) (xs.filter p))) (xs.filter p)))) (a))
+    change (Omega.Membership.mem (((Omega.cond (p b) ((Omega.List.cons (b) (xs.filter p)))
+        (xs.filter p)))) (a))
     cases hb : p b
     next =>
       exact ih
@@ -228,7 +266,8 @@ theorem filter_member {A : Type} (p : A → Bool) {a : A} {xs : List A}
       exact .tail _ ih
 
 theorem every_special_linear_matrix (m : Mat2) (h : (Omega.Eq (determinant m) (one))) :
-    (Omega.Membership.mem (specialLinearMatrices) (m)) := filter_member _ (every_matrix m) (decide_eq_true h)
+    (Omega.Membership.mem (specialLinearMatrices) (m)) := filter_member _ (every_matrix m)
+        (decide_eq_true h)
 
 private theorem pairwise_cons_parts {A : Type} {R : A → A → Prop} {a : A} {xs : List A}
     (h : List.Pairwise R (List.cons a xs)) :
@@ -241,7 +280,8 @@ private theorem pairwise_cons_parts {A : Type} {R : A → A → Prop} {a : A} {x
     h
 
 theorem injective_of_nodup_codes {A : Type} (code : A → Nat) (xs : List A)
-    (hn : (xs.map code).Nodup) (a b : A) (ha : (Omega.Membership.mem (xs) (a))) (hb : (Omega.Membership.mem (xs) (b)))
+    (hn : (xs.map code).Nodup) (a b : A) (ha : (Omega.Membership.mem (xs) (a))) (hb :
+        (Omega.Membership.mem (xs) (b)))
     (he : (Omega.Eq (code a) (code b))) : (Omega.Eq (a) (b)) := by
   induction xs with
   | nil => exact False.elim (List.not_mem_nil ha)
@@ -271,17 +311,17 @@ theorem special_linear_action_faithful (m n : Mat2)
 
 
 /-- Left multiplication by the actual determinant-one gates has the declared action. -/
-theorem specialD_left_action (m : Mat2) (h : (Omega.Eq (determinant m) (one))) (p : ProjectivePoint) :
+theorem specialD_left_action (m : Mat2) (_h : (Omega.Eq (determinant m) (one))) (p :
+    ProjectivePoint) :
     (Omega.Eq (matrixAction (matrixMul specialD m) p) (actD (matrixAction m p))) := by
   rcases m with ⟨a,b,c,d⟩
-  cases a <;> cases b <;> cases c <;> cases d <;> cases p <;>
-    first | rfl | exact False.elim (of_decide_eq_false rfl h)
+  cases a <;> cases b <;> cases c <;> cases d <;> cases p <;> rfl
 
-theorem specialE_left_action (m : Mat2) (h : (Omega.Eq (determinant m) (one))) (p : ProjectivePoint) :
+theorem specialE_left_action (m : Mat2) (_h : (Omega.Eq (determinant m) (one))) (p :
+    ProjectivePoint) :
     (Omega.Eq (matrixAction (matrixMul specialE m) p) (actE (matrixAction m p))) := by
   rcases m with ⟨a,b,c,d⟩
-  cases a <;> cases b <;> cases c <;> cases d <;> cases p <;>
-    first | rfl | exact False.elim (of_decide_eq_false rfl h)
+  cases a <;> cases b <;> cases c <;> cases d <;> cases p <;> rfl
 
 theorem G_left_action (m : Mat2) (h : (Omega.Eq (determinant m) (one))) (p : ProjectivePoint) :
     (Omega.Eq (matrixAction (matrixMul G m) p) (actG (matrixAction m p))) := by
@@ -299,7 +339,8 @@ theorem specialE_left_determinant (m : Mat2) :
   rcases m with ⟨a,b,c,d⟩
   cases a <;> cases b <;> cases c <;> cases d <;> rfl
 
-theorem G_left_determinant (m : Mat2) : (Omega.Eq (determinant (matrixMul G m)) (determinant m)) := by
+theorem G_left_determinant (m : Mat2) : (Omega.Eq (determinant (matrixMul G m)) (determinant m))
+    := by
   rcases m with ⟨a,b,c,d⟩
   cases a <;> cases b <;> cases c <;> cases d <;> rfl
 
@@ -309,19 +350,23 @@ inductive GateWord where
   | product : GateWord → GateWord → GateWord
   | inverse : GateWord → GateWord
 
-noncomputable def wordActionPair : GateWord → Prod (ProjectivePoint → ProjectivePoint) (ProjectivePoint → ProjectivePoint) :=
+noncomputable def wordActionPair : GateWord → Prod (ProjectivePoint → ProjectivePoint)
+    (ProjectivePoint → ProjectivePoint) :=
   GateWord.rec ⟨(fun p => p), (fun p => p)⟩ ⟨actD, actE⟩
     ⟨actG, (fun p => actG (actG p))⟩
     (fun _ _ u v => ⟨(fun p => u.1 (v.1 p)), (fun p => v.2 (u.2 p))⟩)
     (fun _ u => ⟨u.2, u.1⟩)
 
-noncomputable def wordAction (w : GateWord) (p : ProjectivePoint) : ProjectivePoint := (wordActionPair w).1 p
+noncomputable def wordAction (w : GateWord) (p : ProjectivePoint) : ProjectivePoint :=
+    (wordActionPair w).1 p
 
-noncomputable def wordAction.wordUnAction (w : GateWord) (p : ProjectivePoint) : ProjectivePoint := (wordActionPair w).2 p
+noncomputable def wordAction.wordUnAction (w : GateWord) (p : ProjectivePoint) : ProjectivePoint
+    := (wordActionPair w).2 p
 
 
 theorem wordAction_inverse (w : GateWord) (p : ProjectivePoint) :
-    (Omega.And ((Omega.Eq (wordAction (.inverse w) (wordAction w p)) (p))) ((Omega.Eq (wordAction w (wordAction (.inverse w) p)) (p)))) := by
+    (Omega.And ((Omega.Eq (wordAction (.inverse w) (wordAction w p)) (p))) ((Omega.Eq (wordAction
+        w (wordAction (.inverse w) p)) (p)))) := by
   induction w generalizing p with
   | identity => exact ⟨rfl,rfl⟩
   | d => exact ⟨E_D_inverse p,D_E_inverse p⟩
@@ -357,7 +402,8 @@ noncomputable def gateListMatrix : List PositiveGate → Mat2
   | (Omega.List.cons (gate) (rest)) => gateLeftMatrix gate (gateListMatrix rest)
 
 theorem gateList_append (us vs : List PositiveGate) (p : ProjectivePoint) :
-    (Omega.Eq (gateListAction ((Omega.List.append (us) (vs))) p) (gateListAction us (gateListAction vs p))) := by
+    (Omega.Eq (gateListAction ((Omega.List.append (us) (vs))) p) (gateListAction us
+        (gateListAction vs p))) := by
   induction us with
   | nil => rfl
   | cons a us ih => exact congrArg (gateAction a) ih
@@ -371,11 +417,13 @@ noncomputable def wordGatePair : GateWord → Prod (List PositiveGate) (List Pos
 
 noncomputable def wordGates (w : GateWord) : List PositiveGate := (wordGatePair w).1
 
-noncomputable def wordGates.inverseWordGates (w : GateWord) : List PositiveGate := (wordGatePair w).2
+noncomputable def wordGates.inverseWordGates (w : GateWord) : List PositiveGate := (wordGatePair
+    w).2
 
 
 theorem wordGates_action (w : GateWord) (p : ProjectivePoint) :
-    (Omega.And ((Omega.Eq (gateListAction (wordGates w) p) (wordAction w p))) ((Omega.Eq (gateListAction (wordGates (.inverse w)) p) (wordAction (.inverse w) p)))) := by
+    (Omega.And ((Omega.Eq (gateListAction (wordGates w) p) (wordAction w p))) ((Omega.Eq
+        (gateListAction (wordGates (.inverse w)) p) (wordAction (.inverse w) p)))) := by
   induction w generalizing p with
   | identity => exact ⟨rfl,rfl⟩
   | d => exact ⟨rfl,rfl⟩
@@ -383,10 +431,12 @@ theorem wordGates_action (w : GateWord) (p : ProjectivePoint) :
   | product u v ihu ihv =>
     constructor
     next =>
-      change (Omega.Eq (gateListAction ((Omega.List.append (wordGates u) (wordGates v))) p) (wordAction u (wordAction v p)))
+      change (Omega.Eq (gateListAction ((Omega.List.append (wordGates u) (wordGates v))) p)
+          (wordAction u (wordAction v p)))
       rw [gateList_append,(ihu _).1,(ihv p).1]
     next =>
-      change (Omega.Eq (gateListAction ((Omega.List.append (wordGates (.inverse v)) (wordGates (.inverse u)))) p) (wordAction (.inverse v) (wordAction (.inverse u) p)))
+      change (Omega.Eq (gateListAction ((Omega.List.append (wordGates (.inverse v)) (wordGates
+          (.inverse u)))) p) (wordAction (.inverse v) (wordAction (.inverse u) p)))
       rw [gateList_append,(ihv _).2,(ihu p).2]
   | inverse u ih => exact ⟨(ih p).2,(ih p).1⟩
 
@@ -400,7 +450,8 @@ theorem gateList_determinant_one (gs : List PositiveGate) :
     | e => exact (specialE_left_determinant _).trans ih
     | g => exact (G_left_determinant _).trans ih
 
-theorem identity_matrix_action (p : ProjectivePoint) : (Omega.Eq (matrixAction identityMatrix p) (p)) := by
+theorem identity_matrix_action (p : ProjectivePoint) : (Omega.Eq (matrixAction identityMatrix p)
+    (p)) := by
   cases p <;> rfl
 
 theorem gateList_matrix_action (gs : List PositiveGate) (p : ProjectivePoint) :
@@ -418,7 +469,8 @@ theorem gateList_matrix_action (gs : List PositiveGate) (p : ProjectivePoint) :
 
 /-- Every abstract gate word, including inverses, is an actual determinant-one matrix action. -/
 theorem every_word_realized_in_special_linear (w : GateWord) :
-    (Omega.Exists (fun (m : Mat2) => (Omega.And ((Omega.Eq (determinant m) (one))) (∀ p, (Omega.Eq (matrixAction m p) (wordAction w p)))))) := by
+    (Omega.Exists (fun (m : Mat2) => (Omega.And ((Omega.Eq (determinant m) (one))) (∀ p, (Omega.Eq
+        (matrixAction m p) (wordAction w p)))))) := by
   refine ⟨gateListMatrix (wordGates w),gateList_determinant_one _,?_⟩
   intro p
   exact (gateList_matrix_action _ p).trans (wordGates_action w p).1
@@ -440,7 +492,11 @@ theorem core_commutator_fixed_point_identity (p : ProjectivePoint) :
 noncomputable def fiveCycle : GateWord := .product .d .g
 
 theorem explicit_five_cycle :
-    (Omega.And ((Omega.Eq (wordAction fiveCycle p0) (pw))) ((Omega.And ((Omega.Eq (wordAction fiveCycle pw) (pw2))) ((Omega.And ((Omega.Eq (wordAction fiveCycle pw2) (p1))) ((Omega.And ((Omega.Eq (wordAction fiveCycle p1) (infinity))) ((Omega.Eq (wordAction fiveCycle infinity) (p0)))))))))) := by exact Omega.of_decide_eq_true rfl
+    (Omega.And ((Omega.Eq (wordAction fiveCycle p0) (pw))) ((Omega.And ((Omega.Eq (wordAction
+        fiveCycle pw) (pw2))) ((Omega.And ((Omega.Eq (wordAction fiveCycle pw2) (p1))) ((Omega.And
+        ((Omega.Eq (wordAction fiveCycle p1) (infinity))) ((Omega.Eq (wordAction fiveCycle
+        infinity) (p0)))))))))) := by
+      exact Omega.of_decide_eq_true rfl
 
 /-- Derived subgroups are represented as normal closures of commutators.
 The congruence constructor identifies words inducing the same permutation.
@@ -451,7 +507,8 @@ inductive Derived : Nat → GateWord → Prop where
   | product {n u v} : Derived n u → Derived n v → Derived n (.product u v)
   | inverse {n u} : Derived n u → Derived n (.inverse u)
   | conjugate {n u} (v) : Derived n u → Derived n (conjugate v u)
-  | commutator {n u v} : Derived n u → Derived n v → Derived ((Omega.Nat.add (n) (1))) (commutator u v)
+  | commutator {n u v} : Derived n u → Derived n v → Derived ((Omega.Nat.add (n) (1))) (commutator
+      u v)
   | congruent {n u v} : Derived n u →
       (∀ p, (Omega.Eq (wordAction u p) (wordAction v p))) → Derived n v
 
@@ -481,14 +538,17 @@ end Omega.AffineCeilingAndExtensions
 namespace Omega.AffineCeilingAndExtensions
 open F4
 
-private theorem am_local (a b c : F4) : (Omega.Eq (fadd (fadd a b) c) (fadd a (fadd b c))) := F4.add_assoc a b c
+private theorem am_local (a b c : F4) : (Omega.Eq (fadd (fadd a b) c) (fadd a (fadd b c))) :=
+    F4.add_assoc a b c
 private theorem ac_local (a b : F4) : (Omega.Eq (fadd a b) (fadd b a)) := F4.add_comm a b
 private theorem aa_local (a : F4) : (Omega.Eq (fadd a a) (zero)) := F4.add_self a
 private theorem az_local (a : F4) : (Omega.Eq (fadd a zero) (a)) := F4.add_zero a
 private theorem za_local (a : F4) : (Omega.Eq (fadd zero a) (a)) := F4.zero_add a
-private theorem mm_local (a b c : F4) : (Omega.Eq (fmul (fmul a b) c) (fmul a (fmul b c))) := F4.mul_assoc a b c
+private theorem mm_local (a b c : F4) : (Omega.Eq (fmul (fmul a b) c) (fmul a (fmul b c))) :=
+    F4.mul_assoc a b c
 private theorem mc_local (a b : F4) : (Omega.Eq (fmul a b) (fmul b a)) := F4.mul_comm a b
-private theorem ma_local (a b c : F4) : (Omega.Eq (fmul a (fadd b c)) (fadd (fmul a b) (fmul a c))) := F4.mul_add a b c
+private theorem ma_local (a b c : F4) : (Omega.Eq (fmul a (fadd b c)) (fadd (fmul a b) (fmul a c))
+    ) := F4.mul_add a b c
 
 private theorem add_mul_local (a b c : F4) :
     (Omega.Eq (fmul (fadd a b) c) (fadd (fmul a c) (fmul b c))) := by
@@ -515,7 +575,7 @@ private theorem linear_comp_local (a b c d e f x y : F4) :
 noncomputable def vectorMulLocal (m : Mat2) (v : (Omega.Prod (F4) (F4))) : (Omega.Prod (F4) (F4)) :=
   (Omega.Prod.mk (fadd (fmul m.a v.1) (fmul m.b v.2)) (fadd (fmul m.c v.1) (fmul m.d v.2)))
 
- theorem vector_matrix_composition_local (m n : Mat2) (v : (Omega.Prod (F4) (F4))) :
+theorem vector_matrix_composition_local (m n : Mat2) (v : (Omega.Prod (F4) (F4))) :
     (Omega.Eq (vectorMulLocal (matrixMul m n) v) (vectorMulLocal m (vectorMulLocal n v))) := by
   apply Prod.ext
   next =>
@@ -523,18 +583,24 @@ noncomputable def vectorMulLocal (m : Mat2) (v : (Omega.Prod (F4) (F4))) : (Omeg
   next =>
     exact linear_comp_local _ _ _ _ _ _ _ _
 
-private theorem normalized_vector_local (x y : F4) (h : (Omega.Ne ((Omega.Prod.mk (x) (y))) ((Omega.Prod.mk (zero) (zero))))) :
-    (Omega.Exists (fun (k : F4) => (Omega.And ((Omega.Ne (k) (zero))) ((Omega.Eq (pointVector (project x y)) ((Omega.Prod.mk (fmul k x) (fmul k y)))))))) := by
+private theorem normalized_vector_local (x y : F4) (h : (Omega.Ne ((Omega.Prod.mk (x) (y)))
+    ((Omega.Prod.mk (zero) (zero))))) :
+    (Omega.Exists (fun (k : F4) => (Omega.And ((Omega.Ne (k) (zero))) ((Omega.Eq (pointVector
+        (project x y)) ((Omega.Prod.mk (fmul k x) (fmul k y)))))))) := by
   cases x <;> cases y <;>
-    first | exact False.elim (h rfl) | exact ⟨one,by exact Omega.of_decide_eq_true rfl,rfl⟩ |
-      exact ⟨two,by exact Omega.of_decide_eq_true rfl,rfl⟩ | exact ⟨three,by exact Omega.of_decide_eq_true rfl,rfl⟩
+    first
+      | exact False.elim (h rfl)
+      | exact ⟨one,by exact Omega.of_decide_eq_true rfl,rfl⟩
+      | exact ⟨two,by exact Omega.of_decide_eq_true rfl,rfl⟩
+      | exact ⟨three,by exact Omega.of_decide_eq_true rfl,rfl⟩
 
 private theorem scaled_project_local (k x y : F4) (h : (Omega.Ne (k) (zero))) :
     (Omega.Eq (project (fmul k x) (fmul k y)) (project x y)) := by
   cases k <;> cases x <;> cases y <;> first | rfl | exact False.elim (h rfl)
 
 private theorem scaled_linear_local (a b k x y : F4) :
-    (Omega.Eq (fadd (fmul a (fmul k x)) (fmul b (fmul k y))) (fmul k (fadd (fmul a x) (fmul b y)))) := by
+    (Omega.Eq (fadd (fmul a (fmul k x)) (fmul b (fmul k y))) (fmul k (fadd (fmul a x) (fmul b y)))
+        ) := by
   rw [ma_local]
   rw [← mm_local a k x,mc_local a k,
     mm_local k a x]
@@ -543,7 +609,8 @@ private theorem scaled_linear_local (a b k x y : F4) :
 
 private theorem project_normalization_local (m : Mat2) (v : (Omega.Prod (F4) (F4)))
     (h : (Omega.Ne (v) ((Omega.Prod.mk (zero) (zero))))) :
-    (Omega.Eq (matrixAction m (project v.1 v.2)) (project (vectorMulLocal m v).1 (vectorMulLocal m v).2)) := by
+    (Omega.Eq (matrixAction m (project v.1 v.2)) (project (vectorMulLocal m v).1 (vectorMulLocal m
+        v).2)) := by
   obtain ⟨k,hk,he⟩ := normalized_vector_local v.1 v.2 h
   change (Omega.Eq (project
     (fadd (fmul m.a (pointVector (project v.1 v.2)).1)
@@ -563,7 +630,7 @@ private theorem vector_nonzero_special_linear_local (m : Mat2)
   cases a <;> cases b <;> cases c <;> cases d <;> cases p <;>
     first | exact of_decide_eq_false rfl | exact False.elim (of_decide_eq_false rfl hm)
 
- theorem projective_matrix_composition_local (m n : Mat2)
+theorem projective_matrix_composition_local (m n : Mat2)
     (hn : (Omega.Eq (determinant n) (one))) (p : ProjectivePoint) :
     (Omega.Eq (matrixAction (matrixMul m n) p) (matrixAction m (matrixAction n p))) := by
   change (Omega.Eq (project (vectorMulLocal (matrixMul m n) (pointVector p)).1
@@ -582,19 +649,21 @@ private theorem multiply_shuffle_local (a b c d : F4) :
     ← mm_local]
 
 private theorem add_eight_cancel_local (u v w x y z : F4) :
-    (Omega.Eq (fadd (fadd (fadd u v) (fadd w x)) (fadd (fadd u y) (fadd z x))) (fadd (fadd v y) (fadd w z))) := by
+    (Omega.Eq (fadd (fadd (fadd u v) (fadd w x)) (fadd (fadd u y) (fadd z x))) (fadd (fadd v y)
+        (fadd w z))) := by
   rw [shuffle_local (fadd u v) (fadd w x) (fadd u y) (fadd z x),
     shuffle_local u v u y,shuffle_local w x z x,
     aa_local u,aa_local x,
     za_local,az_local]
 
- theorem matrix_determinant_multiplicative_local (m n : Mat2) :
+theorem matrix_determinant_multiplicative_local (m n : Mat2) :
     (Omega.Eq (determinant (matrixMul m n)) (fmul (determinant m) (determinant n))) := by
   rcases m with ⟨a,b,c,d⟩
   rcases n with ⟨e,f,g,h⟩
   change (Omega.Eq (fadd
     (fmul (fadd (fmul a e) (fmul b g)) (fadd (fmul c f) (fmul d h)))
-    (fmul (fadd (fmul a f) (fmul b h)) (fadd (fmul c e) (fmul d g)))) (fmul (fadd (fmul a d) (fmul b c)) (fadd (fmul e h) (fmul f g))))
+    (fmul (fadd (fmul a f) (fmul b h)) (fadd (fmul c e) (fmul d g)))) (fmul (fadd (fmul a d) (fmul
+        b c)) (fadd (fmul e h) (fmul f g))))
   rw [add_mul_local,add_mul_local,ma_local,ma_local,
     ma_local,ma_local,
     multiply_shuffle_local a e c f,multiply_shuffle_local a e d h,
@@ -632,7 +701,8 @@ noncomputable instance instDecidableEqPermutationTable : DecidableEq Permutation
               @Omega.dite (Decidable ((Omega.Eq (s) (t)))) ((Omega.Eq (s.pw2Image) (t.pw2Image)))
                 (instDecidableEqProjectivePoint s.pw2Image t.pw2Image)
                 (fun hw2 =>
-                  @Omega.dite (Decidable ((Omega.Eq (s) (t)))) ((Omega.Eq (s.infinityImage) (t.infinityImage)))
+                  @Omega.dite (Decidable ((Omega.Eq (s) (t)))) ((Omega.Eq (s.infinityImage)
+                      (t.infinityImage)))
                     (instDecidableEqProjectivePoint s.infinityImage t.infinityImage)
                     (fun hi => .isTrue
                       ((Eq.map₂ (fun a b =>
@@ -671,72 +741,96 @@ noncomputable def matrixTable (m : Mat2) : PermutationTable :=
     matrixAction m .pw2,matrixAction m .infinity⟩
 
 noncomputable def tableCode (t : PermutationTable) : Nat :=
-  ((Omega.Nat.add ((Omega.Nat.mul (((Omega.Nat.add ((Omega.Nat.mul (((Omega.Nat.add ((Omega.Nat.mul (((Omega.Nat.add ((Omega.Nat.mul (pointCode t.p0Image) (5))) (pointCode t.p1Image)))) (5))) (pointCode t.pwImage)))) (5))) (pointCode t.pw2Image)))) (5))) (pointCode t.infinityImage)))
+  ((Omega.Nat.add ((Omega.Nat.mul (((Omega.Nat.add ((Omega.Nat.mul (((Omega.Nat.add
+      ((Omega.Nat.mul (((Omega.Nat.add ((Omega.Nat.mul (pointCode t.p0Image) (5))) (pointCode
+      t.p1Image)))) (5))) (pointCode t.pwImage)))) (5))) (pointCode t.pw2Image)))) (5)))
+      (pointCode t.infinityImage)))
 
 /-- Constructive insertion enumerates permutations independently of matrices. -/
 noncomputable def insertEverywhere {A : Type} (a : A) : List A → List (List A)
   | Omega.List.nil => (Omega.List.cons ((Omega.List.cons (a) (Omega.List.nil))) (Omega.List.nil))
-  | (Omega.List.cons (b) (rest)) => (Omega.List.cons (((Omega.List.cons (a) ((Omega.List.cons (b) (rest)))))) ((insertEverywhere a rest).map (fun xs => Omega.List.cons b xs)))
+  | (Omega.List.cons (b) (rest)) =>
+    (Omega.List.cons (((Omega.List.cons (a) ((Omega.List.cons (b) (rest)))))) ((insertEverywhere a
+        rest).map (fun xs => Omega.List.cons b xs)))
 
 noncomputable def permuteList {A : Type} : List A → List (List A)
   | Omega.List.nil => (Omega.List.cons (Omega.List.nil) (Omega.List.nil))
   | (Omega.List.cons (a) (rest)) => (permuteList rest).flatMap (insertEverywhere a)
 
-noncomputable def projectivePoints : List ProjectivePoint := (Omega.List.cons (.p0) ((Omega.List.cons (.p1) ((Omega.List.cons (.pw) ((Omega.List.cons (.pw2) ((Omega.List.cons (.infinity) (Omega.List.nil))))))))))
+noncomputable def projectivePoints : List ProjectivePoint := (Omega.List.cons (.p0)
+    ((Omega.List.cons (.p1) ((Omega.List.cons (.pw) ((Omega.List.cons (.pw2) ((Omega.List.cons
+    (.infinity) (Omega.List.nil))))))))))
 
 noncomputable def tableOfList : List ProjectivePoint → PermutationTable
   | Omega.List.nil => ⟨.p0,.p0,.p0,.p0,.p0⟩
   | (Omega.List.cons (_) (Omega.List.nil)) => ⟨.p0,.p0,.p0,.p0,.p0⟩
   | (Omega.List.cons (_) ((Omega.List.cons (_) (Omega.List.nil)))) => ⟨.p0,.p0,.p0,.p0,.p0⟩
-  | (Omega.List.cons (_) ((Omega.List.cons (_) ((Omega.List.cons (_) (Omega.List.nil)))))) => ⟨.p0,.p0,.p0,.p0,.p0⟩
-  | (Omega.List.cons (_) ((Omega.List.cons (_) ((Omega.List.cons (_) ((Omega.List.cons (_) (Omega.List.nil)))))))) => ⟨.p0,.p0,.p0,.p0,.p0⟩
-  | (Omega.List.cons (a) ((Omega.List.cons (b) ((Omega.List.cons (c) ((Omega.List.cons (d) ((Omega.List.cons (e) (_)))))))))) => ⟨a,b,c,d,e⟩
+  | (Omega.List.cons (_) ((Omega.List.cons (_) ((Omega.List.cons (_) (Omega.List.nil)))))) =>
+    ⟨.p0,.p0,.p0,.p0,.p0⟩
+  | (Omega.List.cons (_) ((Omega.List.cons (_) ((Omega.List.cons (_) ((Omega.List.cons (_)
+      (Omega.List.nil)))))))) =>
+    ⟨.p0,.p0,.p0,.p0,.p0⟩
+  | (Omega.List.cons (a) ((Omega.List.cons (b) ((Omega.List.cons (c) ((Omega.List.cons (d)
+      ((Omega.List.cons (e) (_)))))))))) =>
+    ⟨a,b,c,d,e⟩
 
 /-- The standard inversion-number parity of a permutation. -/
 noncomputable def smallerCount (a : ProjectivePoint) : List ProjectivePoint → Nat
   | Omega.List.nil => 0
-  | (Omega.List.cons (b) (rest)) => (Omega.Nat.add (((Omega.ite ((Omega.Nat.lt (pointCode b) (pointCode a))) (1) (0)))) (smallerCount a rest))
+  | (Omega.List.cons (b) (rest)) =>
+    (Omega.Nat.add (((Omega.ite ((Omega.Nat.lt (pointCode b) (pointCode a))) (1) (0))))
+        (smallerCount a rest))
 
 noncomputable def inversions : List ProjectivePoint → Nat
   | Omega.List.nil => 0
   | (Omega.List.cons (a) (rest)) => (Omega.Nat.add (smallerCount a rest) (inversions rest))
 
 noncomputable def alternatingFive : List PermutationTable :=
-  ((permuteList projectivePoints).filter (fun xs => Omega.Decidable.decide ((Omega.Eq ((Omega.Nat.mod (inversions xs) (2))) (0))))).map tableOfList
+  ((permuteList projectivePoints).filter (fun xs => Omega.Decidable.decide ((Omega.Eq
+      ((Omega.Nat.mod (inversions xs) (2))) (0))))).map tableOfList
 
-noncomputable def specialLinearCodes : List Nat := specialLinearMatrices.map (fun m => tableCode (matrixTable m))
+noncomputable def specialLinearCodes : List Nat := specialLinearMatrices.map (fun m => tableCode
+    (matrixTable m))
 noncomputable def alternatingFiveCodes : List Nat := alternatingFive.map tableCode
 
-theorem all_five_permutations_cardinality : (Omega.Eq ((permuteList projectivePoints).length) (120)) := rfl
+theorem all_five_permutations_cardinality : (Omega.Eq ((permuteList projectivePoints).length)
+    (120)) := rfl
 theorem alternating_five_cardinality : (Omega.Eq (alternatingFive.length) (60)) := rfl
 
 /-- A finite list-inclusion certificate, with a constructive membership interpretation. -/
 noncomputable def containsCode (a : Nat) : List Nat → Bool
   | Omega.List.nil => Omega.Bool.false
-  | (Omega.List.cons (b) (rest)) => (Omega.ite ((Omega.Eq (a) (b))) (Omega.Bool.true) (containsCode a rest))
+  | (Omega.List.cons (b) (rest)) =>
+    (Omega.ite ((Omega.Eq (a) (b))) (Omega.Bool.true) (containsCode a rest))
 
 noncomputable def coveredCodes : List Nat → List Nat → Bool
   | Omega.List.nil, _ => Omega.Bool.true
   | (Omega.List.cons (a) (rest)), ys => (Omega.Bool.and (containsCode a ys) (coveredCodes rest ys))
 
-theorem sl2_codes_in_alternating_five : (Omega.Eq (coveredCodes specialLinearCodes alternatingFiveCodes) (Omega.Bool.true)) := rfl
-theorem alternating_five_codes_in_sl2 : (Omega.Eq (coveredCodes alternatingFiveCodes specialLinearCodes) (Omega.Bool.true)) := rfl
+theorem sl2_codes_in_alternating_five : (Omega.Eq (coveredCodes specialLinearCodes
+    alternatingFiveCodes) (Omega.Bool.true)) := rfl
+theorem alternating_five_codes_in_sl2 : (Omega.Eq (coveredCodes alternatingFiveCodes
+    specialLinearCodes) (Omega.Bool.true)) := rfl
 
 theorem andTruth (a b : Bool) (h : Omega.Eq (Omega.Bool.and a b) Omega.Bool.true) :
     Omega.And (Omega.Eq a Omega.Bool.true) (Omega.Eq b Omega.Bool.true) := by
   cases a <;> cases b <;>
     first | exact ⟨rfl,rfl⟩ | exact False.elim (Omega.Bool.ne_true_of_eq_false rfl h)
 
-theorem containsCode_sound (a : Nat) (xs : List Nat) (h : (Omega.Eq (containsCode a xs) (Omega.Bool.true))) : (Omega.Membership.mem (xs) (a)) := by
+theorem containsCode_sound (a : Nat) (xs : List Nat) (h : (Omega.Eq (containsCode a xs)
+    (Omega.Bool.true))) : (Omega.Membership.mem (xs) (a)) := by
   induction xs with
   | nil => exact False.elim (Omega.Bool.ne_true_of_eq_false rfl h)
   | cons b rest ih =>
-    change (Omega.Eq (((Omega.ite ((Omega.Eq (a) (b))) (Omega.Bool.true) (containsCode a rest)))) (Omega.Bool.true)) at h
+    change (Omega.Eq (((Omega.ite ((Omega.Eq (a) (b))) (Omega.Bool.true) (containsCode a rest))))
+        (Omega.Bool.true)) at h
     exact @Omega.dite _ (Omega.Eq a b) (Omega.Nat.decEq a b)
-      (fun he => Omega.Eq.ndrec (motive := fun z => Omega.Membership.mem (List.cons b rest) z) (List.Mem.head rest) he.symm)
+      (fun he => Omega.Eq.ndrec (motive := fun z => Omega.Membership.mem (List.cons b rest) z)
+          (List.Mem.head rest) he.symm)
       (fun he => List.Mem.tail b (ih ((ite_eq_right he).symm.trans h)))
 
-theorem coveredCodes_sound (xs ys : List Nat) (h : (Omega.Eq (coveredCodes xs ys) (Omega.Bool.true))) :
+theorem coveredCodes_sound (xs ys : List Nat) (h : (Omega.Eq (coveredCodes xs ys)
+    (Omega.Bool.true))) :
     ∀ a, (Omega.Membership.mem (xs) (a)) → (Omega.Membership.mem (ys) (a)) := by
   induction xs with
   | nil => intro _ hm; exact False.elim (List.not_mem_nil hm)
@@ -748,7 +842,8 @@ theorem coveredCodes_sound (xs ys : List Nat) (h : (Omega.Eq (coveredCodes xs ys
     | tail _ hr => exact ih hpair.2 a hr
 
 theorem map_member_preimage {A B : Type} (f : A → B) (xs : List A) (y : B)
-    (h : (Omega.Membership.mem (xs.map f) (y))) : (Omega.Exists (fun x => (Omega.And ((Omega.Membership.mem (xs) (x))) ((Omega.Eq (f x) (y)))))) := by
+    (h : (Omega.Membership.mem (xs.map f) (y))) : (Omega.Exists (fun x => (Omega.And
+        ((Omega.Membership.mem (xs) (x))) ((Omega.Eq (f x) (y)))))) := by
   induction xs with
   | nil => exact False.elim (List.not_mem_nil h)
   | cons a rest ih =>
@@ -763,9 +858,12 @@ private theorem canonical_succ_add (n m : Nat) :
     Omega.Eq (Omega.Nat.add (Omega.Nat.add n 1) m)
       (Omega.Nat.add (Omega.Nat.add n m) 1) := Nat.succ_add n m
 
-theorem base_five_digit_unique (x y a b : Nat) (ha : (Omega.Nat.lt (a) (5))) (hb : (Omega.Nat.lt (b) (5)))
-    (h : (Omega.Eq ((Omega.Nat.add ((Omega.Nat.mul (x) (5))) (a))) ((Omega.Nat.add ((Omega.Nat.mul (y) (5))) (b))))) : (Omega.And ((Omega.Eq (x) (y))) ((Omega.Eq (a) (b)))) := by
-  have cannot (u v c d : Nat) (hc : (Omega.Nat.lt (c) (5))) (he : (Omega.Eq ((Omega.Nat.add ((Omega.Nat.mul (u) (5))) (c))) ((Omega.Nat.add ((Omega.Nat.mul (v) (5))) (d)))))
+theorem base_five_digit_unique (x y a b : Nat) (ha : (Omega.Nat.lt (a) (5))) (hb : (Omega.Nat.lt
+    (b) (5)))
+    (h : (Omega.Eq ((Omega.Nat.add ((Omega.Nat.mul (x) (5))) (a))) ((Omega.Nat.add ((Omega.Nat.mul
+        (y) (5))) (b))))) : (Omega.And ((Omega.Eq (x) (y))) ((Omega.Eq (a) (b)))) := by
+  have cannot (u v c d : Nat) (hc : (Omega.Nat.lt (c) (5))) (he : (Omega.Eq ((Omega.Nat.add
+      ((Omega.Nat.mul (u) (5))) (c))) ((Omega.Nat.add ((Omega.Nat.mul (v) (5))) (d)))))
       (huv : (Omega.Nat.lt (u) (v))) : False := by
     have hfirst : Omega.Nat.lt (Omega.Nat.add (Omega.Nat.mul u 5) c)
         (Omega.Nat.add (Omega.Nat.mul u 5) 5) := Nat.add_lt_add_left hc _
@@ -784,7 +882,8 @@ theorem base_five_digit_unique (x y a b : Nat) (ha : (Omega.Nat.lt (a) (5))) (hb
     (Nat.le_of_not_gt (fun hxy => cannot x y a b ha h hxy))
   refine ⟨he, ?_⟩
   rw [he] at h
-  have cancel (u v k : Nat) (he : (Omega.Eq ((Omega.Nat.add (k) (u))) ((Omega.Nat.add (k) (v))))) : (Omega.Eq (u) (v)) := by
+  have cancel (u v k : Nat) (he : (Omega.Eq ((Omega.Nat.add (k) (u))) ((Omega.Nat.add (k) (v)))))
+      : (Omega.Eq (u) (v)) := by
     induction k with
     | zero => exact (Nat.zero_add u).symm.trans (he.trans (Nat.zero_add v))
     | succ k ih =>
@@ -792,10 +891,12 @@ theorem base_five_digit_unique (x y a b : Nat) (ha : (Omega.Nat.lt (a) (5))) (hb
       exact ih (Nat.succ.inj he)
   exact cancel a b ((Omega.Nat.mul (y) (5))) h
 
-theorem tableCode_injective (s t : PermutationTable) (h : (Omega.Eq (tableCode s) (tableCode t))) : (Omega.Eq (s) (t)) := by
+theorem tableCode_injective (s t : PermutationTable) (h : (Omega.Eq (tableCode s) (tableCode t)))
+    : (Omega.Eq (s) (t)) := by
   rcases s with ⟨a,b,c,d,e⟩
   rcases t with ⟨a',b',c',d',e'⟩
-  have bound (p : ProjectivePoint) : (Omega.Nat.lt (pointCode p) (5)) := by cases p <;> exact Omega.of_decide_eq_true rfl
+  have bound (p : ProjectivePoint) : (Omega.Nat.lt (pointCode p) (5)) := by
+    cases p <;> exact Omega.of_decide_eq_true rfl
   have he := base_five_digit_unique _ _ _ _ (bound e) (bound e') h
   have hd := base_five_digit_unique _ _ _ _ (bound d) (bound d') he.1
   have hc := base_five_digit_unique _ _ _ _ (bound c) (bound c') hd.1
@@ -819,16 +920,20 @@ theorem sl2_action_in_alternating_five (m : Mat2) (hdet : (Omega.Eq (determinant
   have hin := coveredCodes_sound specialLinearCodes alternatingFiveCodes
     sl2_codes_in_alternating_five _ hm
   obtain ⟨t,ht,he⟩ := map_member_preimage tableCode alternatingFive _ hin
-  exact (Omega.Eq.ndrec (motive := fun z => Omega.Membership.mem alternatingFive z) ht (tableCode_injective t (matrixTable m) he))
+  exact (Omega.Eq.ndrec (motive := fun z => Omega.Membership.mem alternatingFive z) ht
+      (tableCode_injective t (matrixTable m) he))
 
-theorem special_linear_member_determinant (m : Mat2) (h : (Omega.Membership.mem (specialLinearMatrices) (m))) :
+theorem special_linear_member_determinant (m : Mat2) (h : (Omega.Membership.mem
+    (specialLinearMatrices) (m))) :
     (Omega.Eq (determinant m) (one)) := by
   have fact {A : Type} (pred : A → Bool) (xs : List A) (a : A)
-      (h : (Omega.Membership.mem (xs.filter pred) (a))) : (Omega.Eq (pred a) (Omega.Bool.true)) := by
+      (h : (Omega.Membership.mem (xs.filter pred) (a))) : (Omega.Eq (pred a) (Omega.Bool.true)) :=
+          by
     induction xs with
     | nil => exact False.elim (List.not_mem_nil h)
     | cons x rest ih =>
-      change (Omega.Membership.mem (((Omega.cond (pred x) ((Omega.List.cons (x) (rest.filter pred))) (rest.filter pred)))) (a)) at h
+      change (Omega.Membership.mem (((Omega.cond (pred x) ((Omega.List.cons (x) (rest.filter pred)
+          )) (rest.filter pred)))) (a)) at h
       cases hx : pred x
       next =>
         rw [hx] at h
@@ -841,8 +946,10 @@ theorem special_linear_member_determinant (m : Mat2) (h : (Omega.Membership.mem 
   exact of_decide_eq_true (fact _ matrices m h)
 
 /-- Every even permutation of five points is realized by a determinant-one matrix. -/
-theorem alternating_five_realized_by_sl2 (t : PermutationTable) (ht : (Omega.Membership.mem (alternatingFive) (t))) :
-    (Omega.Exists (fun (m : Mat2) => (Omega.And ((Omega.Eq (determinant m) (one))) ((Omega.Eq (matrixTable m) (t)))))) := by
+theorem alternating_five_realized_by_sl2 (t : PermutationTable) (ht : (Omega.Membership.mem
+    (alternatingFive) (t))) :
+    (Omega.Exists (fun (m : Mat2) => (Omega.And ((Omega.Eq (determinant m) (one))) ((Omega.Eq
+        (matrixTable m) (t)))))) := by
   have hm := map_member tableCode ht
   have hin := coveredCodes_sound alternatingFiveCodes specialLinearCodes
     alternating_five_codes_in_sl2 _ hm
@@ -852,7 +959,11 @@ theorem alternating_five_realized_by_sl2 (t : PermutationTable) (ht : (Omega.Mem
 
 /-- Explicit inverse-carrier presentation of SL₂(F₄) ≅ A₅, with pointwise action. -/
 theorem special_linear_alternating_five_correspondence :
-    (Omega.And ((∀ m, (Omega.Eq (determinant m) (one)) → (Omega.Membership.mem (alternatingFive) (matrixTable m)))) ((Omega.And ((∀ t, (Omega.Membership.mem (alternatingFive) (t)) → (Omega.Exists (fun m => (Omega.And ((Omega.Eq (determinant m) (one))) ((Omega.Eq (matrixTable m) (t)))))))) ((∀ m n, (Omega.Eq (determinant m) (one)) → (Omega.Eq (determinant n) (one)) →
+    (Omega.And ((∀ m, (Omega.Eq (determinant m) (one)) → (Omega.Membership.mem (alternatingFive)
+        (matrixTable m)))) ((Omega.And ((∀ t, (Omega.Membership.mem (alternatingFive) (t)) →
+        (Omega.Exists (fun m => (Omega.And ((Omega.Eq (determinant m) (one))) ((Omega.Eq
+        (matrixTable m) (t)))))))) ((∀ m n, (Omega.Eq (determinant m) (one)) → (Omega.Eq
+        (determinant n) (one)) →
       (Omega.Eq (matrixTable m) (matrixTable n)) → (Omega.Eq (m) (n))))))) := by
   refine ⟨sl2_action_in_alternating_five,alternating_five_realized_by_sl2,?_⟩
   intro m n hm hn he
@@ -872,7 +983,8 @@ noncomputable def allChecks {A : Type} (p : A → Bool) : List A → Bool
 
 
 theorem allChecks_sound {A : Type} (p : A → Bool) (xs : List A)
-    (h : (Omega.Eq (allChecks p xs) (Omega.Bool.true))) (a : A) (ha : (Omega.Membership.mem (xs) (a))) : (Omega.Eq (p a) (Omega.Bool.true)) := by
+    (h : (Omega.Eq (allChecks p xs) (Omega.Bool.true))) (a : A) (ha : (Omega.Membership.mem (xs)
+        (a))) : (Omega.Eq (p a) (Omega.Bool.true)) := by
   induction xs with
   | nil => exact False.elim (List.not_mem_nil ha)
   | cons b rest ih =>
@@ -883,13 +995,15 @@ theorem allChecks_sound {A : Type} (p : A → Bool) (xs : List A)
 
 theorem special_linear_product_and_action (m n : Mat2)
     (hm : (Omega.Eq (determinant m) (one))) (hn : (Omega.Eq (determinant n) (one))) :
-    (Omega.And ((Omega.Eq (determinant (matrixMul m n)) (one))) ((Omega.Eq (matrixTable (matrixMul m n)) (tableCompose (matrixTable m) (matrixTable n))))) := by
+    (Omega.And ((Omega.Eq (determinant (matrixMul m n)) (one))) ((Omega.Eq (matrixTable (matrixMul
+        m n)) (tableCompose (matrixTable m) (matrixTable n))))) := by
   have hd : (Omega.Eq (determinant (matrixMul m n)) (one)) := by
     rw [matrix_determinant_multiplicative_local,hm,hn]
     rfl
   refine ⟨hd, ?_⟩
   have he (p : ProjectivePoint) := projective_matrix_composition_local m n hn p
-  have ht : ∀ p, (Omega.Eq (tableAction (matrixTable (matrixMul m n)) p) (tableAction (tableCompose (matrixTable m) (matrixTable n)) p)) := by
+  have ht : ∀ p, (Omega.Eq (tableAction (matrixTable (matrixMul m n)) p) (tableAction
+      (tableCompose (matrixTable m) (matrixTable n)) p)) := by
     intro p
     exact (matrixAction_table _ p).trans ((he p).trans
       ((matrixAction_table m (matrixAction n p)).symm.trans
@@ -898,7 +1012,8 @@ theorem special_linear_product_and_action (m n : Mat2)
   exact table_ext _ _ ht
 
 theorem special_linear_action_composition (m n : Mat2)
-    (hm : (Omega.Eq (determinant m) (one))) (hn : (Omega.Eq (determinant n) (one))) (p : ProjectivePoint) :
+    (hm : (Omega.Eq (determinant m) (one))) (hn : (Omega.Eq (determinant n) (one))) (p :
+        ProjectivePoint) :
     (Omega.Eq (matrixAction (matrixMul m n) p) (matrixAction m (matrixAction n p))) := by
   have h := (special_linear_product_and_action m n hm hn).2
   have composeAction (s t : PermutationTable) (p : ProjectivePoint) :
@@ -911,23 +1026,29 @@ theorem special_linear_action_composition (m n : Mat2)
           (congrArg (matrixAction m) (matrixAction_table n p)))))
 
 /-- No two entries of the independently enumerated A₅ list represent the same permutation. -/
-theorem alternating_five_codes_nodup : alternatingFiveCodes.Nodup := by exact Omega.of_decide_eq_true rfl
+theorem alternating_five_codes_nodup : alternatingFiveCodes.Nodup := by
+  exact Omega.of_decide_eq_true rfl
 
 noncomputable def tableImages (t : PermutationTable) : List ProjectivePoint :=
-  (Omega.List.cons (t.p0Image) ((Omega.List.cons (t.p1Image) ((Omega.List.cons (t.pwImage) ((Omega.List.cons (t.pw2Image) ((Omega.List.cons (t.infinityImage) (Omega.List.nil))))))))))
+  (Omega.List.cons (t.p0Image) ((Omega.List.cons (t.p1Image) ((Omega.List.cons (t.pwImage)
+      ((Omega.List.cons (t.pw2Image) ((Omega.List.cons (t.infinityImage) (Omega.List.nil))))))))))
 
 noncomputable def distinctPoints : List ProjectivePoint → Bool
   | Omega.List.nil => Omega.Bool.true
-  | (Omega.List.cons (a) (rest)) => (Omega.Bool.and (((Omega.Bool.not (rest.any (fun b => Omega.Decidable.decide ((Omega.Eq (a) (b)))))))) (distinctPoints rest))
+  | (Omega.List.cons (a) (rest)) =>
+    (Omega.Bool.and (((Omega.Bool.not (rest.any (fun b => Omega.Decidable.decide ((Omega.Eq (a)
+        (b)))))))) (distinctPoints rest))
 
 noncomputable def isAlternatingTable (t : PermutationTable) : Bool :=
-  (Omega.Bool.and (distinctPoints (tableImages t)) (Omega.Decidable.decide ((Omega.Eq ((Omega.Nat.mod (inversions (tableImages t)) (2))) (0)))))
+  (Omega.Bool.and (distinctPoints (tableImages t)) (Omega.Decidable.decide ((Omega.Eq
+      ((Omega.Nat.mod (inversions (tableImages t)) (2))) (0)))))
 
 noncomputable def allPointTables : List PermutationTable := projectivePoints.flatMap fun a =>
   projectivePoints.flatMap fun b => projectivePoints.flatMap fun c =>
     projectivePoints.flatMap fun d => projectivePoints.map fun e => ⟨a,b,c,d,e⟩
 
-theorem every_projective_point (p : ProjectivePoint) : (Omega.Membership.mem (projectivePoints) (p)) := by
+theorem every_projective_point (p : ProjectivePoint) : (Omega.Membership.mem (projectivePoints)
+    (p)) := by
   cases p with
   | p0 => exact .head _
   | p1 => exact .tail _ (.head _)
@@ -944,30 +1065,37 @@ theorem every_point_table (t : PermutationTable) : (Omega.Membership.mem (allPoi
             PermutationTable.mk t.p0Image t.p1Image t.pwImage t.pw2Image e)
               (every_projective_point t.infinityImage)))))
 
-theorem alternating_five_entries_valid : (Omega.Eq (allChecks isAlternatingTable alternatingFive) (Omega.Bool.true)) := rfl
+theorem alternating_five_entries_valid : (Omega.Eq (allChecks isAlternatingTable alternatingFive)
+    (Omega.Bool.true)) := rfl
 
 theorem alternating_five_exhaustive_certificate :
-    (Omega.Eq (allChecks (fun t => (Omega.ite (isAlternatingTable t) (containsCode (tableCode t) alternatingFiveCodes) (Omega.Bool.true)))
+    (Omega.Eq (allChecks (fun t => (Omega.ite (isAlternatingTable t) (containsCode (tableCode t)
+        alternatingFiveCodes) (Omega.Bool.true)))
       allPointTables) (Omega.Bool.true)) := rfl
 
 /-- A₅ is exactly all bijective five-point tables having even inversion parity. -/
 theorem alternating_five_exact (t : PermutationTable) :
-    (Omega.Iff ((Omega.Membership.mem (alternatingFive) (t))) ((Omega.Eq (isAlternatingTable t) (Omega.Bool.true)))) := by
+    (Omega.Iff ((Omega.Membership.mem (alternatingFive) (t))) ((Omega.Eq (isAlternatingTable t)
+        (Omega.Bool.true)))) := by
   constructor
   next =>
     exact allChecks_sound _ _ alternating_five_entries_valid t
   next =>
     intro ht
     have hc := allChecks_sound _ _ alternating_five_exhaustive_certificate t (every_point_table t)
-    change (Omega.Eq (((Omega.ite (isAlternatingTable t) (containsCode (tableCode t) alternatingFiveCodes) (Omega.Bool.true)))) (Omega.Bool.true)) at hc
+    change (Omega.Eq (((Omega.ite (isAlternatingTable t) (containsCode (tableCode t)
+        alternatingFiveCodes) (Omega.Bool.true)))) (Omega.Bool.true)) at hc
     rw [ht] at hc
     obtain ⟨s,hs,he⟩ := map_member_preimage tableCode alternatingFive (tableCode t)
       (containsCode_sound _ _ hc)
-    exact (Omega.Eq.ndrec (motive := fun z => Omega.Membership.mem alternatingFive z) hs (tableCode_injective s t he))
+    exact (Omega.Eq.ndrec (motive := fun z => Omega.Membership.mem alternatingFive z) hs
+        (tableCode_injective s t he))
 
 /-- Constructive inverse lookup on the five named points. -/
 noncomputable def inversePoint (t : PermutationTable) (p : ProjectivePoint) : ProjectivePoint :=
-  (Omega.ite ((Omega.Eq (t.p0Image) (p))) (.p0) ((Omega.ite ((Omega.Eq (t.p1Image) (p))) (.p1) ((Omega.ite ((Omega.Eq (t.pwImage) (p))) (.pw) ((Omega.ite ((Omega.Eq (t.pw2Image) (p))) (.pw2) (.infinity))))))))
+  (Omega.ite ((Omega.Eq (t.p0Image) (p))) (.p0) ((Omega.ite ((Omega.Eq (t.p1Image) (p))) (.p1)
+      ((Omega.ite ((Omega.Eq (t.pwImage) (p))) (.pw) ((Omega.ite ((Omega.Eq (t.pw2Image) (p)))
+      (.pw2) (.infinity))))))))
 
 noncomputable def inverseTable (t : PermutationTable) : PermutationTable :=
   ⟨inversePoint t .p0,inversePoint t .p1,inversePoint t .pw,
@@ -975,26 +1103,34 @@ noncomputable def inverseTable (t : PermutationTable) : PermutationTable :=
 
 noncomputable def tableInverseCheck (t : PermutationTable) : Bool :=
   (Omega.Bool.and (isAlternatingTable (inverseTable t)) (allChecks (fun p =>
-    (Omega.Bool.and (Omega.Decidable.decide ((Omega.Eq (tableAction (inverseTable t) (tableAction t p)) (p)))) (Omega.Decidable.decide ((Omega.Eq (tableAction t (tableAction (inverseTable t) p)) (p)))))) projectivePoints))
+    (Omega.Bool.and (Omega.Decidable.decide ((Omega.Eq (tableAction (inverseTable t) (tableAction
+        t p)) (p)))) (Omega.Decidable.decide ((Omega.Eq (tableAction t (tableAction (inverseTable
+        t) p)) (p)))))) projectivePoints))
 
-theorem alternating_inverse_certificate : (Omega.Eq (allChecks tableInverseCheck alternatingFive) (Omega.Bool.true)) := rfl
+theorem alternating_inverse_certificate : (Omega.Eq (allChecks tableInverseCheck alternatingFive)
+    (Omega.Bool.true)) := rfl
 
 
 /-- Every even table is an actual permutation, with an explicitly even inverse. -/
-theorem alternating_table_inverse (t : PermutationTable) (ht : (Omega.Membership.mem (alternatingFive) (t))) :
+theorem alternating_table_inverse (t : PermutationTable) (ht : (Omega.Membership.mem
+    (alternatingFive) (t))) :
     (Omega.And ((Omega.Membership.mem (alternatingFive) (inverseTable t))) (∀ p,
-      (Omega.And ((Omega.Eq (tableAction (inverseTable t) (tableAction t p)) (p))) ((Omega.Eq (tableAction t (tableAction (inverseTable t) p)) (p)))))) := by
+      (Omega.And ((Omega.Eq (tableAction (inverseTable t) (tableAction t p)) (p))) ((Omega.Eq
+          (tableAction t (tableAction (inverseTable t) p)) (p)))))) := by
   have hc := allChecks_sound _ _ alternating_inverse_certificate t ht
   have pair := andTruth _ _ hc
   refine ⟨(alternating_five_exact _).mpr pair.1, ?_⟩
   intro p
   have hp := andTruth _ _ (allChecks_sound
-    (fun p => (Omega.Bool.and (Omega.Decidable.decide ((Omega.Eq (tableAction (inverseTable t) (tableAction t p)) (p)))) (Omega.Decidable.decide ((Omega.Eq (tableAction t (tableAction (inverseTable t) p)) (p))))))
+    (fun p => (Omega.Bool.and (Omega.Decidable.decide ((Omega.Eq (tableAction (inverseTable t)
+        (tableAction t p)) (p)))) (Omega.Decidable.decide ((Omega.Eq (tableAction t (tableAction
+        (inverseTable t) p)) (p))))))
     projectivePoints pair.2 p (every_projective_point p))
   exact ⟨of_decide_eq_true hp.1,of_decide_eq_true hp.2⟩
 
 theorem alternating_table_product (s t : PermutationTable)
-    (hs : (Omega.Membership.mem (alternatingFive) (s))) (ht : (Omega.Membership.mem (alternatingFive) (t))) :
+    (hs : (Omega.Membership.mem (alternatingFive) (s))) (ht : (Omega.Membership.mem
+        (alternatingFive) (t))) :
     (Omega.Membership.mem (alternatingFive) (tableCompose s t)) := by
   obtain ⟨m,hm,he⟩ := alternating_five_realized_by_sl2 s hs
   obtain ⟨n,hn,hf⟩ := alternating_five_realized_by_sl2 t ht
@@ -1004,21 +1140,87 @@ theorem alternating_table_product (s t : PermutationTable)
   exact hvalid
 
 /-- A BFS certificate of short generator words; every word is checked in Lean. -/
-noncomputable def alternatingGeneratorWords : List GateWord := (Omega.List.cons (.identity) ((Omega.List.cons ((.product .identity .d)) ((Omega.List.cons ((.product .identity .g)) ((Omega.List.cons ((.product .identity (.inverse .d))) ((Omega.List.cons ((.product .identity (.inverse .g))) ((Omega.List.cons ((.product (.product .identity .d) .g)) ((Omega.List.cons ((.product (.product .identity .d) (.inverse .g))) ((Omega.List.cons ((.product (.product .identity .g) .d)) ((Omega.List.cons ((.product (.product .identity .g) (.inverse .d))) ((Omega.List.cons ((.product (.product .identity (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product .identity (.inverse .d)) (.inverse .g))) ((Omega.List.cons ((.product (.product .identity (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product .identity (.inverse .g)) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product .identity .d) .g) .d)) ((Omega.List.cons ((.product (.product (.product .identity .d) .g) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product .identity .d) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product .identity .d) (.inverse .g)) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product .identity .g) .d) .g)) ((Omega.List.cons ((.product (.product (.product .identity .g) .d) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product .identity .g) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product .identity .g) (.inverse .d)) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product .identity (.inverse .d)) .g) .d)) ((Omega.List.cons ((.product (.product (.product .identity (.inverse .d)) .g) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product .identity (.inverse .d)) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product .identity (.inverse .d)) (.inverse .g)) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product .identity (.inverse .g)) .d) .g)) ((Omega.List.cons ((.product (.product (.product .identity (.inverse .g)) .d) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product .identity (.inverse .g)) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product .identity (.inverse .g)) (.inverse .d)) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product (.product .identity .d) .g) .d) .g)) ((Omega.List.cons ((.product (.product (.product (.product .identity .d) .g) .d) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product (.product .identity .d) .g) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product (.product .identity .d) .g) (.inverse .d)) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product (.product .identity .d) (.inverse .g)) .d) .g)) ((Omega.List.cons ((.product (.product (.product (.product .identity .d) (.inverse .g)) .d) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product (.product .identity .d) (.inverse .g)) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product (.product .identity .d) (.inverse .g)) (.inverse .d)) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product (.product .identity .g) .d) .g) .d)) ((Omega.List.cons ((.product (.product (.product (.product .identity .g) .d) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product (.product .identity .g) .d) (.inverse .g)) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product (.product .identity .g) (.inverse .d)) .g) .d)) ((Omega.List.cons ((.product (.product (.product (.product .identity .g) (.inverse .d)) .g) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product (.product .identity .g) (.inverse .d)) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .d)) .g) .d) .g)) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .d)) .g) .d) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .d)) .g) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .d)) (.inverse .g)) .d) .g)) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .d)) (.inverse .g)) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .d)) (.inverse .g)) (.inverse .d)) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .g)) .d) .g) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .g)) .d) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .g)) (.inverse .d)) .g) .d)) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .g)) (.inverse .d)) (.inverse .g)) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product (.product (.product .identity .d) .g) .d) .g) .d)) ((Omega.List.cons ((.product (.product (.product (.product (.product .identity .d) .g) (.inverse .d)) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product (.product (.product .identity .d) (.inverse .g)) .d) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product (.product (.product .identity .d) (.inverse .g)) (.inverse .d)) .g) .d)) ((Omega.List.cons ((.product (.product (.product (.product (.product .identity .g) .d) (.inverse .g)) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product (.product (.product .identity .g) (.inverse .d)) (.inverse .g)) .d) .g)) ((Omega.List.cons ((.product (.product (.product (.product (.product (.product .identity .d) .g) (.inverse .d)) (.inverse .g)) .d) .g)) (Omega.List.nil))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+noncomputable def alternatingGeneratorWords : List GateWord := (Omega.List.cons (.identity)
+    ((Omega.List.cons ((.product .identity .d)) ((Omega.List.cons ((.product .identity .g))
+    ((Omega.List.cons ((.product .identity (.inverse .d))) ((Omega.List.cons ((.product .identity
+    (.inverse .g))) ((Omega.List.cons ((.product (.product .identity .d) .g)) ((Omega.List.cons
+    ((.product (.product .identity .d) (.inverse .g))) ((Omega.List.cons ((.product (.product
+    .identity .g) .d)) ((Omega.List.cons ((.product (.product .identity .g) (.inverse .d)))
+    ((Omega.List.cons ((.product (.product .identity (.inverse .d)) .g)) ((Omega.List.cons
+    ((.product (.product .identity (.inverse .d)) (.inverse .g))) ((Omega.List.cons ((.product
+    (.product .identity (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product .identity
+    (.inverse .g)) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product .identity .d)
+    .g) .d)) ((Omega.List.cons ((.product (.product (.product .identity .d) .g) (.inverse .d)))
+    ((Omega.List.cons ((.product (.product (.product .identity .d) (.inverse .g)) .d))
+    ((Omega.List.cons ((.product (.product (.product .identity .d) (.inverse .g)) (.inverse .d)))
+    ((Omega.List.cons ((.product (.product (.product .identity .g) .d) .g)) ((Omega.List.cons
+    ((.product (.product (.product .identity .g) .d) (.inverse .g))) ((Omega.List.cons ((.product
+    (.product (.product .identity .g) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product
+    (.product .identity .g) (.inverse .d)) (.inverse .g))) ((Omega.List.cons ((.product (.product
+    (.product .identity (.inverse .d)) .g) .d)) ((Omega.List.cons ((.product (.product (.product
+    .identity (.inverse .d)) .g) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product
+    .identity (.inverse .d)) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product
+    .identity (.inverse .d)) (.inverse .g)) (.inverse .d))) ((Omega.List.cons ((.product (.product
+    (.product .identity (.inverse .g)) .d) .g)) ((Omega.List.cons ((.product (.product (.product
+    .identity (.inverse .g)) .d) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product
+    .identity (.inverse .g)) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product
+    .identity (.inverse .g)) (.inverse .d)) (.inverse .g))) ((Omega.List.cons ((.product (.product
+    (.product (.product .identity .d) .g) .d) .g)) ((Omega.List.cons ((.product (.product
+    (.product (.product .identity .d) .g) .d) (.inverse .g))) ((Omega.List.cons ((.product
+    (.product (.product (.product .identity .d) .g) (.inverse .d)) .g)) ((Omega.List.cons
+    ((.product (.product (.product (.product .identity .d) .g) (.inverse .d)) (.inverse .g)))
+    ((Omega.List.cons ((.product (.product (.product (.product .identity .d) (.inverse .g)) .d)
+    .g)) ((Omega.List.cons ((.product (.product (.product (.product .identity .d) (.inverse .g))
+    .d) (.inverse .g))) ((Omega.List.cons ((.product (.product (.product (.product .identity .d)
+    (.inverse .g)) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product (.product
+    .identity .d) (.inverse .g)) (.inverse .d)) (.inverse .g))) ((Omega.List.cons ((.product
+    (.product (.product (.product .identity .g) .d) .g) .d)) ((Omega.List.cons ((.product
+    (.product (.product (.product .identity .g) .d) (.inverse .g)) .d)) ((Omega.List.cons
+    ((.product (.product (.product (.product .identity .g) .d) (.inverse .g)) (.inverse .d)))
+    ((Omega.List.cons ((.product (.product (.product (.product .identity .g) (.inverse .d)) .g)
+    .d)) ((Omega.List.cons ((.product (.product (.product (.product .identity .g) (.inverse .d))
+    .g) (.inverse .d))) ((Omega.List.cons ((.product (.product (.product (.product .identity .g)
+    (.inverse .d)) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product (.product
+    .identity (.inverse .d)) .g) .d) .g)) ((Omega.List.cons ((.product (.product (.product
+    (.product .identity (.inverse .d)) .g) .d) (.inverse .g))) ((Omega.List.cons ((.product
+    (.product (.product (.product .identity (.inverse .d)) .g) (.inverse .d)) .g))
+    ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .d)) (.inverse
+    .g)) .d) .g)) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse
+    .d)) (.inverse .g)) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product
+    (.product .identity (.inverse .d)) (.inverse .g)) (.inverse .d)) (.inverse .g)))
+    ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse .g)) .d) .g)
+    (.inverse .d))) ((Omega.List.cons ((.product (.product (.product (.product .identity (.inverse
+    .g)) .d) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product (.product
+    .identity (.inverse .g)) (.inverse .d)) .g) .d)) ((Omega.List.cons ((.product (.product
+    (.product (.product .identity (.inverse .g)) (.inverse .d)) (.inverse .g)) (.inverse .d)))
+    ((Omega.List.cons ((.product (.product (.product (.product (.product .identity .d) .g) .d) .g)
+    .d)) ((Omega.List.cons ((.product (.product (.product (.product (.product .identity .d) .g)
+    (.inverse .d)) (.inverse .g)) .d)) ((Omega.List.cons ((.product (.product (.product (.product
+    (.product .identity .d) (.inverse .g)) .d) (.inverse .g)) .d)) ((Omega.List.cons ((.product
+    (.product (.product (.product (.product .identity .d) (.inverse .g)) (.inverse .d)) .g) .d))
+    ((Omega.List.cons ((.product (.product (.product (.product (.product .identity .g) .d)
+    (.inverse .g)) (.inverse .d)) .g)) ((Omega.List.cons ((.product (.product (.product (.product
+    (.product .identity .g) (.inverse .d)) (.inverse .g)) .d) .g)) ((Omega.List.cons ((.product
+    (.product (.product (.product (.product (.product .identity .d) .g) (.inverse .d)) (.inverse
+    .g)) .d) .g)) (Omega.List.nil)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+    )))))))))))))))))))))))))))))))))))))))))))))))))))))))
 
 noncomputable def wordTable (w : GateWord) : PermutationTable :=
   ⟨wordAction w .p0,wordAction w .p1,wordAction w .pw,
     wordAction w .pw2,wordAction w .infinity⟩
 
-noncomputable def generatedTableCodes : List Nat := alternatingGeneratorWords.map (fun w => tableCode (wordTable w))
+noncomputable def generatedTableCodes : List Nat := alternatingGeneratorWords.map (fun w =>
+    tableCode (wordTable w))
 
-theorem alternating_generator_list_cardinality : (Omega.Eq (alternatingGeneratorWords.length) (60)) := rfl
+theorem alternating_generator_list_cardinality : (Omega.Eq (alternatingGeneratorWords.length) (60)
+    ) := rfl
 
 theorem alternating_generators_cover_certificate :
     (Omega.Eq (coveredCodes alternatingFiveCodes generatedTableCodes) (Omega.Bool.true)) := rfl
 
 /-- The two projective generators generate all of A₅, not just a nonsolvable subgroup. -/
-theorem alternating_generators_cover (t : PermutationTable) (ht : (Omega.Membership.mem (alternatingFive) (t))) :
+theorem alternating_generators_cover (t : PermutationTable) (ht : (Omega.Membership.mem
+    (alternatingFive) (t))) :
     (Omega.Exists (fun (w : GateWord) => ∀ p, (Omega.Eq (wordAction w p) (tableAction t p)))) := by
   have hin := coveredCodes_sound _ _ alternating_generators_cover_certificate _
     (map_member tableCode ht)
@@ -1030,11 +1232,14 @@ theorem alternating_generators_cover (t : PermutationTable) (ht : (Omega.Members
   have h := congrArg (fun tab => tableAction tab p) heq
   cases p <;> exact h
 
-noncomputable def generalLinearMatrices : List Mat2 := matrices.filter (fun m => Omega.Decidable.decide ((Omega.Ne (determinant m) (zero))))
+noncomputable def generalLinearMatrices : List Mat2 := matrices.filter (fun m =>
+    Omega.Decidable.decide ((Omega.Ne (determinant m) (zero))))
 theorem general_linear_cardinality : (Omega.Eq (generalLinearMatrices.length) (180)) := rfl
 
 theorem special_linear_inverse_exists (m : Mat2) (hm : (Omega.Eq (determinant m) (one))) :
-    (Omega.Exists (fun (n : Mat2) => (Omega.And ((Omega.Eq (determinant n) (one))) ((Omega.And ((Omega.Eq (matrixMul m n) (identityMatrix))) ((Omega.Eq (matrixMul n m) (identityMatrix)))))))) := by
+    (Omega.Exists (fun (n : Mat2) => (Omega.And ((Omega.Eq (determinant n) (one))) ((Omega.And
+        ((Omega.Eq (matrixMul m n) (identityMatrix))) ((Omega.Eq (matrixMul n m) (identityMatrix))
+        )))))) := by
   have ht := sl2_action_in_alternating_five m hm
   have inv := alternating_table_inverse (matrixTable m) ht
   obtain ⟨n,hn,he⟩ := alternating_five_realized_by_sl2 _ inv.1
@@ -1058,7 +1263,8 @@ theorem special_linear_inverse_exists (m : Mat2) (hm : (Omega.Eq (determinant m)
 
 /-- Normalization uses only the original diagonal gates: D²E and DE². -/
 theorem normalized_diagonals_generated :
-    (Omega.And ((Omega.Eq (matrixMul (matrixMul D D) E) (specialD))) ((Omega.Eq (matrixMul D (matrixMul E E)) (specialE)))) :=
+    (Omega.And ((Omega.Eq (matrixMul (matrixMul D D) E) (specialD))) ((Omega.Eq (matrixMul D
+        (matrixMul E E)) (specialE)))) :=
   ⟨rfl,rfl⟩
 
 /-- Every determinant-one matrix is the exact matrix of a word in the normalized gates. -/

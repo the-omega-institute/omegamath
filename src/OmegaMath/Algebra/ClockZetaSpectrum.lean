@@ -22,7 +22,6 @@ Adapted from the zero-axiom Ouroboros clock spectrum core.
 set_option genInjectivity false
 set_option warningAsError true
 set_option maxRecDepth 8192
-set_option maxHeartbeats 2000000
 
 noncomputable section
 @[expose] public section
@@ -42,7 +41,8 @@ structure ScalarDomain (R : Type) where
   mul_assoc : ∀ a b c, (Omega.Eq (mul (mul a b) c) (mul a (mul b c)))
   add_mul : ∀ a b c, (Omega.Eq (mul (add a b) c) (add (mul a c) (mul b c)))
   one_mul : ∀ a, (Omega.Eq (mul one a) (a))
-  zero_product : ∀ a b, (Omega.Eq (mul a b) (zero)) → (Omega.Or ((Omega.Eq (a) (zero))) ((Omega.Eq (b) (zero))))
+  zero_product : ∀ a b, (Omega.Eq (mul a b) (zero)) → (Omega.Or ((Omega.Eq (a) (zero))) ((Omega.Eq
+      (b) (zero))))
 
 /-- Nonzero Koopman eigenvectors in the orbit-sum kernel force the exact
 cyclotomic equation, without numerical approximation or spectral axioms. -/
@@ -89,7 +89,8 @@ structure Modulus (R N : Type) (d : ScalarDomain R) where
   cube_unit_unique : ∀ a, (Omega.Eq (times a (times a a)) (unit)) → (Omega.Eq (a) (unit))
 
 theorem eigenvalue_cube_one {S R : Type} (d : ScalarDomain R)
-    (cancel : ∀ a b x, (Omega.Ne (x) (d.zero)) → (Omega.Eq (d.mul a x) (d.mul b x)) → (Omega.Eq (a) (b)))
+    (cancel : ∀ a b x, (Omega.Ne (x) (d.zero)) → (Omega.Eq (d.mul a x) (d.mul b x)) → (Omega.Eq
+        (a) (b)))
     (step : S → S) (order_three : ∀ s, (Omega.Eq (step (step (step s))) (s)))
     (f : S → R) (lam : R)
     (heigen : ∀ s, (Omega.Eq (f (step s)) (d.mul lam (f s))))
@@ -107,7 +108,8 @@ theorem eigenvalue_cube_one {S R : Type} (d : ScalarDomain R)
 implementation. Combined with `eigenvalue_cyclotomic`, this is the algebraic
 and modulus interface needed for a later complex scalar extension. -/
 theorem eigenvalue_unit_modulus {S R N : Type} (d : ScalarDomain R) (nu : Modulus R N d)
-    (cancel : ∀ a b x, (Omega.Ne (x) (d.zero)) → (Omega.Eq (d.mul a x) (d.mul b x)) → (Omega.Eq (a) (b)))
+    (cancel : ∀ a b x, (Omega.Ne (x) (d.zero)) → (Omega.Eq (d.mul a x) (d.mul b x)) → (Omega.Eq
+        (a) (b)))
     (step : S → S) (order_three : ∀ s, (Omega.Eq (step (step (step s))) (s)))
     (f : S → R) (lam : R)
     (heigen : ∀ s, (Omega.Eq (f (step s)) (d.mul lam (f s))))
@@ -119,10 +121,12 @@ theorem eigenvalue_unit_modulus {S R N : Type} (d : ScalarDomain R) (nu : Modulu
 
 /-- Apply the scalar modulus theorem to the existing affine clock action. -/
 theorem clock_eigenvalue_unit_modulus {R N : Type} (d : ScalarDomain R) (nu : Modulus R N d)
-    (cancel : ∀ a b x, (Omega.Ne (x) (d.zero)) → (Omega.Eq (d.mul a x) (d.mul b x)) → (Omega.Eq (a) (b)))
+    (cancel : ∀ a b x, (Omega.Ne (x) (d.zero)) → (Omega.Eq (d.mul a x) (d.mul b x)) → (Omega.Eq
+        (a) (b)))
     (c : ClosedWord.Word) (hc : c.IsClock) (f : ClosedWord.Point → R) (lam : R)
     (heigen : ∀ s, (Omega.Eq (f (c.act s)) (d.mul lam (f s))))
-    (s : ClosedWord.Point) (hnonzero : (Omega.Ne (f s) (d.zero))) : (Omega.Eq (nu.norm lam) (nu.unit)) :=
+    (s : ClosedWord.Point) (hnonzero : (Omega.Ne (f s) (d.zero))) : (Omega.Eq (nu.norm lam)
+        (nu.unit)) :=
   eigenvalue_unit_modulus d nu cancel c.act (ClosedWord.Word.act_cube hc)
     f lam heigen s hnonzero
 
@@ -136,7 +140,8 @@ noncomputable def eisensteinAdd (x y : Eisenstein) : Eisenstein :=
 
 /-- The exact norm in the basis `1, ω`, where `ω² + ω + 1 = 0`. -/
 noncomputable def eisensteinNormSquared (x : Eisenstein) : Int :=
-  (Omega.Int.add ((Omega.Int.sub ((Omega.Int.mul (x.fst) (x.fst))) ((Omega.Int.mul (x.fst) (x.snd))))) ((Omega.Int.mul (x.snd) (x.snd))))
+  (Omega.Int.add ((Omega.Int.sub ((Omega.Int.mul (x.fst) (x.fst))) ((Omega.Int.mul (x.fst) (x.snd)
+      )))) ((Omega.Int.mul (x.snd) (x.snd))))
 
 inductive CyclotomicRoot where
   | positive | negative

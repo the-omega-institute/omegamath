@@ -46,7 +46,8 @@ noncomputable def zero {n} : Matrix n := fun _ _ => 0
 noncomputable def add {n} (A B : Matrix n) : Matrix n := fun i j => (Omega.Int.add (A i j) (B i j))
 noncomputable def neg {n} (A : Matrix n) : Matrix n := fun i j => (Omega.Int.neg ((A i j)))
 noncomputable def delta {n} : Matrix n := fun i j => (Omega.ite ((Omega.Eq (i) (j))) (1) (0))
-noncomputable def mul {n} (A B : Matrix n) : Matrix n := fun i j => isum (fun k => (Omega.Int.mul (A i k) (B k j)))
+noncomputable def mul {n} (A B : Matrix n) : Matrix n := fun i j => isum (fun k => (Omega.Int.mul
+    (A i k) (B k j)))
 noncomputable def diag {n} (A : Matrix n) : Fin n → Int := fun i => A i i
 
 theorem zero_supported {n} (P : FinitePoset n) : Supported P zero := fun _ _ _ => rfl
@@ -91,8 +92,10 @@ theorem mul_supported {n} (P : FinitePoset n) (A B : Matrix n)
 theorem mul_diagonal {n} (P : FinitePoset n) (A B : Matrix n)
     (ha : Supported P A) (hb : Supported P B) (i : Fin n) :
     (Omega.Eq (diag (mul A B) i) ((Omega.Int.mul (diag A i) (diag B i)))) := by
-  change (Omega.Eq (isum (fun k => (Omega.Int.mul (A i k) (B k i)))) ((Omega.Int.mul (A i i) (B i i))))
-  have calcStep0 : Omega.Eq (isum (fun k => (Omega.Int.mul (A i k) (B k i)))) (isum (fun k => (Omega.ite ((Omega.Eq (k) (i))) ((Omega.Int.mul (A i i) (B i i))) (0)))) := by
+  change (Omega.Eq (isum (fun k => (Omega.Int.mul (A i k) (B k i)))) ((Omega.Int.mul (A i i) (B i
+      i))))
+  have calcStep0 : Omega.Eq (isum (fun k => (Omega.Int.mul (A i k) (B k i)))) (isum (fun k =>
+      (Omega.ite ((Omega.Eq (k) (i))) ((Omega.Int.mul (A i i) (B i i))) (0)))) := by
     apply isum_congr
     intro k
     refine (Omega.dite ((Omega.Eq (k) (i))) (fun he => ?_) (fun he => ?_))
@@ -105,7 +108,8 @@ theorem mul_diagonal {n} (P : FinitePoset n) (A B : Matrix n)
         rw [hb k i (fun hki => he (P.antisymm hki hik)), Int.AxiomFree.mul_zero]
       next =>
         rw [ha i k hik, Int.AxiomFree.zero_mul]
-  have calcStep1 : Omega.Eq (isum (fun k => (Omega.ite ((Omega.Eq (k) (i))) ((Omega.Int.mul (A i i) (B i i))) (0)))) ((Omega.Int.mul (A i i) (B i i))) := isum_single i _
+  have calcStep1 : Omega.Eq (isum (fun k => (Omega.ite ((Omega.Eq (k) (i))) ((Omega.Int.mul (A i
+      i) (B i i))) (0)))) ((Omega.Int.mul (A i i) (B i i))) := isum_single i _
 
   exact calcStep0.trans (calcStep1)
 theorem radical_mul_left {n} (P : FinitePoset n) (A B : Matrix n)
@@ -169,19 +173,29 @@ theorem quotient_normal_form_unique {n} (v w : Fin n → Int) :
 theorem mul_assoc {n} (A B C : Matrix n) :
     MatrixEq (mul (mul A B) C) (mul A (mul B C)) := by
   intro i j
-  change (Omega.Eq (isum (fun k => (Omega.Int.mul (isum (fun l => (Omega.Int.mul (A i l) (B l k)))) (C k j)))) (isum (fun l => (Omega.Int.mul (A i l) (isum (fun k => (Omega.Int.mul (B l k) (C k j))))))))
-  have calcStep0 : Omega.Eq (isum (fun k => (Omega.Int.mul (isum (fun l => (Omega.Int.mul (A i l) (B l k)))) (C k j)))) (isum (fun k => isum (fun l => (Omega.Int.mul (((Omega.Int.mul (A i l) (B l k)))) (C k j))))) := by
+  change (Omega.Eq (isum (fun k => (Omega.Int.mul (isum (fun l => (Omega.Int.mul (A i l) (B l k)))
+      ) (C k j)))) (isum (fun l => (Omega.Int.mul (A i l) (isum (fun k => (Omega.Int.mul (B l k)
+      (C k j))))))))
+  have calcStep0 : Omega.Eq (isum (fun k => (Omega.Int.mul (isum (fun l => (Omega.Int.mul (A i l)
+      (B l k)))) (C k j)))) (isum (fun k => isum (fun l => (Omega.Int.mul (((Omega.Int.mul (A i l)
+      (B l k)))) (C k j))))) := by
     apply isum_congr
     intro k
     exact (isum_mul_right _ _).symm
-  have calcStep1 : Omega.Eq (isum (fun k => isum (fun l => (Omega.Int.mul (((Omega.Int.mul (A i l) (B l k)))) (C k j))))) (isum (fun l => isum (fun k => (Omega.Int.mul (((Omega.Int.mul (A i l) (B l k)))) (C k j))))) := isum_swap _
-  have calcStep2 : Omega.Eq (isum (fun l => isum (fun k => (Omega.Int.mul (((Omega.Int.mul (A i l) (B l k)))) (C k j))))) (isum (fun l => isum (fun k => (Omega.Int.mul (A i l) (((Omega.Int.mul (B l k) (C k j)))))))) := by
+  have calcStep1 : Omega.Eq (isum (fun k => isum (fun l => (Omega.Int.mul (((Omega.Int.mul (A i l)
+      (B l k)))) (C k j))))) (isum (fun l => isum (fun k => (Omega.Int.mul (((Omega.Int.mul (A i
+      l) (B l k)))) (C k j))))) := isum_swap _
+  have calcStep2 : Omega.Eq (isum (fun l => isum (fun k => (Omega.Int.mul (((Omega.Int.mul (A i l)
+      (B l k)))) (C k j))))) (isum (fun l => isum (fun k => (Omega.Int.mul (A i l)
+      (((Omega.Int.mul (B l k) (C k j)))))))) := by
     apply isum_congr
     intro l
     apply isum_congr
     intro k
     exact Int.AxiomFree.mul_assoc _ _ _
-  have calcStep3 : Omega.Eq (isum (fun l => isum (fun k => (Omega.Int.mul (A i l) (((Omega.Int.mul (B l k) (C k j)))))))) (isum (fun l => (Omega.Int.mul (A i l) (isum (fun k => (Omega.Int.mul (B l k) (C k j))))))) := by
+  have calcStep3 : Omega.Eq (isum (fun l => isum (fun k => (Omega.Int.mul (A i l) (((Omega.Int.mul
+      (B l k) (C k j)))))))) (isum (fun l => (Omega.Int.mul (A i l) (isum (fun k => (Omega.Int.mul
+      (B l k) (C k j))))))) := by
     apply isum_congr
     intro l
     exact isum_mul_left _ _
@@ -196,13 +210,15 @@ theorem mul_unit {n} (A : Matrix n) : MatrixEq (mul A delta) A :=
 theorem mul_add {n} (A B C : Matrix n) :
     MatrixEq (mul A (add B C)) (add (mul A B) (mul A C)) := by
   intro i j
-  change (Omega.Eq (isum (fun k => (Omega.Int.mul (A i k) (((Omega.Int.add (B k j) (C k j))))))) (_))
+  change (Omega.Eq (isum (fun k => (Omega.Int.mul (A i k) (((Omega.Int.add (B k j) (C k j)))))))
+      (_))
   exact (isum_congr _ _ (fun k => Int.AxiomFree.mul_add _ _ _)).trans (isum_add _ _)
 
 theorem add_mul {n} (A B C : Matrix n) :
     MatrixEq (mul (add A B) C) (add (mul A C) (mul B C)) := by
   intro i j
-  change (Omega.Eq (isum (fun k => (Omega.Int.mul (((Omega.Int.add (A i k) (B i k)))) (C k j)))) (_))
+  change (Omega.Eq (isum (fun k => (Omega.Int.mul (((Omega.Int.add (A i k) (B i k)))) (C k j))))
+      (_))
   exact (isum_congr _ _ (fun k => Int.AxiomFree.add_mul _ _ _)).trans (isum_add _ _)
 
 theorem add_supported {n} (P : FinitePoset n) (A B : Matrix n)
@@ -283,7 +299,8 @@ theorem quotient_add_congr {n} (A A' B B' : Matrix n)
     (ha : SameDiagonal A A') (hb : SameDiagonal B B') :
     SameDiagonal (add A B) (add A' B') := by
   intro i
-  change (Omega.Eq ((Omega.Int.add (diag A i) (diag B i))) ((Omega.Int.add (diag A' i) (diag B' i))))
+  change (Omega.Eq ((Omega.Int.add (diag A i) (diag B i))) ((Omega.Int.add (diag A' i) (diag B' i)
+      )))
   rw [ha i, hb i]
 
 theorem quotient_mul_congr {n} (P : FinitePoset n) (A A' B B' : Incidence P)
@@ -330,9 +347,15 @@ noncomputable def incidenceMul {n} {P : FinitePoset n} (A B : Incidence P) : Inc
 
 /-- Surjectivity, preservation of all ring operations, and exact kernel in one statement. -/
 theorem diagonal_surjective_ring_hom_exact_kernel {n} (P : FinitePoset n) :
-    (Omega.And ((∀ v : Fin n → Int, (Omega.Exists (fun (A : Incidence P) => ∀ i, (Omega.Eq (quotientMap A i) (v i)))))) ((Omega.And ((∀ A B : Incidence P, ∀ i,
-      (Omega.Eq (quotientMap (incidenceAdd A B) i) ((Omega.Int.add (quotientMap A i) (quotientMap B i)))))) ((Omega.And ((∀ A B : Incidence P, ∀ i,
-      (Omega.Eq (quotientMap (incidenceMul A B) i) ((Omega.Int.mul (quotientMap A i) (quotientMap B i)))))) ((Omega.And ((∀ A : Incidence P, ∀ i, (Omega.Eq (quotientMap (incidenceNeg A) i) ((Omega.Int.neg ((quotientMap A i))))))) ((Omega.And ((∀ i, (Omega.Eq (quotientMap (incidenceUnit P) i) (1)))) ((∀ A : Incidence P, (Omega.Iff ((∀ i, (Omega.Eq (quotientMap A i) (0)))) (Radical P A.coeff))))))))))))) := by
+    (Omega.And ((∀ v : Fin n → Int, (Omega.Exists (fun (A : Incidence P) => ∀ i, (Omega.Eq
+        (quotientMap A i) (v i)))))) ((Omega.And ((∀ A B : Incidence P, ∀ i,
+      (Omega.Eq (quotientMap (incidenceAdd A B) i) ((Omega.Int.add (quotientMap A i) (quotientMap
+          B i)))))) ((Omega.And ((∀ A B : Incidence P, ∀ i,
+      (Omega.Eq (quotientMap (incidenceMul A B) i) ((Omega.Int.mul (quotientMap A i) (quotientMap
+          B i)))))) ((Omega.And ((∀ A : Incidence P, ∀ i, (Omega.Eq (quotientMap (incidenceNeg A)
+          i) ((Omega.Int.neg ((quotientMap A i))))))) ((Omega.And ((∀ i, (Omega.Eq (quotientMap
+          (incidenceUnit P) i) (1)))) ((∀ A : Incidence P, (Omega.Iff ((∀ i, (Omega.Eq
+          (quotientMap A i) (0)))) (Radical P A.coeff))))))))))))) := by
   exact ⟨diag_surjective P, fun _ _ _ => rfl,
     fun A B i => mul_diagonal P _ _ A.supported B.supported i,
     fun _ _ => rfl, diag_unit, fun A => diag_kernel P A.coeff A.supported⟩
@@ -350,11 +373,13 @@ theorem product_zero_without_chain {n} (P : FinitePoset n) (As : List (Matrix n)
     exact ite_eq_right (fun (he : (Omega.Eq (i) (j))) => hc (he ▸ Chain.nil i))
   | cons A rest ih =>
     change (Omega.Eq (isum (fun k => (Omega.Int.mul (A i k) (product rest k j)))) (0))
-    have calcStep0 : Omega.Eq (isum (fun k => (Omega.Int.mul (A i k) (product rest k j)))) (isum (fun _ : Fin n => 0)) := by
+    have calcStep0 : Omega.Eq (isum (fun k => (Omega.Int.mul (A i k) (product rest k j)))) (isum
+        (fun _ : Fin n => 0)) := by
       apply isum_congr
       intro k
       letI : Decidable (strict P i k) :=
-        inferInstanceAs (Decidable ((Omega.And ((Omega.Eq (P.le i k) (Omega.Bool.true))) ((Omega.Ne (i) (k))))))
+        inferInstanceAs (Decidable ((Omega.And ((Omega.Eq (P.le i k) (Omega.Bool.true)))
+            ((Omega.Ne (i) (k))))))
       refine (Omega.dite (strict P i k) (fun hik => ?_) (fun hik => ?_))
       next =>
         have hn : (Omega.Not (Chain P rest.length k j)) := fun h => hc (Chain.cons hik h)
@@ -379,7 +404,9 @@ noncomputable def sumProducts {n} : List (List (Matrix n)) → Matrix n
   | (Omega.List.cons (word) (rest)) => add (product word) (sumProducts rest)
 
 noncomputable def InRadicalPower {n} (P : FinitePoset n) (k : Nat) (A : Matrix n) : Prop :=
-  (Omega.Exists (fun (words : List (List (Matrix n))) => (Omega.And ((∀ word, (Omega.Membership.mem (words) (word)) → (Omega.And ((Omega.Eq (word.length) (k))) (∀ B, (Omega.Membership.mem (word) (B)) → Radical P B)))) (MatrixEq A (sumProducts words)))))
+  (Omega.Exists (fun (words : List (List (Matrix n))) => (Omega.And ((∀ word,
+      (Omega.Membership.mem (words) (word)) → (Omega.And ((Omega.Eq (word.length) (k))) (∀ B,
+      (Omega.Membership.mem (word) (B)) → Radical P B)))) (MatrixEq A (sumProducts words)))))
 
 /-- Every finite sum of n-fold radical products vanishes: the whole ideal power is zero. -/
 theorem radical_ideal_power_nilpotent {n} (P : FinitePoset n) (A : Matrix n)
@@ -404,7 +431,8 @@ theorem quotient_dimension (n : Nat) : (Omega.Eq (nsum (fun _ : Fin n => 1)) (n)
 
 /-- Coordinate dimension grows strictly exactly in the presence of a causal arrow. -/
 theorem unconditional_dimension_jump {n} (P : FinitePoset n) :
-    (Omega.Iff ((Omega.Nat.lt (n) (CausalExamples.basisCount P))) ((Omega.Exists (fun i => (Omega.Exists (fun j => strict P i j)))))) :=
+    (Omega.Iff ((Omega.Nat.lt (n) (CausalExamples.basisCount P))) ((Omega.Exists (fun i =>
+        (Omega.Exists (fun j => strict P i j)))))) :=
   CausalExamples.dimension_jump P
 
 /-- Stronger height bounds yield the sharp small-example nilpotence bounds. -/
