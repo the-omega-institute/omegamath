@@ -51,6 +51,13 @@ const PORTABLE_STRICT_UPLOAD: &str = "Upload the Omega Portable Strict compiler 
 const PRODUCT_MIB: u64 = 1024 * 1024;
 const STANDARD_PRODUCT_BYTES: u64 = 128 * PRODUCT_MIB;
 const INITPORT_PRODUCT_BYTES: u64 = 384 * PRODUCT_MIB;
+const CURL_DIAGNOSTIC_BYTES: usize = 1024;
+
+fn curl_diagnostic_bytes(bytes: usize) -> (retained: usize)
+    ensures retained == if bytes > CURL_DIAGNOSTIC_BYTES { CURL_DIAGNOSTIC_BYTES } else { bytes },
+{
+    if bytes > CURL_DIAGNOSTIC_BYTES { CURL_DIAGNOSTIC_BYTES } else { bytes }
+}
 
 fn product_bytes(profile: &str) -> (limit: u64)
     ensures limit == if profile@ == "initport"@ { INITPORT_PRODUCT_BYTES }
@@ -132,13 +139,13 @@ fn product_upload(profile: &str) -> (upload: Option<&'static str>)
 
 fn artifact_candidate(
     named: bool, current: bool, repo: bool, head_repo: bool, branch: bool,
-    sha: bool, digest: bool, transferred: u64, size: u64, item: u64, total: u64,
+    sha: bool, digest: bool, reserved: u64, size: u64, item: u64, total: u64,
 ) -> (eligible: bool)
     ensures eligible == (named && current && repo && head_repo && branch && sha && digest
-        && size > 0 && size <= item && transferred as int + size as int <= total as int),
+        && size > 0 && size <= item && reserved as int + size as int <= total as int),
 {
     named && current && repo && head_repo && branch && sha && digest
-        && fits(transferred, size, item, total)
+        && fits(reserved, size, item, total)
 }
 
 }
@@ -244,7 +251,7 @@ struct GitHub<'a> {
 
 #[cfg(not(verus_keep_ghost))]
 impl GitHub<'_> {
-    // verus-boundary 6bff4de62d5ceeea86856bf7c973ed88b373c6f6abc1746fd6f8ce49ef72adde Passes the GitHub credential through curl stdin with deadline and size limits.
+    // verus-boundary 094fa90934608c146eeb73a12f2c963f9b03999a8cf48b94026007e4001f6194 Passes the credential through curl stdin and retains bounded stderr on failure.
     fn read(&self, run: &mut Run<'_>, path: &str, limit: u64) -> Result<Vec<u8>> {
         let remaining = self.deadline.saturating_duration_since(Instant::now());
         ensure!(!remaining.is_zero(), "Omega artifact lookup time expired");
@@ -252,32 +259,43 @@ impl GitHub<'_> {
             .min(Duration::from_secs(transfer_timeout(limit)))
             .as_secs_f64();
         // Keep credentials out of argv. curl strips Authorization on cross-host redirects.
-        let data = checked(
-            run,
-            Command::new("curl").args([
-                "-q",
-                "-fsSL",
-                "--proto",
-                "=https",
-                "--max-time",
-                &timeout.to_string(),
-                "--max-filesize",
-                &limit.to_string(),
-                "-H",
-                "Accept: application/vnd.github+json",
-                "-H",
-                "X-GitHub-Api-Version: 2022-11-28",
-                "-H",
-                "@-",
-                &format!("{}/{path}", self.url),
-            ]),
+        let output = run(
+            Command::new("curl")
+                .args([
+                    "-q",
+                    "-fsSL",
+                    "--proto",
+                    "=https",
+                    "--max-time",
+                    &timeout.to_string(),
+                    "--max-filesize",
+                    &limit.to_string(),
+                    "-H",
+                    "Accept: application/vnd.github+json",
+                    "-H",
+                    "X-GitHub-Api-Version: 2022-11-28",
+                    "-H",
+                    "@-",
+                    &format!("{}/{path}", self.url),
+                ])
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped()),
             format!("Authorization: Bearer {}\n", self.token).as_bytes(),
         )?;
+        let retained = curl_diagnostic_bytes(output.stderr.len());
         ensure!(
-            data.len() as u64 <= limit,
+            output.status.success(),
+            "curl failed with {} after receiving {} response bytes (retaining {retained} of {} stderr bytes): {}",
+            output.status,
+            output.stdout.len(),
+            output.stderr.len(),
+            String::from_utf8_lossy(&output.stderr[..retained])
+        );
+        ensure!(
+            output.stdout.len() as u64 <= limit,
             "GitHub response exceeds capacity"
         );
-        Ok(data)
+        Ok(output.stdout)
     }
 
     // verus-boundary 5644ec9830a90a29179ddef5d55fcd8c4715e64b69c11159c4cb2a480b707703 Decodes size-bounded REST responses as JSON.
@@ -285,13 +303,13 @@ impl GitHub<'_> {
         Ok(serde_json::from_slice(&self.read(run, path, 2 * MIB)?)?)
     }
 
-    // verus-boundary 134638ca7c93c1d9d45f1808a27327f8990752fd1b8786a862b7f2841896f86e Queries the protected branch, workflow and job, then checks the downloaded ZIP digest.
+    // verus-boundary 1034d450bbd2384f13d169540f31a233132fb39119554773e5c048ac172e9f93 Queries the protected branch, workflow and job, then checks the downloaded ZIP digest.
     fn download_artifact(
         &mut self,
         run: &mut Run<'_>,
         artifact: &Value,
         upload: &str,
-        transferred: &mut u64,
+        reserved: &mut u64,
     ) -> Result<(Vec<u8>, Value)> {
         let source = &artifact["workflow_run"];
         let branch = source["head_branch"].as_str().context("missing branch")?;
@@ -364,7 +382,8 @@ impl GitHub<'_> {
         let producer = json!({"repository_id":self.repo,"run_id":id,"attempt":attempt,"sha":sha,"branch":branch});
         let size = artifact["size_in_bytes"].as_u64().context("missing size")?;
         let artifact_id = artifact["id"].as_u64().context("missing artifact id")?;
-        *transferred += size;
+        // Failed transfers still consume their declared size in the attempt budget.
+        *reserved += size;
         let raw = self.read(run, &format!("actions/artifacts/{artifact_id}/zip"), size)?;
         ensure!(
             raw.len() as u64 == size
@@ -434,7 +453,7 @@ pub(super) fn unpack(
     Ok(rows)
 }
 
-// verus-boundary 2daa7d3c555cd618ae71d30a372fbdbd924c8dbca896d5ec29392cea34cc57ec Combines GitHub artifacts in a temporary directory and renames it into place.
+// verus-boundary 25c2c75e00dc9af9cc44b054fedbc83cb96d5f81b6a39eb5432a21f906e10c30 Combines GitHub artifacts in a temporary directory and renames it into place.
 #[cfg(not(verus_keep_ghost))]
 pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
     let dir = if let Some(cache) = env.get("OMEGA_AUDIT_CACHE") {
@@ -472,7 +491,7 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
     fs::create_dir(&records)?;
     let mut digests = BTreeMap::new();
     let mut conflicts = BTreeSet::new();
-    let (mut batches, mut transferred, mut staged) = (0, 0, 0);
+    let (mut batches, mut reserved, mut staged) = (0, 0, 0);
     for artifact in listing["artifacts"]
         .as_array()
         .context("missing artifacts")?
@@ -495,7 +514,7 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
                 .as_str()
                 .and_then(|s| s.strip_prefix("sha256:"))
                 .is_some_and(|s| policy::hex(s.as_bytes(), 64)),
-            transferred,
+            reserved,
             artifact["size_in_bytes"].as_u64().unwrap_or_default(),
             ARCHIVE_BYTES,
             RESTORE_BYTES,
@@ -508,7 +527,7 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
                 run,
                 artifact,
                 "Upload fresh Omega audit records",
-                &mut transferred,
+                &mut reserved,
             )
             .and_then(|(raw, producer)| {
                 unpack(
@@ -548,14 +567,14 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
     }
     fs::rename(records, dir.join("restored"))?;
     println!(
-        "Omega audit restore: {} records, {} conflicting keys, {transferred} bytes",
+        "Omega audit restore: {} records, {} conflicting keys, {reserved} declared bytes reserved for downloads",
         digests.len(),
         conflicts.len()
     );
     Ok(())
 }
 
-// verus-boundary bba947bf560541abbc61c259be1fdb60327dc9054b7e6ca95efd010bf7e3383e Observes shared compiler identity and local Lake descriptor, toolchain and runner inputs.
+// verus-boundary 4af4fb0151587e5fe2e9c6b9a87bdf5371b389739e2b8d9b7a26e9382bd527c7 Observes shared compiler identity, the Lake settings without the package version, and the lock, toolchain and runner inputs.
 #[cfg(not(verus_keep_ghost))]
 fn native_key(run: &mut Run<'_>, env: &Env, root: &Path, profile: RootFacet) -> Result<String> {
     let publisher = required(env, "OMEGA_NATIVE_PUBLISHER")?;
@@ -573,7 +592,13 @@ fn native_key(run: &mut Run<'_>, env: &Env, root: &Path, profile: RootFacet) -> 
         .context("missing root native compiler key")?;
     let descriptors: Vec<String> = ["lakefile.toml", "lake-manifest.json", "lean-toolchain"]
         .iter()
-        .map(|file| Ok(format!("{:x}", Sha256::digest(fs::read(root.join(file))?))))
+        .map(|file| {
+            let bytes = fs::read(root.join(file))?;
+            let config = (*file == "lakefile.toml")
+                .then(|| std::str::from_utf8(&bytes).ok().and_then(version_scope::compiler_config))
+                .flatten();
+            Ok(format!("{:x}", Sha256::digest(config.as_deref().map_or(&bytes[..], str::as_bytes))))
+        })
         .collect::<Result<_>>()?;
     let native = json!({
         "facet": profile.facet,
@@ -794,7 +819,7 @@ pub fn restore_native(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 434773f5a633b8b72cc759ebab052592ae706d852ce070a2a27227bdb6d0bec4 Locates the requested product and supplies an authenticated workflow artifact to the profile reader.
+// verus-boundary e47f46a13e3d9307f02af2ffca7c1a90f317c1bc14a8bf26f3231e8d068fa5c4 Locates the requested product and supplies an authenticated workflow artifact to the profile reader.
 #[cfg(not(verus_keep_ghost))]
 fn read_compiler_product(
     run: &mut Run<'_>,
@@ -821,7 +846,7 @@ fn read_compiler_product(
         tips: BTreeMap::new(),
     };
     let listing = api.metadata(run, &format!("actions/artifacts?name={name}&per_page=10"))?;
-    let mut transferred = 0;
+    let mut reserved = 0;
     let archive_limit = payload_limit + 5 * MIB;
     for artifact in listing["artifacts"]
         .as_array()
@@ -841,7 +866,7 @@ fn read_compiler_product(
                 .as_str()
                 .and_then(|s| s.strip_prefix("sha256:"))
                 .is_some_and(|s| policy::hex(s.as_bytes(), 64)),
-            transferred,
+            reserved,
             artifact["size_in_bytes"].as_u64().unwrap_or_default(),
             archive_limit,
             archive_limit,
@@ -849,11 +874,17 @@ fn read_compiler_product(
             continue;
         }
         match api
-            .download_artifact(run, artifact, upload, &mut transferred)
-            .and_then(|uploaded| accept(run, uploaded))
+            .download_artifact(run, artifact, upload, &mut reserved)
+            .and_then(|uploaded| {
+                let received = uploaded.0.len();
+                accept(run, uploaded)?;
+                Ok(received)
+            })
         {
-            Ok(()) => {
-                eprintln!("Omega compiler product: downloaded {name} ({transferred} bytes)");
+            Ok(received) => {
+                eprintln!(
+                    "Omega compiler product: downloaded {name} ({received} bytes); {reserved} declared bytes reserved for downloads"
+                );
                 return Ok(true);
             }
             Err(error) => eprintln!(
@@ -862,7 +893,7 @@ fn read_compiler_product(
             ),
         }
     }
-    eprintln!("Omega compiler product: miss {name} ({transferred} bytes)");
+    eprintln!("Omega compiler product: miss {name} ({reserved} declared bytes reserved for downloads)");
     Ok(false)
 }
 

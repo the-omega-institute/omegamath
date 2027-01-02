@@ -88,6 +88,19 @@ pub fn foundation_files(source: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(not(verus_keep_ghost))]
+// verus-boundary f4e08c68cc8b1ea2e810089fe4eb6a69fd09494fdb9023b35d96dee336d9b627 Name the foundation modules whose compiled module is on disk.
+pub fn compiled_modules(source: &Path) -> Result<Vec<String>> {
+    let mut names = Vec::new();
+    for file in foundation_files(source)? {
+        if file.extension().is_some_and(|ext| ext == "olean") {
+            let name = file.strip_prefix(source)?.with_extension("");
+            names.push(text(name).replace(std::path::MAIN_SEPARATOR, "."));
+        }
+    }
+    Ok(names)
+}
+
+#[cfg(not(verus_keep_ghost))]
 // verus-boundary 83065b6249788792f13ed037d8ff479fe5f9d1235f3140172fc4b5e57ef3f325 Link sibling libraries into a projection without overwriting existing paths.
 pub fn link_other_roots(source: &Path, target: &Path) -> Result<()> {
     if source.is_dir() {
