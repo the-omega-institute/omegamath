@@ -197,9 +197,9 @@ port_proof BitVec.mul_eq by_reflexivity
 port_proof BitVec.udiv_eq by_reflexivity
 port_proof BitVec.umod_eq by_reflexivity
 port_proof BitVec.zero_eq by_reflexivity
-private theorem Omega.BitVec.hash.smallerWidth (n : Nat) (bv : Omega.BitVec n)
-    (h : Omega.Not (Nat.le n 64)) : Nat.lt (Nat.sub n 64) n :=
-  Nat.sub_lt (Nat.zero_lt_of_lt (Nat.lt_of_not_ge h)) (Nat.zero_lt_succ 63)
+private theorem Omega.BitVec.hash.smallerWidth (n : Nat) :
+    (bv : Omega.BitVec n) → (h : Omega.Not (Nat.le n 64)) → Nat.lt (Nat.sub n 64) n :=
+  fun _ h => Nat.sub_lt (Nat.zero_lt_of_lt (Nat.lt_of_not_ge h)) (Nat.zero_lt_succ 63)
 
 port_proof BitVec.hash._unary._proof_1 using Omega.BitVec.hash.smallerWidth
 port_definition BitVec.hash._unary with_native_code with_pinned_visibility

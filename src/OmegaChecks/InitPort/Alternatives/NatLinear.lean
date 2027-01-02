@@ -35,7 +35,7 @@ public theorem Nat.Internal.Linear.Poly.denote_norm_go :
     obtain ⟨k, v⟩ := a
     intro r
     rw [Poly.norm.go, ih, Nat.Internal.Linear.Poly.denote_insert, _root_.Nat.Internal.Linear.Poly.denote_cons]
-    simp only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+    simp only [Nat.add_comm, Nat.add_left_comm]
 
 public theorem Nat.Internal.Linear.Poly.denote_sort :
     type_of% @_root_.Nat.Internal.Linear.Poly.denote_sort := by
@@ -84,7 +84,7 @@ public theorem Nat.Internal.Linear.Poly.denote_reverse : type_of% @_root_.Nat.In
     obtain ⟨k, v⟩ := a
     rw [List.reverse_cons, Nat.Internal.Linear.Poly.denote_append, ih,
       _root_.Nat.Internal.Linear.Poly.denote_cons, _root_.Nat.Internal.Linear.Poly.denote_cons]
-    simp only [_root_.Nat.Internal.Linear.Poly.denote, Nat.zero_add, Nat.add_zero, Nat.add_comm]
+    simp only [_root_.Nat.Internal.Linear.Poly.denote, Nat.zero_add, Nat.add_comm]
 
 private theorem cancelBalance (ctx : Context) (fuel : Nat) (a b l r : Poly) :
     (Poly.cancelAux fuel a b l r).1.denote ctx + (r.denote ctx + b.denote ctx) =

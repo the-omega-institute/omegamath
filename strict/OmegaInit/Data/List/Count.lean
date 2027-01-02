@@ -101,7 +101,7 @@ port_alternative_proof List.count_erase_of_ne from OmegaChecks.InitPort.Alternat
 
 namespace Omega.List
 
-public def count_erase._f {α : Type u} [BEq α] [LawfulBEq α] {a b : α} (x : List α)
+public abbrev count_erase._f {α : Type u} [BEq α] [LawfulBEq α] {a b : α} (x : List α)
     (_ : List.below (motive := fun xs => Eq (count a (List.erase xs b))
       (Nat.sub (count a xs) (@ite Nat (Eq (BEq.beq b a) Bool.true)
         (Omega.instDecidableEqBool _ _) 1 0))) x) :=

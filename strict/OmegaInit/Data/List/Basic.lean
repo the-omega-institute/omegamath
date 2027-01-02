@@ -188,7 +188,7 @@ def filterMap {α : Type u} {β : Type v} (f : α → Option β) : List α → L
 end Omega.List
 
 port_structural_code List.filterMap on_arg 4 using
-  fun {α β} f xs => Omega.List.casesOn (motive := fun _ => Omega.List β) xs Omega.List.nil
+  fun {α β} (f : α → Omega.Option β) xs => Omega.List.casesOn (motive := fun _ => Omega.List β) xs Omega.List.nil
     (fun a as => Omega.Option.casesOn (motive := fun _ => Omega.List β) (f a)
       (Omega.List.filterMap f as) (fun b => Omega.List.cons b (Omega.List.filterMap f as)))
 
@@ -300,7 +300,7 @@ end Omega.List
 port_inductive List.Perm
 
 namespace Omega.List
-def instAppend {α : Type u} : Append (List α) := Append.mk List.append
+@[instance_reducible] def instAppend {α : Type u} : Append (List α) := Append.mk List.append
 attribute [local instance] instAppend
 end Omega.List
 

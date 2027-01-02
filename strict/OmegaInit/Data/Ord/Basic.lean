@@ -481,7 +481,7 @@ port_definition List.compareLex.match_1
 port_definition List.compareLex._f
 port_definition List.compareLex
 port_structural_code List.compareLex on_arg 3 using
-  fun {α} cmp xs ys => Omega.List.casesOn (motive := fun _ => Omega.Ordering) xs
+  fun {α} (cmp : α → α → Omega.Ordering) xs ys => Omega.List.casesOn (motive := fun _ => Omega.Ordering) xs
     (Omega.List.casesOn (motive := fun _ => Omega.Ordering) ys Omega.Ordering.eq (fun _ _ => Omega.Ordering.lt))
     (fun x xt => Omega.List.casesOn (motive := fun _ => Omega.Ordering) ys Omega.Ordering.gt
       (fun y yt => Omega.Ordering.casesOn (motive := fun _ => Omega.Ordering) (cmp x y)

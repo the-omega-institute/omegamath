@@ -63,13 +63,13 @@ OmegaInit
         └── Basic, Lemmas, Order
 OmegaMath
 ├── Algebra
-│   ├── AffineReciprocal
+│   ├── AffineCeilingAndExtensions, AffineReciprocal
 │   ├── BigOperators
 │   │   ├── BinomialSquareSum, CommGroup, Convolution, NewtonErrorBounds, PowerGapFactorization
 │   │   └── Range, RangeBilinear, RangeProduct, RangeRing
-│   ├── CayleyMomentLowWeights, CayleyMomentWeights
+│   ├── CausalPosetAlgebra, CayleyMomentLowWeights, CayleyMomentWeights, ClockZetaSpectrum
 │   ├── ClosedWord
-│   │   ├── Absorption, Axis, Basic, BipartiteProjection, Clock, ClockCount, ClockOrbit, ClockPair
+│   │   ├── Absorption, AxiomFree, Axis, Basic, BipartiteProjection, Clock, ClockCount, ClockOrbit, ClockPair
 │   │   ├── Code, Complement, Coordinates, Difference, Factorization
 │   │   ├── Feedback
 │   │   │   └── Blocks, Depth, Gates, Pairs, Reconstruction, Symmetry, Tables, Vertices
@@ -150,7 +150,7 @@ OmegaMath
 │   ├── FiveChannels, IntCongruence, LimbExpansion, LinearCertificate
 │   ├── Machin
 │   │   └── AlternatingSum, Enclosure
-│   ├── Monotone, MultiplesApart, NonnegativityCertificate, PowerCongruence, Pulse, QuadraticPowers
+│   ├── Monotone, MultiplesApart, NonnegativityCertificate, PowerCongruence, Pulse, PriceRigidityCore, QuadraticPowers
 │   ├── RatioInterval
 │   │   ├── Ball, Basic, Common, Corner, CubicRoots, FiniteSum, Hull, Inverse, Margin, Members
 │   │   ├── Nonnegative
@@ -215,7 +215,9 @@ OmegaMath
 │   ├── SignedMultigraph, SquareMultiplicity
 │   ├── StarForming
 │   │   └── Boundary*, CellScore*
-│   ├── TensorAsymptoticCertificates, TernaryReduction, TernaryTensorBridge
+│   ├── TensorAsymptoticCertificates, TernaryTensorBridge
+│   ├── TernaryReduction
+│   │   └── AxiomFree
 │   └── TripleIncidence, WeightedDigits, WordRefinement*
 ├── Computability
 │   ├── ArchiveClock, ArchiveClockAdjacentPeriods*, ArchiveClockAmbiguity, ArchiveClockApproximation
@@ -260,7 +262,7 @@ OmegaMath
 │   ├── Recursive
 │   │   ├── Arithmetic, Class, Coding, List, ManyVariables, Pairing, Program, Ratio, Search
 │   │   └── Universal
-│   └── ReversibleRouting, StraightLine*, WordRam*
+│   └── ActiveProbingSeparation, ReversibleRouting, ReversibleSelectorKernel, StraightLine*, WordRam*
 ├── Data
 │   ├── BitUnits*, BitWord*, Cycle
 │   ├── Enumeration
@@ -268,12 +270,12 @@ OmegaMath
 │   ├── Finite
 │   │   ├── Classes, Count, Functions, Group, Index, Numbering, Orbit, Product, Search, Tested
 │   │   └── Types
-│   ├── FiniteIndex
+│   ├── FiniteIndex, FiniteSums
 │   ├── FiniteRatio
 │   │   └── CeilLog, Comparison, Dyadic, MinMax, Monotone, NatDiv, Order, Power, Reduce
 │   ├── FirstDifference, FixedWord, ImprovingEdge
 │   ├── Int
-│   │   └── Units
+│   │   └── AxiomFree, Units
 │   ├── IntRatio
 │   │   └── CommonDenominator
 │   ├── Nat
@@ -347,6 +349,8 @@ OmegaMath
 │   ├── RationalMat2
 │   │   └── Eigenvalues
 │   └── RationalMat3, ThreeLetterTranslations, UnitRelabeling
+├── Order
+│   └── CausalExamples, FiniteChains
 ├── Projective
 │   ├── Basic
 │   └── Circle
@@ -356,7 +360,7 @@ OmegaMath
 │       ├── Canonical, CayleyLiftSurjective, Core, Fidelity, KernelRank, RationalHomogeneity, Spinor
 │       └── SpinorHomogeneity, UnitRepresentative
 ├── Topology
-│   ├── PersistentHodge, SimplexCochainRepair, SimplicialCoboundary
+│   ├── PersistentHodge, SheafObstruction, SimplexCochainRepair, SimplicialCoboundary
 │   └── Surface
 │       ├── Bipyramid, Curl, FaceRemoval, FirstCohomology, FirstCohomologyCount, Gradient
 │       └── Octahedron, Potential, ProjectivePlane, SecondCohomology, SignedRange
@@ -365,6 +369,10 @@ OmegaMath
 ```
 
 ## 导入与来源
+
+构造性关联代数模块采用逐点矩阵相等和显式对角正规形，并对根基元素的任意乘积证明幂零性。`PriceRigidityCore` 提供自然数幂界、维数至少为三时的阈值和有限二元张量证书。其中正方形障碍是带明确假设的整数蕴含，不是在整数中构造无理对角线。
+
+`ActiveProbingSeparation`、`ReversibleSelectorKernel` 和 `SheafObstruction` 刻画有限观测接口；耗散指指定的写入位数。`ClockZetaSpectrum` 通过明确的标量与模接口证明谱结论，复用 `ClosedWord` 的时钟、坐标、交换塌缩和两次探测恢复；`AffineCeilingAndExtensions` 在现有 `F4` 上补充构造性的射影 `SL₂(F₄) ≅ A₅` 对应。`Data.Int.AxiomFree` 提供在官方实现中也具有空公理依赖的整数替代证明，其中 `CanonicalNat` 命名空间提供适用于两个后端的显式类型重写引理。`ClosedWord.AxiomFree.{point_hasCard,word_hasCard}` 和 `TernaryReduction.AxiomFree.permDet` 对 64/4096 元载体及张量系数给出同样的保证。
 
 严格模块使用 `module` 和 `prelude`，后者关闭隐式官方 `Init` 导入。`import OmegaMath` 给出本库的全部严格模块，不含上面带星号的模块。也可只导入所需专题。带符号的齐次坐标位于 `OmegaMath.Projective.Circle`。有限 `IntRatio` 用正分母的前驱存储分母，以交叉相乘定义等价，并将未定义值传递到运算结果。加法逆元律适用于有限分数，乘法逆元律还要求分子非零。[有理单位圆](OmegaMath/Projective/Circle.lean) · [精确比值](OmegaMath/Data/IntRatio.lean)
 

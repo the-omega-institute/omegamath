@@ -804,10 +804,10 @@ public theorem Int.pos_iff_toNat_pos : type_of% @_root_.Int.pos_iff_toNat_pos :=
   fun {n} => (Int.lt_toNat (m := 0) (n := n)).symm
 
 public theorem Int.toNat_le_toNat : type_of% @_root_.Int.toNat_le_toNat :=
-  fun {a b} h => Int.toNat_le.mpr (_root_.Int.le_trans h (_root_.Int.self_le_toNat b))
+  fun {_a b} h => Int.toNat_le.mpr (_root_.Int.le_trans h (_root_.Int.self_le_toNat b))
 
 public theorem Int.lt_of_toNat_lt : type_of% @_root_.Int.lt_of_toNat_lt :=
-  fun {a b} h => _root_.Int.lt_of_le_of_lt (_root_.Int.self_le_toNat a) (Int.lt_toNat.mp h)
+  fun {a _b} h => _root_.Int.lt_of_le_of_lt (_root_.Int.self_le_toNat a) (Int.lt_toNat.mp h)
 
 public theorem Int.toNat_lt_toNat : type_of% @_root_.Int.toNat_lt_toNat := by
   intro n m pos

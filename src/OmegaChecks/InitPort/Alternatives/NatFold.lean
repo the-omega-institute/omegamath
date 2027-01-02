@@ -75,7 +75,7 @@ private noncomputable def reverseSpec (n : Nat) : {α : (i : Nat) → (h : autoP
     ((i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h)) →
     α n (Nat.le_refl n) → α 0 (Nat.zero_le n))
     (fun {_} _ a => a)
-    (fun k ih {α} f a => @ih (fun i h => α i (Nat.le_step h))
+    (fun k ih {α} f a => @ih (fun i h => α i (Nat.le_succ_of_le h))
       (fun i h => f i (Nat.lt_succ_of_lt h)) (f k (Nat.lt_succ_self k) a)) n
 
 private abbrev Cursor (n : Nat) (α : (i : Nat) → Nat.le i n → Type u) :=
@@ -131,7 +131,7 @@ private theorem reverseSpec_eq (n : Nat) {α : (i : Nat) → Nat.le i n → Type
   | zero => rfl
   | succ k ih =>
     rw [_root_.Nat.dfoldRev_succ]
-    exact ih (α := fun i h => α i (Nat.le_step h)) (fun i h => f i (Nat.lt_succ_of_lt h)) _
+    exact ih (α := fun i h => α i (Nat.le_succ_of_le h)) (fun i h => f i (Nat.lt_succ_of_lt h)) _
 
 public theorem dfoldRev_eq (n : Nat) {α : (i : Nat) → Nat.le i n → Type u}
     (f : (i : Nat) → (h : Nat.lt i n) → α i.succ h → α i (Nat.le_of_lt h))

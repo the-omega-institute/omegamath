@@ -109,10 +109,6 @@ inductive Empty : Type
 set_option bootstrap.inductiveCheckResultingUniverse false in
 inductive PEmpty : Sort u where
 
-set_option linter.defProp false in
-@[match_pattern] protected def HEq.rfl {α : Sort u} {a : α} : HEq a a := HEq.refl a
-
-
 theorem id_eq (a : α) : Eq (id a) a := Omega.rfl
 
 def Function.comp {α : Sort u} {β : Sort v} {δ : Sort w}
@@ -191,7 +187,7 @@ theorem Bool.or_eq_internalOr : Eq Bool.or Bool.Internal.or := Omega.rfl
 
 theorem Bool.not_eq_internalNot : Eq Bool.not Bool.Internal.not := Omega.rfl
 
-open Bool (or and not)
+open _root_.Omega.Bool (or and not)
 
 def Bool.beq (a b : Bool) : Bool := Bool.casesOn b (Bool.not a) a
 
@@ -351,7 +347,7 @@ theorem instDecidableAnd._proof_1 {p q : Prop} [dp : Decidable p] [dq : Decidabl
         b (fun _ hq both => hq (And.right both)) And.intro)
   reflect _ _ (@Decidable.reflects_decide p dp) (@Decidable.reflects_decide q dq)
 
-@[local instance, instance_reducible] def instDecidableAnd {p q : Prop} [dp : Decidable p] [dq : Decidable q] : Decidable (And p q) :=
+@[instance_reducible, local instance] def instDecidableAnd {p q : Prop} [dp : Decidable p] [dq : Decidable q] : Decidable (And p q) :=
   Decidable.intro (Bool.and (@Decidable.decide p dp) (@Decidable.decide q dq)) instDecidableAnd._proof_1
 
 end Omega
@@ -417,15 +413,15 @@ attribute [local instance] Omega.instMulNat Omega.instNatPowNat
 port_definition instDecidableEqNat with_native_code
 attribute [local instance] Omega.instDecidableEqNat
 
-@[local instance, instance_reducible] def instLENat : LE Nat := LE.mk Nat.le
-@[local instance, instance_reducible] def instLTNat : LT Nat := LT.mk Nat.lt
+@[instance_reducible, local instance] def instLENat : LE Nat := LE.mk Nat.le
+@[instance_reducible, local instance] def instLTNat : LT Nat := LT.mk Nat.lt
 
-@[local instance, instance_reducible] def Nat.decLe (n m : Nat) : Decidable (@LE.le Nat instLENat n m) :=
+@[instance_reducible, local instance] def Nat.decLe (n m : Nat) : Decidable (@LE.le Nat instLENat n m) :=
   Decidable.intro (Nat.ble n m)
     (Bool.casesOn (motive := fun b => Eq (Nat.ble n m) b → Bool.Reflects b (Nat.le n m)) (Nat.ble n m)
       (fun e h => Bool.ne_false_of_eq_true (Nat.ble_eq_true_of_le h) e) Nat.le_of_ble_eq_true Omega.rfl)
 
-@[local instance, instance_reducible] def Nat.decLt (n m : Nat) : Decidable (@LT.lt Nat instLTNat n m) := Nat.decLe (Nat.succ n) m
+@[instance_reducible, local instance] def Nat.decLt (n m : Nat) : Decidable (@LT.lt Nat instLTNat n m) := Nat.decLe (Nat.succ n) m
 
 end Omega
 
@@ -592,7 +588,7 @@ port_structural_code List.foldl on_arg 5 using
     (fun x tail => Omega.List.foldl f (f acc x) tail)
 port_definition List.lengthTRAux.match_1 with_native_code
 port_structural_code List.lengthTRAux on_arg 2 using
-  fun {α} xs acc => Omega.List.casesOn (motive := fun _ => Omega.Nat) xs acc
+  fun {α} (xs : Omega.List α) acc => Omega.List.casesOn (motive := fun _ => Omega.Nat) xs acc
     (fun _ tail => Omega.List.lengthTRAux tail (Omega.Nat.succ acc))
 
 namespace Omega.List

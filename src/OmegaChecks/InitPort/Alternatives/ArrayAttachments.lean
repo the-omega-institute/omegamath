@@ -154,7 +154,7 @@ public theorem List.sizeOf_lt_of_mem : type_of% @_root_.List.sizeOf_lt_of_mem :=
     exact Nat.lt_trans ih (Nat.lt_add_of_pos_left
       (Nat.lt_of_lt_of_eq (Nat.zero_lt_succ _) (Nat.add_comm (sizeOf b) 1)))
 
-@[expose] public def List.sizeOf_get._f : type_of% @_root_.List.sizeOf_get._f := by
+public abbrev List.sizeOf_get._f : type_of% @_root_.List.sizeOf_get._f := by
   intro α inst xs table i
   match xs, i with
   | a :: xs, ⟨0, _⟩ =>

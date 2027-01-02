@@ -360,7 +360,7 @@ public theorem dfold_congr._proof_6 {n m : Nat} (_ : Eq n m) (i : Nat) (h : Nat.
 public theorem dfold_congr._proof_8 {n m : Nat} (_ : Eq n m) : Nat.le 0 n := Nat.zero_le _
 public theorem dfold_congr._proof_10 {n m : Nat} (w : Eq n m) (i : Nat) (h : Nat.le i m) : Nat.le i n :=
   Eq.subst (motive := fun k => Nat.le i k) w.symm h
-public theorem dfoldRev_congr._proof_4 {n m : Nat} : Nat.le n n := Nat.le_refl _
+public theorem dfoldRev_congr._proof_4 {n : Nat} : {m : Nat} → Nat.le n n := Nat.le_refl _
 public theorem dfold_add._proof_8 {n m : Nat} (i : Nat) (h : Nat.lt i (Nat.add n m)) : Nat.le i (Nat.add n m) :=
   Nat.le_of_lt h
 public theorem dfold_add._proof_10 {n m : Nat} (i : Nat) (h : Nat.lt i (Nat.add n m)) : Nat.le i.succ (Nat.add n m) := h

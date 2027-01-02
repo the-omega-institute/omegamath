@@ -72,6 +72,8 @@ public def natPrimitives := #[
   `dite, `Decidable.decide, `Decidable.reflects_decide, `Decidable.casesOn, `Decidable.intro, `Decidable.rec, `Eq, `Eq.casesOn, `Eq.recOn, `Eq.ndrec,
   `Eq.ndrec_symm, `Eq.rec, `Eq.refl, `Eq.subst, `Eq.symm, `Eq.trans, `False, `False.casesOn,
   `False.rec, `HAdd, `HAdd.hAdd, `HAdd.mk, `HAdd.rec, `HEq, `HEq.casesOn, `HEq.rec, `HEq.refl,
+  -- The induction elaborator constructs this reflexivity alias by its literal name.
+  `HEq.rfl,
   `Nat.ble, `Nat.ble._f, `Nat.ble.match_1,
   `Nat, `Nat.add, `Nat.add._f, `Nat.add.match_1, `Nat.below, `Nat.beq, `Nat.beq._f,
   `Nat.beq.match_1, `Nat.brecOn, `Nat.brecOn.go, `Nat.casesOn, `Nat.decEq, `Nat.decEq._proof_1,

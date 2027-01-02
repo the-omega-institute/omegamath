@@ -16,7 +16,7 @@ import OmegaInit.Data.List.TakeDrop
 import OmegaInit.Data.Order.Lemmas
 
 /-- Keep the pinned emptiness decision available to the specializing compiler at this module. -/
-@[noinline] private def Omega.Array.extremaDecideEmpty {α : Type u} (xs : Omega.Array α) :=
+@[instance_reducible, noinline] private def Omega.Array.extremaDecideEmpty {α : Type u} (xs : Omega.Array α) :=
   Omega.Array.instDecidableEqEmp xs
 
 private theorem Omega.Array.extremaDecideEmpty_eq :

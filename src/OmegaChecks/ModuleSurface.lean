@@ -628,7 +628,7 @@ private def checkPinnedGrammar (env : Environment) (owner : Name) (idx : ModuleI
   let mod := counterpart owner
   let pinned ← importModules #[{module := mod, importAll := true}] {} (level := .private)
   let some orig := pinned.getModuleIdx? mod | throw <| IO.userError "missing pinned grammar"
-  let parsers := Parser.parserExtension.ext
+  let _parsers := Parser.parserExtension.ext
   let macros := Elab.macroAttribute.ext.ext
   for level in #[OLeanLevel.exported, .server, .private] do
     if #[`Init.Data.List.Notation, `Init.Data.Array.Basic, `Init.GetElem, `Init.Control.Basic].contains mod then

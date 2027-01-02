@@ -22,7 +22,7 @@ namespace Omega.Nat
 
 /-- The reducible recursion step uses the decrease theorem at its current argument. -/
 public abbrev log2_terminates._f (x : Nat) :
-    ∀ (f : Nat.below (motive := fun n => Nat.le 2 n → Nat.lt (Nat.div n 2) n) x),
+    (f : Nat.below (motive := fun n => Nat.le 2 n → Nat.lt (Nat.div n 2) n) x) →
       Nat.le 2 x → Nat.lt (Nat.div x 2) x := fun _ => log2_terminates x
 
 end Omega.Nat

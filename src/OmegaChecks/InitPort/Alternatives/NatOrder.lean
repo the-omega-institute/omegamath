@@ -278,17 +278,17 @@ public theorem Nat.anyLTTR_eq_true : type_of% @_root_.Nat.anyLTTR_eq_true := by
 namespace Runtime
 
 public def Nat.decidableBallLTTR : type_of% @_root_.Nat.decidableBallLTTR :=
-  fun n P inst => decidable_of_iff (_root_.Nat.allLTTR n (fun i h => decide (P i h)) = true)
+  fun n P _inst => decidable_of_iff (_root_.Nat.allLTTR n (fun i h => decide (P i h)) = true)
     (_root_.Nat.allLTTR_eq_true.trans ⟨fun all i h => of_decide_eq_true (all i h),
       fun all i h => decide_eq_true (all i h)⟩)
 
 public def Nat.decidableExistsLTTR : type_of% @_root_.Nat.decidableExistsLTTR :=
-  fun {p} inst n => decidable_of_iff (_root_.Nat.anyLTTR n (fun i _ => decide (p i)) = true)
+  fun {p} _inst n => decidable_of_iff (_root_.Nat.anyLTTR n (fun i _ => decide (p i)) = true)
     (_root_.Nat.anyLTTR_eq_true.trans ⟨fun ⟨i, h, yes⟩ => ⟨i, h, of_decide_eq_true yes⟩,
       fun ⟨i, h, yes⟩ => ⟨i, h, decide_eq_true yes⟩⟩)
 
 public def Nat.decidableExistsLT'TR : type_of% @_root_.Nat.decidableExistsLT'TR :=
-  fun {k p} inst => decidable_of_iff (_root_.Nat.anyLTTR k (fun i h => decide (p i h)) = true)
+  fun {k p} _inst => decidable_of_iff (_root_.Nat.anyLTTR k (fun i h => decide (p i h)) = true)
     (_root_.Nat.anyLTTR_eq_true.trans ⟨fun ⟨i, h, yes⟩ => ⟨i, h, of_decide_eq_true yes⟩,
       fun ⟨i, h, yes⟩ => ⟨i, h, decide_eq_true yes⟩⟩)
 
@@ -372,7 +372,7 @@ public theorem Nat.min_eq_zero_iff : type_of% @_root_.Nat.min_eq_zero_iff := by
     · exact Nat.zero_min _
     · exact Nat.min_zero _
 
-public theorem Nat.add_eq_zero : type_of% @_root_.Nat.add_eq_zero := by
+public theorem Nat.add_eq_zero : type_of% @_root_.Nat.add_eq_zero_iff := by
   exact _root_.Nat.add_eq_zero_iff
 
 public theorem Nat.le_iff_lt_add_one : type_of% @_root_.Nat.le_iff_lt_add_one := by
