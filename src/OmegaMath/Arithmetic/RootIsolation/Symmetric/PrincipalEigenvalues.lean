@@ -50,9 +50,10 @@ open CoeffList (Counts)
 open CommRingOps (Divides)
 open Determinant (charpoly removeIndex removeIndices Removable skip skip_lt)
 open RangeMatrix (SymmetricFor IsSymmetric isSymmetric_iff_symmetricFor_one)
-open RatioPolynomial (Below AtMost InterlacesWeakly SplitsOverReals polynomials polynomialsLaws
+open RatioPolynomial (Below InterlacesWeakly SplitsOverReals polynomials polynomialsLaws
   pairwise_repeatedRoots)
 open RatioInterval.Sequence (RealNumber)
+open RatioInterval.Sequence.RealNumber (AtMost)
 
 /-- A principal submatrix of a matrix that is symmetric for weights is symmetric for the remaining
 weights. -/

@@ -137,6 +137,14 @@ theorem trace_matrixValue_of_rootProduct (m : Nat → Nat → A) (L : List A)
     (law.trans (trace_matrixValue_diagonal law L.length d p)
       (sum_members law L (eval r.toCommSemiringOps p)))
 
+/-- The product with a diagonal matrix multiplies each column by the entry of the diagonal. -/
+theorem product_diagonal (n : Nat) (m : Nat → Nat → A) (d : Nat → A) (i : Nat) {j : Nat}
+    (hj : Nat.lt j n) : r.eqv (product r n m (diagonal r d) i j) (r.mul (m i j) (d j)) :=
+  law.trans (RangeRing.sum_congr r law _ _ (fun k => law.trans
+      (law.mul_congr (law.refl (m i k)) (pick_eq_mul law (d k) k j))
+      (law.symm (law.mul_assoc (m i k) (d k) (identity r k j)))) n)
+    (Determinant.product_identity law n (fun i k => r.mul (m i k) (d k)) i hj)
+
 end Diagonal
 
 /-! ### Matrices over two rings -/
