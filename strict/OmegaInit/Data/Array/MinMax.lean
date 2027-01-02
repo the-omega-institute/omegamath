@@ -11,7 +11,7 @@ import OmegaInit.Data.List.Lemmas
 import OmegaInit.Data.List.MinMax
 public import OmegaInit.Data.Order.Classes
 import OmegaInit.Data.Array.Bootstrap
-import OmegaInit.Data.Array.DecidableEq
+public import OmegaInit.Data.Array.DecidableEq
 import OmegaInit.Data.List.TakeDrop
 import OmegaInit.Data.Order.Lemmas
 

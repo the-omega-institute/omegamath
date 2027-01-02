@@ -28,7 +28,7 @@ public instance instIsCharPIntOfNatNat : IsCharP Int Nat.zero :=
       (fun h => Int.ofNat_inj.mpr ((Nat.mod_zero x).symm.trans (h.trans (Nat.mod_zero y))))
 
 public instance instNoNatZeroDivisorsInt : NoNatZeroDivisors Int :=
-  NoNatZeroDivisors.mk fun k _ _ hk h =>
+  NoNatZeroDivisors.mk fun _ _ _ hk h =>
     Int.eq_of_mul_eq_mul_left (fun e => hk (Int.ofNat_inj.mp e)) h
 
 end Omega.Lean.Grind

@@ -115,7 +115,7 @@ namespace Omega.Std.PRange.UpwardEnumerable
 private theorem lawfulOrder {α : Type u} [s : Omega.LT α] [w : Omega.LE α] [UpwardEnumerable α]
     [LawfulUpwardEnumerable α] [LawfulUpwardEnumerableLT α] [LawfulUpwardEnumerableLE α] :
     Omega.Std.LawfulOrderLT α where
-  lt_iff a b := Iff.intro
+  lt_iff a _ := Iff.intro
     (fun h => And.intro ((UpwardEnumerable.le_iff).mpr (UpwardEnumerable.le_of_lt ((UpwardEnumerable.lt_iff).mp h)))
       (fun ba => UpwardEnumerable.not_ge_of_lt ((UpwardEnumerable.lt_iff).mp h) ((UpwardEnumerable.le_iff).mp ba)))
     (fun h => (UpwardEnumerable.lt_iff).mpr (UpwardEnumerable.lt_of_le_of_ne ((UpwardEnumerable.le_iff).mp h.left) (fun eq =>

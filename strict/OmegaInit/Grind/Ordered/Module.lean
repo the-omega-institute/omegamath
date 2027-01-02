@@ -17,7 +17,7 @@ port_prop_record Lean.Grind.OrderedAdd
 port_prop_record Lean.Grind.ExistsAddOfLT
 
 namespace Omega.Lean.Grind.OrderedAdd
-open Std AddCommMonoid
+open _root_.Omega.Std AddCommMonoid
 variable {M : Type u} [LE M] [IsPreorder M] [AddCommMonoid M] [OrderedAdd M]
 
 public theorem add_le_right_iff {a b : M} (c : M) :
@@ -29,7 +29,7 @@ end Omega.Lean.Grind.OrderedAdd
 port_proof Lean.Grind.OrderedAdd.add_le_left
 port_proof Lean.Grind.OrderedAdd.add_le_right
 namespace Omega.Lean.Grind.OrderedAdd
-open Std
+open _root_.Omega.Std
 variable {M : Type u} [LE M] [IsPreorder M] [AddCommMonoid M] [OrderedAdd M]
 
 public theorem add_le_add {a b c d : M} (hab : LE.le a b) (hcd : LE.le c d) :
