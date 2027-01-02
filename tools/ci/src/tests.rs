@@ -1675,7 +1675,7 @@ fn initport_native_payload_has_capacity_for_the_full_generated_consumer() -> Res
 }
 
 #[test]
-fn comparison_upload_can_carry_a_hosted_sibling_without_another_download() -> Result<()> {
+fn hosted_sibling_requires_a_supported_parent_and_the_same_producer() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let producer = json!({"sha":SHA});
     let receipt = serde_json::to_vec(&json!({"request":{"source":SHA}}))?;
@@ -1692,17 +1692,74 @@ fn comparison_upload_can_carry_a_hosted_sibling_without_another_download() -> Re
             ("hosted/payload.tar.gz", payload),
         ]);
         assert!(cache::extract_product_bundle(&raw, &producer, &tmp.path().join("denied"), "native").is_err());
-        let path = tmp.path().join(name);
-        let ((_, root), hosted) = cache::extract_product_bundle(&raw, &producer, &path, "comparison")?;
-        assert_eq!(root["request"]["source"], SHA);
-        assert_eq!(fs::read(path.join("payload.tar.gz"))?, b"comparison");
-        assert_eq!(hosted.is_some(), accepted, "{name}");
-        if let Some(hosted) = hosted {
-            assert_eq!(hosted["source"], SHA);
-            assert_eq!(hosted["receipt_sha256"], format!("{:x}", Sha256::digest(&receipt)));
-            assert_eq!(fs::read(path.join("hosted/payload.tar.gz"))?, b"hosted");
+        for profile in ["comparison", "strict-isolated"] {
+            let path = tmp.path().join(format!("{profile}-{name}"));
+            let ((_, root), hosted) = cache::extract_product_bundle(&raw, &producer, &path, profile)?;
+            assert_eq!(root["request"]["source"], SHA);
+            assert_eq!(fs::read(path.join("payload.tar.gz"))?, b"comparison");
+            assert_eq!(hosted.is_some(), accepted, "{profile} {name}");
+            if let Some(hosted) = hosted {
+                assert_eq!(hosted["source"], SHA);
+                assert_eq!(hosted["receipt_sha256"], format!("{:x}", Sha256::digest(&receipt)));
+                assert_eq!(fs::read(path.join("hosted/payload.tar.gz"))?, b"hosted");
+            }
         }
+        assert!(cache::extract_product_bundle(&raw, &producer, &tmp.path().join("denied-prelude"), "strict").is_err());
     }
+    let missing = archive(&producer, &[
+        ("receipt.json", &receipt),
+        ("payload.tar.gz", b"strict"),
+        ("hosted/receipt.json", &receipt),
+    ]);
+    let path = tmp.path().join("strict-with-incomplete-hosted-child");
+    let ((_, root), hosted) = cache::extract_product_bundle(&missing, &producer, &path, "strict-isolated")?;
+    assert_eq!(root["request"]["source"], SHA);
+    assert_eq!(fs::read(path.join("payload.tar.gz"))?, b"strict");
+    assert!(hosted.is_none());
+    let unknown = archive(&producer, &[
+        ("receipt.json", &receipt),
+        ("payload.tar.gz", b"strict"),
+        ("hosted/unrecognized", b"unrecognized"),
+    ]);
+    assert!(cache::extract_product_bundle(&unknown, &producer, &tmp.path().join("unknown"), "strict-isolated").is_err());
+    Ok(())
+}
+
+#[test]
+fn strict_hosted_publication_preserves_the_parent_when_the_child_is_unavailable() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let env = cache_env(tmp.path());
+    let key = "9".repeat(64);
+    let bundle = tmp.path().join("strict-isolated");
+    let child = bundle.join("hosted");
+    fs::create_dir_all(&child)?;
+    fs::write(bundle.join("receipt.json"), json!({
+        "request": {"source": SHA, "input_sha256": key},
+    }).to_string())?;
+    fs::write(bundle.join("payload.tar.gz"), b"parent payload")?;
+    fs::write(child.join("payload.tar.gz"), b"child payload")?;
+    let child_receipt = child.join("receipt.json");
+    fs::write(&child_receipt, json!({
+        "request": {"source": HEAD, "input_sha256": "7".repeat(64)},
+    }).to_string())?;
+
+    cache::prepare_product(&env, "strict-isolated", &key, &bundle)?;
+    assert!(!bundle.join("producer.json").exists());
+    let announced = fs::read_to_string(tmp.path().join("output"))?;
+    let parent_only = announced.lines().find_map(|line| line.strip_prefix("path=")).unwrap();
+    let parent_only = Path::new(parent_only);
+    assert_ne!(parent_only, bundle);
+    assert_eq!(fs::read(parent_only.join("payload.tar.gz"))?, b"parent payload");
+    assert!(!parent_only.join("hosted").exists());
+    assert!(child_receipt.is_file());
+
+    fs::write(&child_receipt, json!({
+        "request": {"source": SHA, "input_sha256": "7".repeat(64)},
+    }).to_string())?;
+    cache::prepare_product(&env, "strict-isolated", &key, &bundle)?;
+    assert!(fs::read_to_string(tmp.path().join("output"))?
+        .contains(&format!("name=omega-compiler-strict-isolated-v1-{key}")));
+    assert_eq!(fs::read(child.join("payload.tar.gz"))?, b"child payload");
     Ok(())
 }
 

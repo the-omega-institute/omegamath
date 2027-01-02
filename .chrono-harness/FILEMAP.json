@@ -48044,6 +48044,18 @@
         {
           "kind": "test-execution",
           "to": "test:omega-audit"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/probes.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/portable.rs"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:src/OmegaChecks/Interface/Equations.lean"
         }
       ],
       "verification": {
@@ -48069,6 +48081,10 @@
         {
           "kind": "test-execution",
           "to": "test:initport-tests"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/strict_cache.rs"
         }
       ],
       "verification": {
