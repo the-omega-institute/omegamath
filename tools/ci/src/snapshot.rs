@@ -6,10 +6,38 @@ use vstd::prelude::*;
 
 verus! {
 
-pub fn may_publish(repository: bool, dev: bool, event: bool, full_success: bool) -> (ok: bool)
-    ensures ok == (repository && dev && event && full_success),
+pub fn may_publish(repository: bool, dev: bool, event: bool, full: bool, affected: bool) -> (ok: bool)
+    ensures ok == (repository && dev && event && (full || affected)),
 {
-    repository && dev && event && full_success
+    repository && dev && event && (full || affected)
+}
+
+// `stem` is the path of an output up to the first dot of its file name.
+pub fn output_of(stem: &[u8], module: &[u8]) -> (own: bool)
+    ensures own == (module.len() < stem.len() && stem@[stem.len() - module.len() - 1] == 47
+        && stem@.subrange(stem.len() - module.len(), stem.len() as int) == module@),
+{
+    if module.len() >= stem.len() { return false; }
+    let start = stem.len() - module.len();
+    if stem[start - 1] != b'/' { return false; }
+    let mut i = 0usize;
+    while i < module.len()
+        invariant i <= module.len(), start + module.len() == stem.len(),
+            forall|j: int| 0 <= j < i ==> stem@[start + j] == #[trigger] module@[j],
+        decreases module.len() - i,
+    {
+        if stem[start + i] != module[i] {
+            proof {
+                let tail = stem@.subrange(start as int, stem.len() as int);
+                assert(tail[i as int] == stem@[start + i]);
+                assert(tail[i as int] != module@[i as int]);
+            }
+            return false;
+        }
+        i += 1;
+    }
+    assert(stem@.subrange(start as int, stem.len() as int) =~= module@);
+    true
 }
 
 pub fn accepts_origin(format: bool, source: bool, run: u64, attempt: u64, key: bool) -> (ok: bool)
@@ -69,8 +97,6 @@ use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 #[cfg(not(verus_keep_ghost))]
 pub const ARCHIVE: &str = "omegamath-ci-linux-x86_64.zip";
 #[cfg(not(verus_keep_ghost))]
-pub const ARTIFACT_PREFIX: &str = "omega-ci-build-";
-#[cfg(not(verus_keep_ghost))]
 const SCHEMA: &str = "omega-ci-build/linux-x86_64/v1";
 #[cfg(not(verus_keep_ghost))]
 const ROOTS: [&str; 3] = [
@@ -80,6 +106,9 @@ const ROOTS: [&str; 3] = [
 ];
 #[cfg(not(verus_keep_ghost))]
 const REPORTS: &str = ".lake/build/omega-checks";
+// The more specific source directory comes first.
+#[cfg(not(verus_keep_ghost))]
+const LEAN_ROOTS: [&str; 4] = ["checks/mathlib/src/", "checks/mathlib/", "src/", "strict/"];
 #[cfg(not(verus_keep_ghost))]
 const MAX_ZIP: u64 = (2 << 30) - 1; // A GitHub Release asset must be under 2 GiB.
 #[cfg(not(verus_keep_ghost))]
@@ -132,6 +161,10 @@ impl Origin {
 
 #[cfg(not(verus_keep_ghost))]
 type Reader = ZipArchive<BufReader<fs::File>>;
+
+// The archive, whether its Cargo outputs fit the checkout, and the producing commit.
+#[cfg(not(verus_keep_ghost))]
+type Found = (Reader, bool, String);
 
 // verus-boundary ff97231a5a26f3c8219b40569f0e026c5226772444e2a63e324fc3d54f6da30b Opens a bounded ZIP and reads its directory and producer metadata.
 #[cfg(not(verus_keep_ghost))]
@@ -249,10 +282,11 @@ fn add_tree(
     Ok(())
 }
 
-// verus-boundary 94262adda13b87a740926cc5431a71a603f7c2441a5d42ed56acabb5b84c4b5b Reads workflow inputs and publishes the completed ZIP and its digest.
+// verus-boundary f8310d2a0defba76621d30d140f2755a3eb7347bf1875465b2f70d1ad2dd97b1 Reads workflow inputs and publishes the completed ZIP and its digest.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn pack(root: &Path, path: &Path, env: &Env) -> Result<()> {
     let start = Instant::now();
+    let full = required(env, "OMEGA_FULL_OUTCOME")? == "success";
     ensure!(
         may_publish(
             required(env, "GITHUB_REPOSITORY")? == release::REPO,
@@ -261,10 +295,16 @@ pub(super) fn pack(root: &Path, path: &Path, env: &Env) -> Result<()> {
                 required(env, "GITHUB_EVENT_NAME")?,
                 "push" | "workflow_dispatch"
             ),
-            required(env, "OMEGA_FULL_OUTCOME")? == "success"
+            full,
+            required(env, "OMEGA_AFFECTED_OUTCOME")? == "success"
         ),
-        "only a successful full dev check may stage a CI build"
+        "only a successful dev check may stage a CI build"
     );
+    let build = if full {
+        &release::FULL
+    } else {
+        &release::AFFECTED
+    };
     let origin = Origin {
         source: required(env, "GITHUB_SHA")?.into(),
         run: required(env, "GITHUB_RUN_ID")?.parse()?,
@@ -286,10 +326,13 @@ pub(super) fn pack(root: &Path, path: &Path, env: &Env) -> Result<()> {
     let hash = digest.strip_prefix("sha256:").context("missing SHA-256")?;
     let size = temp.as_file().metadata()?.len();
     temp.persist(path)?;
+    if !full {
+        fs::write(path.with_extension("json"), origin.comment())?;
+    }
     append(
         env,
         "GITHUB_OUTPUT",
-        &format!("artifact={ARTIFACT_PREFIX}{}-{hash}", origin.attempt),
+        &format!("{}={}{}-{hash}", build.output, build.prefix, origin.attempt),
     )?;
     println!(
         "Staged {count} CI files, {bytes} bytes into {size} bytes, {digest}, {:?}",
@@ -298,11 +341,12 @@ pub(super) fn pack(root: &Path, path: &Path, env: &Env) -> Result<()> {
     Ok(())
 }
 
-// verus-boundary 31f3c8453aff94aa9bc7ccfe0ba5f38893037938732ed19112cd1cfed85647d7 Decodes ZIP paths, modes and sizes and copies admitted files to staging.
+// verus-boundary 9a12e51fa0b984651c48da8e4c6a25adc97b9e80476f74d6ee70a987633cb99d Decodes ZIP paths, modes and sizes and copies admitted files to staging.
 #[cfg(not(verus_keep_ghost))]
-fn extract(mut zip: Reader, dest: &Path, cargo: bool) -> Result<()> {
+fn extract(mut zip: Reader, dest: &Path, cargo: bool, deleted: &[String]) -> Result<()> {
     ensure!(!zip.has_duplicate_names(), "duplicate ZIP entries");
     let mut used = 0;
+    let mut stale = 0;
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i)?;
         let path = entry.enclosed_name().context("escaping ZIP entry")?;
@@ -321,7 +365,12 @@ fn extract(mut zip: Reader, dest: &Path, cargo: bool) -> Result<()> {
             path.display()
         );
         used += size;
-        if !cargo && path.starts_with(ROOTS[2]) {
+        if path.starts_with(ROOTS[2]) {
+            if !cargo {
+                continue;
+            }
+        } else if of_deleted(&path, deleted) {
+            stale += 1;
             continue;
         }
         let file = dest.join(path);
@@ -342,7 +391,60 @@ fn extract(mut zip: Reader, dest: &Path, cargo: bool) -> Result<()> {
     for dir in roots {
         ensure!(dest.join(dir).is_dir(), "missing CI build root {dir}");
     }
+    if !deleted.is_empty() {
+        println!(
+            "Left out {stale} outputs of {} deleted modules.",
+            deleted.len()
+        );
+    }
     Ok(())
+}
+
+// verus-boundary 50381e37e4205f363b664c58e0700a619d83a96000da67e2a3f131625b32dcab Runs Git between the producing commit and the checkout and maps deleted source files to module paths.
+#[cfg(not(verus_keep_ghost))]
+fn deleted_modules(run: &mut Run<'_>, source: &str) -> Result<Vec<String>> {
+    let paths = checked(
+        run,
+        Command::new("git").args([
+            "diff",
+            "--no-renames",
+            "--diff-filter=D",
+            "--name-only",
+            "-z",
+            source,
+            "HEAD",
+            "--",
+            "src",
+            "strict",
+            "checks/mathlib",
+        ]),
+        b"",
+    )?;
+    Ok(std::str::from_utf8(&paths)?
+        .split_terminator('\0')
+        .filter_map(|path| path.strip_suffix(".lean"))
+        .map(|path| {
+            LEAN_ROOTS
+                .iter()
+                .find_map(|root| path.strip_prefix(root))
+                .unwrap_or(path)
+                .to_owned()
+        })
+        .collect())
+}
+
+// verus-boundary ec0cee589b7ee2728b0808f417574ba1a4ab2c5645fdc55861e8057d49f3e3a5 Splits an archive path at the first dot of its file name and passes the bytes to output_of.
+#[cfg(not(verus_keep_ghost))]
+fn of_deleted(path: &Path, deleted: &[String]) -> bool {
+    let (Some(path), Some(name)) = (path.to_str(), path.file_name().and_then(|n| n.to_str()))
+    else {
+        return false;
+    };
+    let suffix = name.split_once('.').map_or(0, |(_, rest)| rest.len() + 1);
+    let stem = &path.as_bytes()[..path.len() - suffix];
+    deleted
+        .iter()
+        .any(|module| output_of(stem, module.as_bytes()))
 }
 
 // All untrusted inputs have been checked before moving any files into the checkout.
@@ -371,9 +473,9 @@ fn activate(stage: &Path, root: &Path, cargo: bool) -> Result<()> {
     Ok(())
 }
 
-// Cargo uses mtimes, so its inputs need exact blob identities. Lake rechecks the
-// contents of edited .lean files, but deleted modules must not leave old .oleans.
-// verus-boundary 1b5b25bd0f4364cf26e34d80ae02323108c365275ab34329419fbfc588550b9e Hashes the fixed Git inputs for the full archive and the Lake compiler outputs, with the root Lake settings in place of their blob.
+// Cargo uses mtimes, so its inputs need exact blob identities. Lake compares the contents
+// of the Lean modules, and a restore leaves out the outputs of modules deleted since.
+// verus-boundary e3e4377277de740544ff47117d31b3dd172a383e2ae9b98a3d303f8971d214bb Hashes the fixed Git inputs for the full archive and the Lake compiler outputs, with the root Lake settings in place of their blob.
 #[cfg(not(verus_keep_ghost))]
 fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> {
     let tree = checked(
@@ -412,9 +514,13 @@ fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> 
         .map(|config| format!("lakefile.toml\t{config}"));
     for row in std::str::from_utf8(&tree)?.split_terminator('\0') {
         let (meta, path) = row.split_once('\t').context("invalid git tree entry")?;
-        let input = if path.ends_with(".lean") && meta.starts_with("100644 blob ") {
-            path
-        } else if path == "lakefile.toml" {
+        let module = path.ends_with(".lean")
+            && !path.starts_with("tools/")
+            && meta.starts_with("100644 blob ");
+        if module || path.ends_with(".md") {
+            continue;
+        }
+        let input = if path == "lakefile.toml" {
             config.as_deref().unwrap_or(row)
         } else {
             row
@@ -425,6 +531,7 @@ fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> 
         // The CI driver, InitPort driver, and probe fixtures have independent outputs.
         let cargo = (path.starts_with("tools/ci/") || path.starts_with("tools/initport/"))
             && (path.ends_with(".rs")
+                || path.ends_with(".lean")
                 || path.ends_with("/Cargo.toml")
                 || path.ends_with("/Cargo.lock"))
             || matches!(
@@ -444,71 +551,18 @@ fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> 
     ))
 }
 
-// verus-boundary 18f469a6a92694defb071dac4879f090582ae2b418b5d9498c7e1ca580fe2132 Reads the existing dev cache keys and recomputes their fixed producer inputs before choosing a legacy key.
-#[cfg(not(verus_keep_ghost))]
-fn legacy_key(run: &mut Run<'_>, env: &Env, compiler: &str) -> Result<Option<String>> {
-    let pages = release::api(
-        run,
-        "actions/caches?ref=refs%2Fheads%2Fdev&key=omega-ci-&sort=created_at&direction=desc&per_page=100",
-        &["--paginate", "--slurp"],
-    )?;
-    for page in pages.as_array().context("missing cache pages")? {
-        for cache in page["actions_caches"]
-            .as_array()
-            .context("missing cache list")?
-        {
-            let Some(key) = cache["key"].as_str() else {
-                continue;
-            };
-            let Some(suffix) = key.strip_prefix("omega-ci-") else {
-                continue;
-            };
-            let parts: Vec<_> = suffix.split('-').collect();
-            let [full, source, run_id, attempt] = parts.as_slice() else {
-                continue;
-            };
-            if !accepts_origin(
-                true,
-                policy::hex(source.as_bytes(), 40),
-                run_id.parse().unwrap_or(0),
-                attempt.parse().unwrap_or(0),
-                policy::hex(full.as_bytes(), 64),
-            ) {
-                continue;
-            }
-            let Ok((source_key, source_compiler)) = keys(run, env, source) else {
-                continue;
-            };
-            if source_key == *full && source_compiler == compiler {
-                return Ok(Some(key.to_owned()));
-            }
-        }
-    }
-    Ok(None)
-}
-
-// verus-boundary c008859110c06bec0bd6d8140819828f98832fdc452c19f4a31c3577617a6635 Publishes the compiler archive keys and optional compatible legacy cache identity.
+// verus-boundary ff03d8d97ac247a54938902a741d7b96bf75d1e32ddb17c81f9446d64e65d435 Publishes the two compiler archive keys as step outputs.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn build_key(run: &mut Run<'_>, env: &Env) -> Result<()> {
     let (key, compiler) = keys(run, env, "HEAD")?;
     append(env, "GITHUB_OUTPUT", &format!("key={key}"))?;
     append(env, "GITHUB_OUTPUT", &format!("compiler={compiler}"))?;
-    if env
-        .get("OMEGA_FIND_LEGACY")
-        .is_some_and(|value| value == "true")
-    {
-        match legacy_key(run, env, &compiler) {
-            Ok(Some(legacy)) => append(env, "GITHUB_OUTPUT", &format!("legacy-key={legacy}"))?,
-            Ok(None) => (),
-            Err(error) => eprintln!("Cannot discover compatible legacy cache: {error:#}"),
-        }
-    }
     Ok(())
 }
 
-// verus-boundary f263c2dc84013fd9fa362280bcbcdecd4f0de453ff75da73420a04ed23d54a43 Matches ZIP metadata and digest against the successful Actions run and artifact.
+// verus-boundary d3c7e8dad453aeece7c5b3d87761600ab58358e2ae9845ca3908e48c662cd32f Matches ZIP metadata and digest against the successful Actions run and artifact.
 #[cfg(not(verus_keep_ghost))]
-fn actions(run: &mut Run<'_>, env: &Env, path: &Path, key: &str) -> Result<(Reader, bool)> {
+fn actions(run: &mut Run<'_>, env: &Env, path: &Path, key: &str) -> Result<Found> {
     let (zip, origin) = open(path)?;
     let cargo = origin.key == key;
     if !cargo {
@@ -523,16 +577,18 @@ fn actions(run: &mut Run<'_>, env: &Env, path: &Path, key: &str) -> Result<(Read
             "incompatible CI build"
         );
     }
-    release::check_run(run, origin.run, origin.attempt, &origin.source)?;
-    let name = release::cache_artifact(run, origin.run, origin.attempt)?;
+    let builds = [&release::FULL, &release::AFFECTED];
+    let (build, name) = release::cache_artifact(run, origin.run, origin.attempt, &builds)?;
+    release::check_run(run, origin.run, origin.attempt, &origin.source, build)?;
     let digest = release::digest(path)?;
     let expected = format!(
-        "{ARTIFACT_PREFIX}{}-{}",
+        "{}{}-{}",
+        build.prefix,
         origin.attempt,
         digest.strip_prefix("sha256:").context("missing SHA-256")?
     );
     ensure!(name == expected, "Actions cache digest mismatch");
-    Ok((zip, cargo))
+    Ok((zip, cargo, origin.source))
 }
 
 // verus-boundary 0e451b480b1728235e2567ab802119da92a27e91cf7fa903db518a4d3a42ee86 Streams a size-limited GitHub asset to disk and checks the GitHub digest.
@@ -579,7 +635,7 @@ fn download(run: &mut Run<'_>, env: &Env, asset: &Value, file: &Path, max: u64) 
     Ok(())
 }
 
-// verus-boundary 929311756b365f8c02a909b18f21c7ea394ef7ccdcbb0c9e724cc2e50c478b21 Reads published manifests in date order and validates the matching ZIP against its tag.
+// verus-boundary 66f63210255432049907fe9a8579f13065c12022591f6c1bea721ef4553ece3e Reads published manifests in date order and validates the matching ZIP against its tag.
 #[cfg(not(verus_keep_ghost))]
 fn previous(
     run: &mut Run<'_>,
@@ -587,7 +643,7 @@ fn previous(
     key: &str,
     temp: &Path,
     requested: &str,
-) -> Result<Reader> {
+) -> Result<Found> {
     let pages = release::api(run, "releases?per_page=100", &["--paginate", "--slurp"])?;
     let mut releases = Vec::new();
     for page in pages.as_array().context("missing release pages")? {
@@ -646,12 +702,12 @@ fn previous(
             "release cache and manifest disagree"
         );
         println!("Verified CI cache from {tag} at {source}");
-        return Ok(zip);
+        return Ok((zip, true, origin.source));
     }
     bail!("no compatible published CI cache")
 }
 
-// verus-boundary 9ef82fa567c0d071cc0593411d04ea0794cfe7b15d41e47de79d65665197374f Tries the Actions and release transports and installs a verified build or reports a miss.
+// verus-boundary f9333933643f18b8ac970abc4fe07d77bce756b41c57c36182b999429bf9706f Tries the Actions and release transports and installs a verified build or reports a miss.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn restore(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     let start = Instant::now();
@@ -666,11 +722,12 @@ pub(super) fn restore(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
             }
             actions(run, env, &path, key)
         } else {
-            previous(run, env, key, temp, requested).map(|zip| (zip, true))
+            previous(run, env, key, temp, requested)
         }
-        .and_then(|(zip, cargo)| {
+        .and_then(|(zip, cargo, producer)| {
+            let deleted = deleted_modules(run, &producer)?;
             let stage = tempfile::tempdir_in(root)?;
-            extract(zip, stage.path(), cargo)?;
+            extract(zip, stage.path(), cargo, &deleted)?;
             Ok((stage, cargo))
         });
         match result {

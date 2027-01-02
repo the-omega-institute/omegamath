@@ -906,6 +906,8 @@ fn admission_requires_the_exact_completed_full_job() {
             "skipped cache",
             "duplicate cache",
             "wrong branch",
+            "affected check",
+            "failed run",
         ] {
             let stable = change == "stable";
             let mut env = release_env(stable);
@@ -937,6 +939,12 @@ fn admission_requires_the_exact_completed_full_job() {
                 "missing cache" => job["steps"] = json!([step]),
                 "skipped cache" => job["steps"][1]["conclusion"] = json!("skipped"),
                 "duplicate cache" => job["steps"] = json!([step, cache, cache]),
+                "affected check" => {
+                    for (i, name) in release::AFFECTED.steps.into_iter().enumerate() {
+                        job["steps"][i]["name"] = json!(name);
+                    }
+                }
+                "failed run" => run["conclusion"] = json!("failure"),
                 _ => (),
             }
             let jobs = if change == "duplicate job" {
@@ -1010,6 +1018,11 @@ fn ci_artifact_selects_one_live_digest_from_the_requested_attempt() {
             json!([{"name":"omega-ci-build-2-bad","expired":false}]),
             false,
         ),
+        // A build of an affected check cannot supply a release.
+        (
+            json!([{"name":format!("omega-ci-affected-2-{}", "a".repeat(64)),"expired":false}]),
+            false,
+        ),
     ] {
         let pages = json!([{"artifacts":[{"name":other,"expired":false}]},{"artifacts":matches}]);
         let result = release::cache_artifact(
@@ -1029,8 +1042,10 @@ fn ci_artifact_selects_one_live_digest_from_the_requested_attempt() {
             },
             45,
             2,
+            &[&release::FULL],
         );
-        assert_eq!(result.ok().as_ref(), expected.then_some(&valid));
+        let name = result.ok().map(|(_, name)| name);
+        assert_eq!(name.as_ref(), expected.then_some(&valid));
     }
 }
 
@@ -2390,6 +2405,7 @@ fn snapshot_env(dir: &Path) -> Env {
     env.extend(vars(&[
         ("GITHUB_REF", "refs/heads/dev"),
         ("OMEGA_FULL_OUTCOME", "success"),
+        ("OMEGA_AFFECTED_OUTCOME", "skipped"),
         ("OMEGA_BUILD_KEY", &"d".repeat(64)),
         ("RUNNER_TEMP", dir.to_str().unwrap()),
         ("RUNNER_OS", "Linux"),
@@ -2400,7 +2416,7 @@ fn snapshot_env(dir: &Path) -> Env {
 }
 
 #[test]
-fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
+fn build_key_ignores_modules_and_guides_and_invalidates_changed_inputs() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let env = snapshot_env(tmp.path());
     let key_with = |path: &str, blob: &str, arch: &str, config: &str| -> Result<String> {
@@ -2444,8 +2460,17 @@ fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
     };
     let key = |path: &str, blob: &str, arch: &str| key_with(path, blob, arch, ROOT_CONFIG);
     let lean = key("src/A.lean", SHA, "X64")?;
-    assert_eq!(lean, key("src/A.lean", HEAD, "X64")?);
-    assert_ne!(lean, key("src/B.lean", SHA, "X64")?);
+    for path in [
+        "src/A.lean",
+        "src/B.lean",
+        "strict/OmegaInit/A.lean",
+        "checks/mathlib/src/OmegaMathlib/A.lean",
+        "src/README.md",
+        "src/README.zh-CN.md",
+        "tools/initport/README.md",
+    ] {
+        assert_eq!(lean, key(path, HEAD, "X64")?);
+    }
     assert_ne!(lean, key("src/A.lean", SHA, "ARM64")?);
     for path in [
         "tools/audit/src/main.rs",
@@ -2454,6 +2479,7 @@ fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
         "checks/mathlib/lakefile.toml",
         "checks/mathlib/lake-manifest.json",
         "src/seed.c",
+        "tools/initport/src/Consumer.lean",
     ] {
         assert_ne!(key(path, SHA, "X64")?, key(path, HEAD, "X64")?);
     }
@@ -2473,6 +2499,11 @@ fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
 #[cfg(test)]
 fn snapshot_actions(a: &[String], name: &str) -> Output {
     let route = format!("repos/{REPO}/actions/runs/1");
+    let build = if name.starts_with(release::AFFECTED.prefix) {
+        release::AFFECTED
+    } else {
+        release::FULL
+    };
     assert_eq!(&a[..2], ["gh", "api"]);
     let response = match a[2].strip_prefix(&route).unwrap() {
         "/attempts/2" => {
@@ -2482,8 +2513,7 @@ fn snapshot_actions(a: &[String], name: &str) -> Output {
         }
         "/attempts/2/jobs?per_page=100" => json!([{"jobs":[{"name":"Omega check (push)",
             "head_sha":SHA,"run_id":1,"run_attempt":2,"status":"completed","conclusion":"success",
-            "steps":[{"name":"Run full Omega check","status":"completed","conclusion":"success"},
-                {"name":"Stage Omega CI build for release","status":"completed","conclusion":"success"}]}]}]),
+            "steps":build.steps.map(|name| json!({"name":name,"status":"completed","conclusion":"success"}))}]}]),
         "/artifacts?per_page=100" => json!([{"artifacts":[{"name":name,"expired":false}]}]),
         _ => panic!("unexpected API {a:?}"),
     };
@@ -2491,7 +2521,7 @@ fn snapshot_actions(a: &[String], name: &str) -> Output {
 }
 
 #[test]
-fn only_full_dev_stages_and_actions_restores_compiler_outputs() -> Result<()> {
+fn only_dev_checks_stage_and_actions_restores_compiler_outputs() -> Result<()> {
     use std::os::unix::fs::PermissionsExt;
     let tmp = tempfile::tempdir()?;
     let root = tmp.path().join("producer");
@@ -2516,40 +2546,152 @@ fn only_full_dev_stages_and_actions_restores_compiler_outputs() -> Result<()> {
         ("GITHUB_REF", "refs/heads/feature"),
         ("OMEGA_FULL_OUTCOME", "skipped"),
         ("OMEGA_FULL_OUTCOME", "failure"),
+        ("OMEGA_AFFECTED_OUTCOME", "failure"),
         ("GITHUB_REPOSITORY", "another/fork"),
     ] {
         let mut rejected = env.clone();
         rejected.insert(field.into(), value.into());
+        if field == "OMEGA_AFFECTED_OUTCOME" {
+            rejected.insert("OMEGA_FULL_OUTCOME".into(), "skipped".into());
+        }
         assert!(snapshot::pack(&root, &zip, &rejected).is_err());
         assert!(!zip.exists());
     }
+    for (full, affected, output, prefix) in [
+        ("success", "skipped", "artifact", "omega-ci-build-2-"),
+        ("skipped", "success", "record", "omega-ci-affected-2-"),
+    ] {
+        let mut env = env.clone();
+        env.insert("OMEGA_FULL_OUTCOME".into(), full.into());
+        env.insert("OMEGA_AFFECTED_OUTCOME".into(), affected.into());
+        fs::write(&env["GITHUB_OUTPUT"], "")?;
+        snapshot::pack(&root, &zip, &env)?;
+        assert_eq!(zip.with_extension("json").exists(), full == "skipped");
+        let name = format!("{prefix}{:x}", Sha256::digest(fs::read(&zip)?));
+        assert_eq!(
+            fs::read_to_string(&env["GITHUB_OUTPUT"])?,
+            format!("{output}={name}\n")
+        );
+        let dest = tempfile::tempdir()?;
+        snapshot::restore(
+            &mut |cmd, input| {
+                assert!(input.is_empty());
+                let a = args(cmd);
+                if a[0] == "git" {
+                    return Ok(deleted(&a, ""));
+                }
+                Ok(snapshot_actions(&a, &name))
+            },
+            &env,
+            dest.path(),
+        )?;
+        assert!(fs::read_to_string(&env["GITHUB_OUTPUT"])?.ends_with("source=Actions\n"));
+        for name in &files[..3] {
+            assert_eq!(fs::read_to_string(dest.path().join(name))?, *name);
+        }
+        for name in &files[3..] {
+            assert!(!dest.path().join(name).exists())
+        }
+        assert_eq!(
+            dest.path().join(files[1]).metadata()?.permissions().mode() & 0o777,
+            0o755
+        );
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+fn deleted(a: &[String], paths: &str) -> Output {
+    assert_eq!(
+        a,
+        [
+            "git",
+            "diff",
+            "--no-renames",
+            "--diff-filter=D",
+            "--name-only",
+            "-z",
+            SHA,
+            "HEAD",
+            "--",
+            "src",
+            "strict",
+            "checks/mathlib",
+        ]
+    );
+    ok(paths)
+}
+
+#[test]
+fn restored_builds_leave_out_every_output_of_deleted_modules() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let env = snapshot_env(tmp.path());
+    let root = tmp.path().join("producer");
+    let zip = tmp.path().join(snapshot::ARCHIVE);
+    let stale = [
+        ".lake/build/omega-strict/lib/lean/OmegaMath/A/Gone.olean",
+        ".lake/build/omega-strict/lib/lean/OmegaMath/A/Gone.olean.private",
+        ".lake/build/omega-strict/lib/lean/OmegaMath/A/Gone.trace",
+        ".lake/build/omega-common/ir/OmegaMath/A/Gone.c.o.export",
+        "checks/mathlib/.lake/build/lib/lean/OmegaMath/A/Gone.ilean",
+        ".lake/build/omega-strict/lib/lean/OmegaInit/Old.olean",
+        "checks/mathlib/.lake/build/lib/lean/OmegaMathlib/Old.olean",
+        "checks/mathlib/.lake/build/lib/lean/ProductCorrespondence.olean",
+    ];
+    let current = [
+        ".lake/build/omega-strict/lib/lean/OmegaMath/A.olean",
+        ".lake/build/omega-strict/lib/lean/OmegaMath/A/GoneToo.olean",
+        ".lake/build/omega-strict/lib/lean/OmegaMath/A/Gone/Kept.olean",
+        "checks/mathlib/.lake/build/lib/lean/OmegaMath/B.olean",
+        "tools/ci/target/OmegaMath/A/Gone.d",
+    ];
+    for name in stale.iter().chain(&current) {
+        let path = root.join(name);
+        fs::create_dir_all(path.parent().unwrap())?;
+        fs::write(&path, name)?;
+    }
+    fs::write(&env["GITHUB_OUTPUT"], "")?;
     snapshot::pack(&root, &zip, &env)?;
     let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
     let artifact = output.trim().strip_prefix("artifact=").unwrap();
-    assert_eq!(
-        artifact,
-        format!("omega-ci-build-2-{:x}", Sha256::digest(fs::read(&zip)?))
-    );
-    let dest = tempfile::tempdir()?;
-    snapshot::restore(
-        &mut |cmd, input| {
-            assert!(input.is_empty());
-            Ok(snapshot_actions(&args(cmd), artifact))
-        },
-        &env,
-        dest.path(),
-    )?;
-    assert!(fs::read_to_string(&env["GITHUB_OUTPUT"])?.ends_with("source=Actions\n"));
-    for name in &files[..3] {
-        assert_eq!(fs::read_to_string(dest.path().join(name))?, *name);
+    for diff in [
+        Some(
+            "src/OmegaMath/A/Gone.lean\0strict/OmegaInit/Old.lean\0src/README.md\0\
+             checks/mathlib/src/OmegaMathlib/Old.lean\0checks/mathlib/ProductCorrespondence.lean\0",
+        ),
+        None,
+    ] {
+        let dest = tempfile::tempdir()?;
+        fs::write(&env["GITHUB_OUTPUT"], "")?;
+        snapshot::restore(
+            &mut |cmd, _| {
+                let a = args(cmd);
+                if a[0] == "git" {
+                    return Ok(diff.map_or_else(failure, |paths| deleted(&a, paths)));
+                }
+                if a[2].contains("/releases?") {
+                    return Ok(ok("[[]]"));
+                }
+                Ok(snapshot_actions(&a, artifact))
+            },
+            &env,
+            dest.path(),
+        )?;
+        let result = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
+        // Without the history the deleted modules are unknown, so nothing is restored.
+        let source = if diff.is_some() { "Actions" } else { "cold" };
+        assert_eq!(result, format!("source={source}\n"));
+        for name in stale {
+            assert!(!dest.path().join(name).exists(), "{name}");
+        }
+        for name in current {
+            assert_eq!(dest.path().join(name).exists(), diff.is_some(), "{name}");
+        }
     }
-    for name in &files[3..] {
-        assert!(!dest.path().join(name).exists())
+    assert!(snapshot::output_of(b"x/a", b"a"));
+    for stem in ["a", "/", "xa", "x/b"] {
+        assert!(!snapshot::output_of(stem.as_bytes(), b"a"));
     }
-    assert_eq!(
-        dest.path().join(files[1]).metadata()?.permissions().mode() & 0o777,
-        0o755
-    );
     Ok(())
 }
 
@@ -2582,37 +2724,6 @@ fn actions_restores_only_lake_outputs_when_cargo_sources_change() -> Result<()> 
     let old_key = key(&env, "100644", SHA)?;
     let current_key = key(&env, "100644", HEAD)?;
     assert_ne!(old_key, current_key);
-    env.insert("OMEGA_FIND_LEGACY".into(), "true".into());
-    fs::write(&env["GITHUB_OUTPUT"], "")?;
-    let legacy = format!("omega-ci-{old_key}-{SHA}-1-2");
-    snapshot::build_key(
-        &mut |cmd, _| {
-            let a = args(cmd);
-            if a[0] == "gh" {
-                assert!(a[2].contains("actions/caches?ref=refs%2Fheads%2Fdev"));
-                assert_eq!(&a[3..], ["--paginate", "--slurp"]);
-                return Ok(ok(json!([{"actions_caches":[
-                    {"key":"omega-ci-v2-irrelevant"},
-                    {"key":format!("omega-ci-{current_key}-{SHA}-1-1")},
-                    {"key":legacy}
-                ]}])
-                .to_string()));
-            }
-            let cargo_blob = match a[3].as_str() {
-                "HEAD" => HEAD,
-                SHA => SHA,
-                _ => panic!("unexpected build input: {a:?}"),
-            };
-            Ok(ok(format!(
-                "100644 blob {SHA}\tlean-toolchain\0\
-                 100644 blob {cargo_blob}\ttools/initport/src/build.rs\0"
-            )))
-        },
-        &env,
-    )?;
-    let output = fs::read_to_string(&env["GITHUB_OUTPUT"])?;
-    assert!(output.ends_with(&format!("legacy-key={legacy}\n")));
-    env.remove("OMEGA_FIND_LEGACY");
     env.insert("OMEGA_BUILD_KEY".into(), old_key);
     let root = tmp.path().join("producer");
     for name in [
@@ -2638,6 +2749,9 @@ fn actions_restores_only_lake_outputs_when_cargo_sources_change() -> Result<()> 
             &mut |cmd, input| {
                 assert!(input.is_empty());
                 let a = args(cmd);
+                if a[0] == "git" && a[1] == "diff" {
+                    return Ok(deleted(&a, ""));
+                }
                 if a[0] == "git" {
                     let (mode, cargo_blob) = match a[3].as_str() {
                         SHA => ("100644", SHA),
@@ -2775,6 +2889,9 @@ fn release_fallback_is_pinned_and_rejects_inconsistent_or_missing_assets() -> Re
                     return Ok(ok(""));
                 }
                 assert!(stdin.is_empty());
+                if a[0] == "git" {
+                    return Ok(deleted(&a, ""));
+                }
                 if a[2].contains("/actions/") {
                     assert!(!scenario.starts_with("required"));
                     return Ok(snapshot_actions(
@@ -2880,6 +2997,9 @@ fn rejected_entries_never_leave_partial_compiler_outputs() -> Result<()> {
         snapshot::restore(
             &mut |cmd, _| {
                 let a = args(cmd);
+                if a[0] == "git" {
+                    return Ok(deleted(&a, ""));
+                }
                 if a[2].contains("/releases?") {
                     releases = true;
                     return Ok(ok("[[]]"));
