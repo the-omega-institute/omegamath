@@ -103,6 +103,9 @@ private def audit (roots : List String) (path label : String) (modules : List St
   let imports := roots.toArray.map fun name => { module := name.toName : Import }
   let env ← importModules imports {}
   let publicStrict ← importBasis env
+  for loaded in [env, publicStrict] do
+    for name in loaded.allImportedModuleNames, data in loaded.header.moduleData do
+      IO.ofExcept (OmegaChecks.StoredData.check name #[data])
   checkLayers env
   OmegaChecks.InitPort.NativeQuot.checkSupport env
   OmegaChecks.InitPort.NativeQuot.checkSupport publicStrict .exported

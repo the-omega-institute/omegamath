@@ -2,6 +2,7 @@ import Lean
 import OmegaChecks.AuditCache
 import OmegaChecks.InitPort.NativeQuot
 import OmegaChecks.InitPort.UnsafeRuntime
+import OmegaChecks.StoredData
 
 /-!
 # Records of checked modules
@@ -24,9 +25,9 @@ again after the replay. `checkLibrary` finally compares every record with the fi
 
 What remains trusted: Lean's kernel and loader, this program, and that no other process puts other
 files in place of the module or an import between the digest and the load that follows it, and the
-first ones back before the final comparison. The kernel also trusts the hash and the flags that Lean
-stores in every expression, for example the flag for universe parameters. Lean writes them itself. A
-forged file with a wrong flag passes this check and the replay of the whole library.
+first ones back before the final comparison. The kernel also relies on the hash and the flags that
+Lean stores in every expression, for example the flag for universe parameters. `StoredData` computes
+them again before the replay. The memory layout of the objects in a compiled file stays trusted.
 -/
 
 open Lean
@@ -163,6 +164,7 @@ def check (records : System.FilePath) (name : Name) (imports : Array Name) : IO 
   let some main := (← load (levels.extract 0 1)).back? | throw <| IO.userError s!"missing compiled module {name}"
   let parts ← if main.isModule then load levels else pure #[main]
   let data := parts.back?.getD main
+  IO.ofExcept (StoredData.check name parts)
   checkLayer name data.imports
   for part in parts do
     unless part.constNames == part.constants.map (·.name) do
