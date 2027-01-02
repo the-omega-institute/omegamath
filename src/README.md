@@ -462,7 +462,7 @@ For example, a public import of `OmegaInit.Data.Nat.Div.Basic` lets you apply `O
 
 ## Strict libraries and interchangeable interfaces
 
-`OmegaInit` can import modules from its own layer. `OmegaMathlib` can import its own modules and `OmegaInit`. `OmegaMath` can import all three strict libraries. The auditor reads every import edge from compiled artifacts and replays the selected strict closure in an empty kernel. External verifiers load the official Init and Mathlib libraries separately. [Strict closure audit](OmegaChecks/Audit.lean)
+`OmegaInit` can import modules from its own layer. `OmegaMathlib` can import its own modules and `OmegaInit`. `OmegaMath` can import all three strict libraries. The auditor reads every import edge from compiled artifacts and replays the selected strict closure in the kernel, module by module, without loading an official library. External verifiers load the official Init and Mathlib libraries separately. [Strict closure audit](OmegaChecks/Audit.lean)
 
 `OmegaMathlib` follows upstream module paths. For example, `OmegaMathlib.Data.Nat.Fib.Basic` corresponds to `Mathlib.Data.Nat.Fib.Basic`. Match each public port to the declaration of the same name in the pinned upstream version. Check its defining module, type, public parameters and the meaning of its operations.
 
@@ -485,7 +485,9 @@ mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- check 
 
 CI uses the candidate changes and import graph to select affected libraries, witness modules and downstream consumers. It uses that same scope to restore cached modules, build the applicable environments and compare exports. Changes to the shared toolchain, build configuration or verification logic trigger a full audit.
 
-For identical inputs, CI can reuse strict kernel replay results and comparison results for the common and official interfaces from a successful push to a protected branch. A cache hit for the official interface also restores its axiom report. The log entries `Omega audit miss`, `recorded` and `hit` indicate a new check, a saved successful result and a reused result, respectively.
+Lake runs the strict checks as build targets. Each strict module has one. It loads the checked imports of the module, checks the import rules and replays the declarations of the module in the kernel. The result is a record in `.lake/build/omega-strict/records` that names the files of the module, the checker and the records of its imports. If you change a module, only that module and the modules whose imports changed are replayed. The comparison of `OmegaInit` and `OmegaMathlib` with the official libraries is one more target. It does not run again when only `OmegaMath` changes. The last step imports the library and compares every record with the files on disk. A full audit deletes the records first and replays everything. [Check targets](../tools/audit/targets/lakefile.lean) · [Records](OmegaChecks/ModuleRecord.lean)
+
+For identical inputs, CI can reuse the consumer comparison results for the common and official interfaces from a successful push to a protected branch. A cache hit for the official interface also restores its axiom report. The log entries `Omega audit miss`, `recorded` and `hit` indicate a new check, a saved successful result and a reused result, respectively.
 
 [Audit entry point](../tools/audit/src/check.rs) · [Build on both backends](../tools/audit/src/portable.rs)
 
@@ -493,7 +495,7 @@ A full build on both backends writes the official public declarations, their def
 
 When calling `omegaAudit --consumer`, a host project can supply an additional declaration inventory through `OMEGA_FROZEN_INVENTORY`. Use a JSON array of records with `moduleName`, `paired`, `officialOnly` and `strictOnly` fields. The audit checks paired entries against the actual compiled declarations, including private ones. Entries present on only one backend must pass a compiler provenance check. If `OMEGA_FROZEN_CERTIFICATE` is set, a successful audit writes each verified official-only entry as a module name and declaration key.
 
-The correspondence checks use the Lean version specified by the root `lean-toolchain` and the Mathlib revision pinned in `checks/mathlib/lake-manifest.json`. The audit checks public names, defining modules and observable computations in the ported modules and replays the strict closure in an empty kernel. Cite the source commit, backend and actual scope of the checks when referring to historical measurements. [Mathlib lockfile](../checks/mathlib/lake-manifest.json)
+The correspondence checks use the Lean version specified by the root `lean-toolchain` and the Mathlib revision pinned in `checks/mathlib/lake-manifest.json`. The audit checks public names, defining modules and observable computations in the ported modules and replays the strict closure in the kernel without loading an official library. Cite the source commit, backend and actual scope of the checks when referring to historical measurements. [Mathlib lockfile](../checks/mathlib/lake-manifest.json)
 
 After adding a strict foundation module or changing its public interface, run the following command from the repository root. It compiles the ports in `strict/` and uses the import graph and compiled public names to generate official Init aliases in `src/OmegaInit` and Mathlib reference aliases in `checks/mathlib/src/OmegaMathlib`. It also updates their entry modules. Maintain the pure Lean implementations in `src/OmegaMathlib` alongside the corresponding interfaces. [Alias generator](../tools/audit/src/portable.rs)
 
