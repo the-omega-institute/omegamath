@@ -471,8 +471,18 @@ pub fn backend_plan(search: &str, names: &[String], env: Option<&Environment>) -
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 7d4ea7243e06e0bae019e28a345565558631d94bdcf51ee69169fbc584eded6f Build marker-reachable targets and read restrictions from exact official artifacts.
+// verus-boundary dda5548b17ca787f7288cb120e86b4aab25c17243515c5970c5b218103974d36 Build marker-reachable targets and read restrictions from exact official artifacts.
 pub fn library_mathlib_only(graph: &Graph, targets: &[String]) -> Result<Set> {
+    Ok(library_with_comparison(graph, targets, &[])?.0)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary cedd37951860de64a539e8000a1e2d9d91076944287b27c7c98ab9583fb02b05 Resolve the marker targets and any full-audit probes using one accepted default comparison product.
+pub(crate) fn library_with_comparison(
+    graph: &Graph,
+    targets: &[String],
+    probes: &[&str],
+) -> Result<(Set, Option<tempfile::TempDir>)> {
     let mut reachable = Set::from(["OmegaBuild.Commands".into()]);
     let mut candidates = Names::new();
     for n in closure(graph, targets)? {
@@ -483,17 +493,33 @@ pub fn library_mathlib_only(graph: &Graph, targets: &[String]) -> Result<Set> {
             }
         }
     }
-    if candidates.is_empty() {
-        return Ok(Set::new());
+    if candidates.is_empty() && probes.is_empty() {
+        return Ok((Set::new(), None));
     }
     let roots = terminal(graph, &candidates.iter().cloned().collect());
-    comparison_native::build_modules(&roots)?;
-    Ok(
-        backend_plan(&audit_environment()?["LEAN_PATH"], &candidates, None)?
-            .skipped
-            .into_keys()
-            .collect(),
-    )
+    let products = roots
+        .iter()
+        .cloned()
+        .chain(
+            probes
+                .iter()
+                .filter(|probe| graph.contains_key(**probe))
+                .map(|probe| (*probe).into()),
+        )
+        .collect();
+    let cache_roots = terminal(graph, &products);
+    if cache_roots.is_empty() {
+        return Ok((Set::new(), None));
+    }
+    let cache = comparison_native::build_modules(&roots, &cache_roots)?;
+    if candidates.is_empty() {
+        return Ok((Set::new(), cache));
+    }
+    let skipped = backend_plan(&audit_environment()?["LEAN_PATH"], &candidates, None)?
+        .skipped
+        .into_keys()
+        .collect();
+    Ok((skipped, cache))
 }
 
 #[cfg(not(verus_keep_ghost))]
@@ -562,7 +588,7 @@ pub(crate) fn projected(g: &Graph, roots: &[String], compiled: &[String]) -> Res
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary e5938a8fbf6eea476f2d10552614fc0059c0ae66a0a878ea67145697cc93c8b2 Schedule isolated and hosted Lake processes against fingerprinted projections.
+// verus-boundary 54a77e2fd3e916f53da2b91b5c1b155193d03805c147cca2a47a6ce7389ec85a Schedule isolated and hosted Lake processes against fingerprinted projections.
 fn profiles(
     g: &Graph,
     selections: &Map<String, Set>,
@@ -592,21 +618,28 @@ fn profiles(
             &file,
             original.unwrap_or(&independent),
             original.is_some(),
-        );
+            None,
+        ).map(drop);
     }
     let roots = requested.intersection(&mixed).cloned().collect::<Names>();
     let base = path(BUILD).join("lib/lean");
     let compiled = hosted::compiled_modules(&base)?;
+    let reusable = [
+        independent.clone(),
+        projected(g, &roots, &[])?.iter().map(|n| format!("+{n}")).collect(),
+    ].concat();
     independent.extend(
         projected(g, &roots, &compiled)?
             .iter()
             .map(|n| format!("+{n}")),
     );
-    if independent.len() > options.len() {
-        strict_cache::profile(g, &file, &independent, original.is_some())?
-    }
+    let handoff = if independent.len() > options.len() {
+        strict_cache::profile(g, &file, &independent, original.is_some(), Some(&reusable))?
+    } else {
+        None
+    };
     let key = hosted::fingerprint(&base, &hosted::foundation_files(&base)?)?;
-    profile(&hosted_config(config(&strict()?)?, &key)?, &witnesses)
+    strict_cache::hosted_profile(g, &hosted_config(config(&strict()?)?, &key)?, &witnesses, handoff)
 }
 
 #[cfg(not(verus_keep_ghost))]

@@ -145,7 +145,7 @@ struct Check {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 5005afd6449b33651520fedbcb8d4ab59e57154d0768444b8dc9aff23ab670ab Parse CLI inputs and route to the selected audit, filesystem or Lake operation.
+// verus-boundary 779d806dd1a93105ace7fe82c5a8840c21df3d37ef326fe8aa26db8f9a282818 Parse CLI inputs and route to the selected audit, filesystem or Lake operation.
 pub fn entry() -> Result<u8> {
     match Cli::parse().mode {
         Mode::PrintEnv0 => print_env0()?,
@@ -164,6 +164,7 @@ pub fn entry() -> Result<u8> {
                     &modules,
                     backend.unwrap_or(Backend::Mathlib),
                     output.as_deref(),
+                    None,
                     None,
                 )?
             }
@@ -206,7 +207,7 @@ pub fn entry() -> Result<u8> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 3b555011e641dd67f94030f497d98e486dad7db6910f637fac5e12c258c66c1e Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
+// verus-boundary d375452ab0c399c7c5893b22e0d81400c9f5e0882bf73e4be704f9685df8cb1e Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
 fn check(args: Check) -> Result<()> {
     if let Some(file) = args.write_scope {
         let scope = scope::discover(&args.changed.unwrap())?;
@@ -271,7 +272,7 @@ fn check(args: Check) -> Result<()> {
             product()?
         }
         if scope.report().is_some() {
-            portable::check(&scope.consumers, Backend::Both, None, Some(&scope))?
+            portable::check(&scope.consumers, Backend::Both, None, Some(&scope), None)?
         }
         if scope.basis.iter().any(|n| n == scope::FIB) {
             probes::fibonacci()?
@@ -310,8 +311,17 @@ impl ContextData {
         Ok(Self { env, graph })
     }
 
-    // verus-boundary a5b097f2f1d6930fd9d565a6c8b2d1beb7003e906290abbb46b81c72931379cf Build strict and official targets and invoke omegaAudit on the observed closure.
+    // verus-boundary 0f0eb9b4ef09cc4ff3abbe784f649f81890218c69c32e62a1149633ca0668f70 Build strict and official targets and invoke omegaAudit on the observed closure.
     pub fn library(&self, names: &[String]) -> Result<()> {
+        self.library_with_comparison(names, None)
+    }
+
+    // verus-boundary c8e904b3665c86e519529a6c246d922ba391e5f3baa11d0e1cbe60651a209661 Run the selected library audit and keep any accepted full comparison map for its later probes.
+    pub(crate) fn library_with_comparison(
+        &self,
+        names: &[String],
+        comparison: Option<&mut Option<tempfile::TempDir>>,
+    ) -> Result<()> {
         let g = &self.graph;
         for n in names {
             ensure!(
@@ -399,7 +409,15 @@ impl ContextData {
             );
         }
         let roots = targets.iter().cloned().collect::<Names>();
-        let skipped = library_mathlib_only(g, &roots)?;
+        let probes = if comparison.is_some() {
+            &probes::COMPARISON_PROBES[..]
+        } else {
+            &[]
+        };
+        let (skipped, cache) = lake::library_with_comparison(g, &roots, probes)?;
+        if let Some(comparison) = comparison {
+            *comparison = cache;
+        }
         if !skipped.is_empty() {
             modules.retain(|n| !skipped.contains(n));
             targets.extend(
@@ -488,7 +506,7 @@ fn product() -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b518e0c1598912fa31c632a40f0984bba09ca12a398b75ac48f99aee24a4989e Run the backend probes and compare both Lake manifests before and after compilation.
+// verus-boundary e63433fc546fd9af756f1aef5d5681d6fc8aade92427d9584ce3d9681324ac6d Run the backend probes and compare both Lake manifests before and after compilation.
 fn full(incremental: bool) -> Result<()> {
     let initial = ["lake-manifest.json", "checks/mathlib/lake-manifest.json"]
         .map(|p| Ok((p, bytes(path(p))?)))
@@ -515,9 +533,9 @@ fn full(incremental: bool) -> Result<()> {
     run(&argv![&env["LEAN"], fixture.join("Check.lean")], Some(&env))?;
     probes::ordinary()?;
     product()?;
-    probes::audits(&ctx)?;
+    let comparison = probes::audits(&ctx)?;
     probes::generated(&ctx.env)?;
-    portable::check(&[], Backend::Both, None, None)?;
+    portable::check(&[], Backend::Both, None, None, comparison.as_ref())?;
     probes::fibonacci()?;
     if incremental {
         probes::incremental(&ctx)?
