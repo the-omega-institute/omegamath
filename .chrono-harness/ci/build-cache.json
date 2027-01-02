@@ -329,6 +329,11 @@
       "path": "tools/audit/src/check.rs",
       "presence": "present"
     },
+    "source.tools.audit.src.comparison_native.rs": {
+      "kind": "file",
+      "path": "tools/audit/src/comparison_native.rs",
+      "presence": "present"
+    },
     "source.tools.audit.src.hosted.rs": {
       "kind": "file",
       "path": "tools/audit/src/hosted.rs",
@@ -724,6 +729,7 @@
       "source_inputs": [
         "source.tools.audit.src.cache.rs",
         "source.tools.audit.src.check.rs",
+        "source.tools.audit.src.comparison_native.rs",
         "source.tools.audit.src.hosted.rs",
         "source.tools.audit.src.lake.rs",
         "source.tools.audit.src.lib.rs",
@@ -785,6 +791,7 @@
       "source_inputs": [
         "source.tools.audit.src.cache.rs",
         "source.tools.audit.src.check.rs",
+        "source.tools.audit.src.comparison_native.rs",
         "source.tools.audit.src.hosted.rs",
         "source.tools.audit.src.lake.rs",
         "source.tools.audit.src.lib.rs",

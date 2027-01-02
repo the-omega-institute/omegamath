@@ -60,6 +60,14 @@ pub fn can_restore(compatible: bool, verified: bool, provenance: bool) -> (ok: b
     compatible && verified && provenance
 }
 
+pub fn release_key_matches(
+    named: bool, same_source: bool, current: bool, historical: bool,
+) -> (ok: bool)
+    ensures ok == (current || (named && same_source && historical)),
+{
+    current || (named && same_source && historical)
+}
+
 pub fn compiler_compatible(source_key: bool, candidate_key: bool, compiler_key: bool) -> (ok: bool)
     ensures ok == (source_key && candidate_key && compiler_key),
 {
@@ -206,14 +214,14 @@ pub fn verify_origin(path: &Path, source: &str, run: u64, attempt: u64) -> Resul
 }
 
 #[cfg(test)]
-pub fn fixture(path: &Path, source: &str, run: u64, attempt: u64) -> Result<()> {
+pub fn fixture(path: &Path, source: &str, run: u64, attempt: u64, key: &str) -> Result<()> {
     let mut zip = ZipWriter::new(fs::File::create(path)?);
     zip.set_comment(
         Origin {
             source: source.into(),
             run,
             attempt,
-            key: "d".repeat(64),
+            key: key.into(),
         }
         .comment(),
     )?;
@@ -484,11 +492,9 @@ fn activate(stage: &Path, root: &Path, cargo: bool) -> Result<()> {
     Ok(())
 }
 
-// Cargo uses mtimes, so its inputs need exact blob identities. Lake compares the contents
-// of the modules it is asked for, and a restore leaves out the outputs of modules deleted since.
-// verus-boundary e3e4377277de740544ff47117d31b3dd172a383e2ae9b98a3d303f8971d214bb Hashes the fixed Git inputs for the full archive and the Lake compiler outputs, with the root Lake settings in place of their blob.
+// verus-boundary 6419632dba2ca764847eae672dc74b89ecb128cadfe7f65ae3572c126da37c98 Reads immutable Git input rows and seeds the archive key with the runner identity.
 #[cfg(not(verus_keep_ghost))]
-fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> {
+fn key_inputs(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(Sha256, String)> {
     let tree = checked(
         run,
         Command::new("git").args([
@@ -519,11 +525,37 @@ fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> 
         hash.update(part);
         hash.update([0]);
     }
+    Ok((hash, String::from_utf8(tree)?))
+}
+
+// verus-boundary 8f8fefbecc10321ee5d1eb719b3f3a556b4a1daca16607f63dd8bf22ac227e2d Recomputes the published historical key from its original Git inputs.
+#[cfg(not(verus_keep_ghost))]
+fn historical_key(run: &mut Run<'_>, env: &Env, source: &str) -> Result<String> {
+    let (mut hash, tree) = key_inputs(run, env, source)?;
+    for row in tree.split_terminator('\0') {
+        let (meta, path) = row.split_once('\t').context("invalid git tree entry")?;
+        let input = if path.ends_with(".lean") && meta.starts_with("100644 blob ") {
+            path
+        } else {
+            row
+        };
+        hash.update(input);
+        hash.update([0]);
+    }
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+// Cargo uses mtimes, so its inputs need exact blob identities. Lake compares the contents
+// of the modules it is asked for, and a restore leaves out the outputs of modules deleted since.
+// verus-boundary 820dbfe08b5e0c2dafcf357a6565f67ab220fdc3beed13585514bc88a58f3000 Hashes fixed Git inputs for the full archive and the Lake compiler outputs, using the root Lake settings in place of their blob.
+#[cfg(not(verus_keep_ghost))]
+fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> {
+    let (mut hash, tree) = key_inputs(run, env, source)?;
     let mut compiler = hash.clone();
     let config = version_scope::root_config(run, source)?
         .and_then(|config| version_scope::compiler_config(&config))
         .map(|config| format!("lakefile.toml\t{config}"));
-    for row in std::str::from_utf8(&tree)?.split_terminator('\0') {
+    for row in tree.split_terminator('\0') {
         let (meta, path) = row.split_once('\t').context("invalid git tree entry")?;
         let module = path.ends_with(".lean")
             && !path.starts_with("tools/")
@@ -646,7 +678,7 @@ fn download(run: &mut Run<'_>, env: &Env, asset: &Value, file: &Path, max: u64) 
     Ok(())
 }
 
-// verus-boundary 66f63210255432049907fe9a8579f13065c12022591f6c1bea721ef4553ece3e Reads published manifests in date order and validates the matching ZIP against its tag.
+// verus-boundary 21ff1f9e01bef0c5f447bf7d8628c613c41d8a6b9656844a3bc3abcca6064782 Reads published manifests in date order and validates the matching ZIP against its tag.
 #[cfg(not(verus_keep_ghost))]
 fn previous(
     run: &mut Run<'_>,
@@ -682,18 +714,26 @@ fn previous(
         };
         download(run, env, info, &manifest, 1024 * 1024)?;
         let m: Value = serde_json::from_slice(&fs::read(&manifest)?)?;
-        if m["ci_cache_key"] != key {
+        let named = !requested.is_empty();
+        if !named && m["ci_cache_key"] != key {
             continue;
         }
         let tag = item["tag_name"].as_str().context("missing release tag")?;
-        let source = m["source"].as_str().context("missing manifest source")?;
+        let source = oid(m["source"].as_str().context("missing manifest source")?)?;
+        let published_key = m["ci_cache_key"].as_str().context("missing manifest key")?;
+        let current = published_key == key;
+        let same_source = named
+            && !current
+            && capture(run, "git", &["rev-parse", "--verify", "HEAD"])? == source;
+        let historical = same_source && historical_key(run, env, source)? == published_key;
         let run_id = m["ci_run"].as_u64().context("missing manifest run")?;
         let attempt = m["ci_attempt"]
             .as_u64()
             .context("missing manifest attempt")?;
         ensure!(
             can_restore(
-                m["repository"] == release::REPO && m["ci_cache_key"] == key,
+                m["repository"] == release::REPO
+                    && release_key_matches(named, same_source, current, historical),
                 asset["digest"].is_string() && m["assets"][ARCHIVE] == asset["digest"],
                 release::tag_commit(run, tag)?.as_deref() == Some(source)
             ),
@@ -702,7 +742,7 @@ fn previous(
         download(run, env, asset, &archive, MAX_ZIP)?;
         let (zip, origin) = open(&archive)?;
         ensure!(
-            origin.key == key
+            origin.key == published_key
                 && matches_attempt(
                     origin.source == source,
                     origin.run,

@@ -54,10 +54,10 @@ fn comparison_olean(facet: &str) -> (matches: bool)
         && bytes[start + 5] == b'n'
 }
 
-pub fn admit_strict_product(explicit: bool, all_known_modules: bool, reaches_prelude: bool) -> (admitted: bool)
-    ensures admitted == (!explicit && all_known_modules && reaches_prelude),
+pub fn admit_strict_product(explicit: bool, all_known_modules: bool, covers_selection: bool) -> (admitted: bool)
+    ensures admitted == (!explicit && all_known_modules && covers_selection),
 {
-    !explicit && all_known_modules && reaches_prelude
+    !explicit && all_known_modules && covers_selection
 }
 }
 
@@ -284,9 +284,14 @@ fn reference() -> Result<PathBuf> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary a7837560081ed5d913d82870149da1d8de8cf9713620130e979edec7da75b73c Normalize only the build and source directories that Omega writes into the resolved comparison descriptor.
+// verus-boundary bed976cc3ca17fe033019b130d75854e8e5979857339357b344fe0670dffff32 Normalize only the build and source directories that Omega writes into the resolved comparison descriptor.
 pub(crate) fn reference_input(file: &Path, root: &Path) -> Result<Value> {
-    let mut input = config(file)?;
+    normalize_overlay(config(file)?, root)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary be38da294c224b23ff49ae057802054782cf6443d687a27b6453f98bc31e5d04 Normalize the shared overlay directories against the owning checkout.
+pub(crate) fn normalize_overlay(mut input: Value, root: &Path) -> Result<Value> {
     let real_root = root.canonicalize()?;
     let relative = |location: &Value| -> Result<Value> {
         let location = location.as_str().context("invalid comparison directory")?;
@@ -357,9 +362,18 @@ pub(crate) fn comparison_cache(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary dc22f8c3475ad003a2b80d74d27b9443ea7b91365e1c4fb97ce8028c7d9a7fcc Pass the comparison configuration, ordered selectors and absolute locations to the pinned facet runner.
+// verus-boundary e3dc806f88748726eb6a6e5c89488af57899a3e1ef064310bcd769007c5c51bd Pass the comparison configuration, ordered selectors and absolute locations to the pinned facet runner.
 pub(crate) fn comparison_facets(
     mode: &str, publisher: &Path, config_file: &Path, scratch: &Path, bundle: &Path, facets: &Names,
+) -> Result<()> {
+    observed_facets(mode, publisher, config_file, scratch, bundle, facets, &clean())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary bd5f46b2070c6295ca4221a6c5af7d024cd5224426cc80c665ecff0ced16e0b8 Run the pinned facet command with the caller's declared Lake process environment.
+pub(crate) fn observed_facets(
+    mode: &str, publisher: &Path, config_file: &Path, scratch: &Path, bundle: &Path,
+    facets: &Names, environment: &Environment,
 ) -> Result<()> {
     for p in [publisher, config_file, scratch, bundle] {
         ensure!(p.is_absolute(), "comparison cache requires absolute paths");
@@ -372,7 +386,10 @@ pub(crate) fn comparison_facets(
         mode, package, scratch, bundle
     ];
     flags.extend(facets.iter().cloned());
-    let result = invoke(&path(MATHLIB), &flags, Some(&clean()), None, true)?;
+    let mut local = environment.clone();
+    local.remove("GH_TOKEN");
+    local.remove("OMEGA_COMPILER_PRODUCT_TOKEN");
+    let result = invoke(&path(MATHLIB), &flags, Some(&local), None, true)?;
     let diagnostics = result.status.success().then(|| String::from_utf8_lossy(&result.stderr).into_owned());
     let output = checked(&flags, result)?;
     eprint!("{output}{}", diagnostics.unwrap_or_default());
@@ -422,14 +439,13 @@ pub struct Plan {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 496a9172384eb574a1d6793b31f106efa0234794d697be290132e201cb197fbc Run the official Lean planner and deserialize its module chains and declarations.
+// verus-boundary 00e540af0f7e987b4167d62b11a2ee217d33ce79ced257d68de825fe90c3d338 Run the official Lean planner and deserialize its module chains and declarations.
 pub fn backend_plan(search: &str, names: &[String], env: Option<&Environment>) -> Result<Plan> {
     if names.is_empty() {
         return Ok(Plan::default());
     }
     let cwd = path(MATHLIB);
-    let build = mathlib(&argv!["build", "omegaBackendPlan"]);
-    checked(&build, invoke(&cwd, &build, env, None, false)?)?;
+    comparison_native::build(true, env)?;
     let mut command = args![cwd.join(".lake/build/bin/omegaBackendPlan"), search];
     command.extend_from_slice(names);
     let raw = checked(&command, invoke(&cwd, &command, env, None, true)?)?;
@@ -455,7 +471,7 @@ pub fn backend_plan(search: &str, names: &[String], env: Option<&Environment>) -
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 274aa8abfb53612f058459574c71800b6f83d08a6e842ab61a008c21cf52b8de Build marker-reachable targets and read restrictions from exact official artifacts.
+// verus-boundary 7d4ea7243e06e0bae019e28a345565558631d94bdcf51ee69169fbc584eded6f Build marker-reachable targets and read restrictions from exact official artifacts.
 pub fn library_mathlib_only(graph: &Graph, targets: &[String]) -> Result<Set> {
     let mut reachable = Set::from(["OmegaBuild.Commands".into()]);
     let mut candidates = Names::new();
@@ -471,7 +487,7 @@ pub fn library_mathlib_only(graph: &Graph, targets: &[String]) -> Result<Set> {
         return Ok(Set::new());
     }
     let roots = terminal(graph, &candidates.iter().cloned().collect());
-    run(&mathlib(&build_args(&roots)), None)?;
+    comparison_native::build_modules(&roots)?;
     Ok(
         backend_plan(&audit_environment()?["LEAN_PATH"], &candidates, None)?
             .skipped
@@ -619,6 +635,22 @@ pub(crate) fn strict_product_targets(
         Ok(args!["+OmegaInit.Prelude:olean"])
     } else {
         Ok(vec![])
+    }
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 2f50b307c523b9daa33c73431c64e75f5b7cd7e587db31cca99a31cddf79b659 Resolve the ordered module facets of a scheduled isolated build that needs more than Prelude alone.
+pub(crate) fn strict_isolated_targets(
+    graph: &Graph, targets: &[String], explicit: bool,
+) -> Names {
+    let facets: Option<Names> = targets.iter().map(|target| {
+        let name = target.strip_prefix('+').filter(|name| graph.contains_key(*name))?;
+        Some(format!("+{name}:olean"))
+    }).collect();
+    if admit_strict_product(explicit, facets.is_some(), targets != ["+OmegaInit.Prelude"]) {
+        facets.unwrap_or_default()
+    } else {
+        Names::new()
     }
 }
 

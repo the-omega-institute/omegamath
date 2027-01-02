@@ -40,8 +40,37 @@ fn has_hosted_product(comparison: bool, count: usize, directory: bool) -> (hoste
 
 const COMPARISON_UPLOAD: &str = "Upload the Omega comparison compiler cache";
 const STRICT_UPLOAD: &str = "Upload the Omega strict compiler cache";
+const STRICT_ISOLATED_UPLOAD: &str = "Upload the Omega isolated Strict compiler cache";
 const INITPORT_UPLOAD: &str = "Upload the Omega InitPort compiler cache";
 const COMMON_UPLOAD: &str = "Upload the Omega Portable Common compiler cache";
+const COMPARISON_PLANNER_UPLOAD: &str = "Upload the Omega comparison planner cache";
+const COMPARISON_AUDITOR_UPLOAD: &str = "Upload the Omega comparison auditor cache";
+const COMPARISON_MODULES_UPLOAD: &str = "Upload the Omega default comparison modules cache";
+const PORTABLE_STRICT_UPLOAD: &str = "Upload the Omega Portable Strict compiler cache";
+
+const PRODUCT_MIB: u64 = 1024 * 1024;
+const STANDARD_PRODUCT_BYTES: u64 = 128 * PRODUCT_MIB;
+const INITPORT_PRODUCT_BYTES: u64 = 384 * PRODUCT_MIB;
+const CURL_DIAGNOSTIC_BYTES: usize = 1024;
+
+fn curl_diagnostic_bytes(bytes: usize) -> (retained: usize)
+    ensures retained == if bytes > CURL_DIAGNOSTIC_BYTES { CURL_DIAGNOSTIC_BYTES } else { bytes },
+{
+    if bytes > CURL_DIAGNOSTIC_BYTES { CURL_DIAGNOSTIC_BYTES } else { bytes }
+}
+
+fn product_bytes(profile: &str) -> (limit: u64)
+    ensures limit == if profile@ == "initport"@ { INITPORT_PRODUCT_BYTES }
+        else { STANDARD_PRODUCT_BYTES },
+{
+    if profile == "initport" { INITPORT_PRODUCT_BYTES } else { STANDARD_PRODUCT_BYTES }
+}
+
+fn transfer_timeout(bytes: u64) -> (seconds: u64)
+    ensures seconds == if bytes > STANDARD_PRODUCT_BYTES + 5 * PRODUCT_MIB { 50u64 } else { 15u64 },
+{
+    if bytes > STANDARD_PRODUCT_BYTES + 5 * PRODUCT_MIB { 50 } else { 15 }
+}
 
 #[derive(Clone, Copy)]
 pub struct RootFacet {
@@ -50,17 +79,20 @@ pub struct RootFacet {
     executable: &'static str,
     facet: &'static str,
     upload: &'static str,
+    cache_variable: &'static str,
 }
 
 const ROOT_AUDITOR: RootFacet = RootFacet {
     name: "auditor", module: "OmegaChecks.Audit", facet: "omegaAudit:exe",
     executable: "omegaAudit",
     upload: "Upload the Omega root auditor cache",
+    cache_variable: "OMEGA_ROOT_AUDITOR_CACHE",
 };
 const ROOT_PLANNER: RootFacet = RootFacet {
     name: "planner", module: "OmegaBuild.Plan", facet: "omegaBackendPlan:exe",
     executable: "omegaBackendPlan",
     upload: "Upload the Omega root planner cache",
+    cache_variable: "OMEGA_ROOT_PLANNER_CACHE",
 };
 
 fn root_facet(name: &str) -> (profile: Option<RootFacet>)
@@ -84,26 +116,36 @@ fn product_upload(profile: &str) -> (upload: Option<&'static str>)
     ensures
         upload == (if profile@ == "comparison"@ { Some(COMPARISON_UPLOAD) }
             else if profile@ == "strict"@ { Some(STRICT_UPLOAD) }
+            else if profile@ == "strict-isolated"@ { Some(STRICT_ISOLATED_UPLOAD) }
             else if profile@ == "initport"@ { Some(INITPORT_UPLOAD) }
             else if profile@ == "portable-common"@ { Some(COMMON_UPLOAD) }
+            else if profile@ == "portable-strict"@ { Some(PORTABLE_STRICT_UPLOAD) }
+            else if profile@ == "comparison-planner"@ { Some(COMPARISON_PLANNER_UPLOAD) }
+            else if profile@ == "comparison-auditor"@ { Some(COMPARISON_AUDITOR_UPLOAD) }
+            else if profile@ == "comparison-modules"@ { Some(COMPARISON_MODULES_UPLOAD) }
             else { None }),
 {
     if profile == "comparison" { Some(COMPARISON_UPLOAD) }
     else if profile == "strict" { Some(STRICT_UPLOAD) }
+    else if profile == "strict-isolated" { Some(STRICT_ISOLATED_UPLOAD) }
     else if profile == "initport" { Some(INITPORT_UPLOAD) }
     else if profile == "portable-common" { Some(COMMON_UPLOAD) }
+    else if profile == "portable-strict" { Some(PORTABLE_STRICT_UPLOAD) }
+    else if profile == "comparison-planner" { Some(COMPARISON_PLANNER_UPLOAD) }
+    else if profile == "comparison-auditor" { Some(COMPARISON_AUDITOR_UPLOAD) }
+    else if profile == "comparison-modules" { Some(COMPARISON_MODULES_UPLOAD) }
     else { None }
 }
 
 fn artifact_candidate(
     named: bool, current: bool, repo: bool, head_repo: bool, branch: bool,
-    sha: bool, digest: bool, transferred: u64, size: u64, item: u64, total: u64,
+    sha: bool, digest: bool, reserved: u64, size: u64, item: u64, total: u64,
 ) -> (eligible: bool)
     ensures eligible == (named && current && repo && head_repo && branch && sha && digest
-        && size > 0 && size <= item && transferred as int + size as int <= total as int),
+        && size > 0 && size <= item && reserved as int + size as int <= total as int),
 {
     named && current && repo && head_repo && branch && sha && digest
-        && fits(transferred, size, item, total)
+        && fits(reserved, size, item, total)
 }
 
 }
@@ -209,38 +251,51 @@ struct GitHub<'a> {
 
 #[cfg(not(verus_keep_ghost))]
 impl GitHub<'_> {
-    // verus-boundary 34e8f67b15035ec17fdc38612a564901fbfa57363f0f5021c30ee9bc353e1877 Passes the GitHub credential through curl stdin with deadline and size limits.
+    // verus-boundary 094fa90934608c146eeb73a12f2c963f9b03999a8cf48b94026007e4001f6194 Passes the credential through curl stdin and retains bounded stderr on failure.
     fn read(&self, run: &mut Run<'_>, path: &str, limit: u64) -> Result<Vec<u8>> {
         let remaining = self.deadline.saturating_duration_since(Instant::now());
         ensure!(!remaining.is_zero(), "Omega artifact lookup time expired");
-        let timeout = remaining.min(Duration::from_secs(15)).as_secs_f64();
+        let timeout = remaining
+            .min(Duration::from_secs(transfer_timeout(limit)))
+            .as_secs_f64();
         // Keep credentials out of argv. curl strips Authorization on cross-host redirects.
-        let data = checked(
-            run,
-            Command::new("curl").args([
-                "-q",
-                "-fsSL",
-                "--proto",
-                "=https",
-                "--max-time",
-                &timeout.to_string(),
-                "--max-filesize",
-                &limit.to_string(),
-                "-H",
-                "Accept: application/vnd.github+json",
-                "-H",
-                "X-GitHub-Api-Version: 2022-11-28",
-                "-H",
-                "@-",
-                &format!("{}/{path}", self.url),
-            ]),
+        let output = run(
+            Command::new("curl")
+                .args([
+                    "-q",
+                    "-fsSL",
+                    "--proto",
+                    "=https",
+                    "--max-time",
+                    &timeout.to_string(),
+                    "--max-filesize",
+                    &limit.to_string(),
+                    "-H",
+                    "Accept: application/vnd.github+json",
+                    "-H",
+                    "X-GitHub-Api-Version: 2022-11-28",
+                    "-H",
+                    "@-",
+                    &format!("{}/{path}", self.url),
+                ])
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped()),
             format!("Authorization: Bearer {}\n", self.token).as_bytes(),
         )?;
+        let retained = curl_diagnostic_bytes(output.stderr.len());
         ensure!(
-            data.len() as u64 <= limit,
+            output.status.success(),
+            "curl failed with {} after receiving {} response bytes (retaining {retained} of {} stderr bytes): {}",
+            output.status,
+            output.stdout.len(),
+            output.stderr.len(),
+            String::from_utf8_lossy(&output.stderr[..retained])
+        );
+        ensure!(
+            output.stdout.len() as u64 <= limit,
             "GitHub response exceeds capacity"
         );
-        Ok(data)
+        Ok(output.stdout)
     }
 
     // verus-boundary 5644ec9830a90a29179ddef5d55fcd8c4715e64b69c11159c4cb2a480b707703 Decodes size-bounded REST responses as JSON.
@@ -248,13 +303,13 @@ impl GitHub<'_> {
         Ok(serde_json::from_slice(&self.read(run, path, 2 * MIB)?)?)
     }
 
-    // verus-boundary 134638ca7c93c1d9d45f1808a27327f8990752fd1b8786a862b7f2841896f86e Queries the protected branch, workflow and job, then checks the downloaded ZIP digest.
+    // verus-boundary 1034d450bbd2384f13d169540f31a233132fb39119554773e5c048ac172e9f93 Queries the protected branch, workflow and job, then checks the downloaded ZIP digest.
     fn download_artifact(
         &mut self,
         run: &mut Run<'_>,
         artifact: &Value,
         upload: &str,
-        transferred: &mut u64,
+        reserved: &mut u64,
     ) -> Result<(Vec<u8>, Value)> {
         let source = &artifact["workflow_run"];
         let branch = source["head_branch"].as_str().context("missing branch")?;
@@ -327,7 +382,8 @@ impl GitHub<'_> {
         let producer = json!({"repository_id":self.repo,"run_id":id,"attempt":attempt,"sha":sha,"branch":branch});
         let size = artifact["size_in_bytes"].as_u64().context("missing size")?;
         let artifact_id = artifact["id"].as_u64().context("missing artifact id")?;
-        *transferred += size;
+        // Failed transfers still consume their declared size in the attempt budget.
+        *reserved += size;
         let raw = self.read(run, &format!("actions/artifacts/{artifact_id}/zip"), size)?;
         ensure!(
             raw.len() as u64 == size
@@ -397,7 +453,7 @@ pub(super) fn unpack(
     Ok(rows)
 }
 
-// verus-boundary 2daa7d3c555cd618ae71d30a372fbdbd924c8dbca896d5ec29392cea34cc57ec Combines GitHub artifacts in a temporary directory and renames it into place.
+// verus-boundary 25c2c75e00dc9af9cc44b054fedbc83cb96d5f81b6a39eb5432a21f906e10c30 Combines GitHub artifacts in a temporary directory and renames it into place.
 #[cfg(not(verus_keep_ghost))]
 pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
     let dir = if let Some(cache) = env.get("OMEGA_AUDIT_CACHE") {
@@ -435,7 +491,7 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
     fs::create_dir(&records)?;
     let mut digests = BTreeMap::new();
     let mut conflicts = BTreeSet::new();
-    let (mut batches, mut transferred, mut staged) = (0, 0, 0);
+    let (mut batches, mut reserved, mut staged) = (0, 0, 0);
     for artifact in listing["artifacts"]
         .as_array()
         .context("missing artifacts")?
@@ -458,7 +514,7 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
                 .as_str()
                 .and_then(|s| s.strip_prefix("sha256:"))
                 .is_some_and(|s| policy::hex(s.as_bytes(), 64)),
-            transferred,
+            reserved,
             artifact["size_in_bytes"].as_u64().unwrap_or_default(),
             ARCHIVE_BYTES,
             RESTORE_BYTES,
@@ -471,7 +527,7 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
                 run,
                 artifact,
                 "Upload fresh Omega audit records",
-                &mut transferred,
+                &mut reserved,
             )
             .and_then(|(raw, producer)| {
                 unpack(
@@ -511,15 +567,12 @@ pub fn restore(run: &mut Run<'_>, env: &Env) -> Result<()> {
     }
     fs::rename(records, dir.join("restored"))?;
     println!(
-        "Omega audit restore: {} records, {} conflicting keys, {transferred} bytes",
+        "Omega audit restore: {} records, {} conflicting keys, {reserved} declared bytes reserved for downloads",
         digests.len(),
         conflicts.len()
     );
     Ok(())
 }
-
-#[cfg(not(verus_keep_ghost))]
-const NATIVE_BYTES: u64 = 128 * MIB;
 
 // verus-boundary 4af4fb0151587e5fe2e9c6b9a87bdf5371b389739e2b8d9b7a26e9382bd527c7 Observes shared compiler identity, the Lake settings without the package version, and the lock, toolchain and runner inputs.
 #[cfg(not(verus_keep_ghost))]
@@ -560,23 +613,23 @@ fn native_key(run: &mut Run<'_>, env: &Env, root: &Path, profile: RootFacet) -> 
     ))
 }
 
-// verus-boundary 15fd3ff65468298ca375f055f4e133050d389b7a373f7323ea1a32235f16c58c Decodes the exact protected producer wrapper and copies the selected regular ZIP members into a private bundle path.
+// verus-boundary 485f9650fc4c04c0cde0eb7f2e0bb7e59492ef178c2fceaa240445a5755725fa Decodes the exact protected producer wrapper and copies the selected regular ZIP members into a private bundle path.
 #[cfg(not(verus_keep_ghost))]
 fn product_bundle(raw: &[u8], expected_producer: &Value, bundle: &Path) -> Result<(String, Value)> {
-    extract_product_bundle(raw, expected_producer, bundle, false).map(|(root, _)| root)
+    extract_product_bundle(raw, expected_producer, bundle, "native").map(|(root, _)| root)
 }
 
-// verus-boundary 799b4506de4f488e5e561f9f55423a4b6d9631e47b21db7fa5dd1ee1a915c5a6 Decodes the fixed compiler ZIP layout and optionally returns the independently addressed Hosted sibling from the same comparison upload.
+// verus-boundary 3740b5653f5ea3040b26acd8e0fda1e1125270e3d3e407d72705c1765d767b78 Decodes the fixed compiler ZIP layout and optionally returns the independently addressed Hosted sibling from the same comparison upload.
 #[cfg(not(verus_keep_ghost))]
 pub(super) fn extract_product_bundle(
     raw: &[u8],
     expected_producer: &Value,
     bundle: &Path,
-    comparison: bool,
+    profile: &str,
 ) -> Result<((String, Value), Option<Value>)> {
     let mut zip = ZipArchive::new(Cursor::new(raw))?;
     let directory = zip.by_name("hosted/").is_ok_and(|entry| entry.is_dir());
-    let hosted = has_hosted_product(comparison, zip.len(), directory);
+    let hosted = has_hosted_product(profile == "comparison", zip.len(), directory);
     ensure!(
         !zip.has_duplicate_names() && (zip.len() == 3 || hosted),
         "invalid compiler product ZIP inventory"
@@ -587,7 +640,7 @@ pub(super) fn extract_product_bundle(
         &serde_json::from_slice::<Value>(&body)? == expected_producer,
         "compiler product producer mismatch"
     );
-    let root = product_files(&mut zip, bundle, "", NATIVE_BYTES)?;
+    let root = product_files(&mut zip, bundle, "", product_bytes(profile))?;
     let sibling = if hosted {
         (|| -> Result<Value> {
             let location = bundle.join("hosted");
@@ -669,7 +722,7 @@ fn product_zip_entry<'a, R: Read + std::io::Seek>(
     Ok(entry)
 }
 
-// verus-boundary b4965eb4472c4f05271c340fb5ed8be25e85dea75e8047066fdf13b00fcd1775 Creates an empty private Lake workspace and checks the authenticated generated bundle through the shared facet reader.
+// verus-boundary 3600b4cdb281e96f9b4564754437f1f6c98a53ca4f42880ab4c7ff919358b6c0 Creates an empty private Lake workspace and checks the authenticated generated bundle through the shared facet reader.
 #[cfg(not(verus_keep_ghost))]
 fn replay_native(
     run: &mut Run<'_>,
@@ -714,13 +767,13 @@ fn replay_native(
     append(
         env,
         "GITHUB_ENV",
-        &format!("OMEGA_ROOT_NATIVE_CACHE={}", lake_cache.display()),
+        &format!("{}={}", profile.cache_variable, lake_cache.display()),
     )?;
     let _ = work.keep();
     Ok(())
 }
 
-// verus-boundary 924fd1f7f5bdabaa4b84dcdab8f24b812c9cd7e000a17282f8105e7c53fb5612 Looks up an exact root auditor key in authenticated protected push artifacts and records a hit after Lake replay.
+// verus-boundary 5cd7cdd17f3d258a04c63f215d60fb5d726feb1647dbdce86f6d3ee30cd98d29 Looks up an exact root auditor key in authenticated protected push artifacts and records a hit after Lake replay.
 #[cfg(not(verus_keep_ghost))]
 pub fn restore_native(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     let profile = root_facet(required(env, "OMEGA_ROOT_NATIVE_PROFILE")?)
@@ -753,21 +806,27 @@ pub fn restore_native(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     }
     let key = native_key(run, env, root, profile)?;
     let name = format!("omega-root-{}-v1-{key}", profile.name);
-    if read_compiler_product(run, env, &name, profile.upload, |run, uploaded| {
-        replay_native(run, env, root, &uploaded, &key, profile)
-    })? {
+    if read_compiler_product(
+        run,
+        env,
+        &name,
+        profile.upload,
+        product_bytes("native"),
+        |run, uploaded| replay_native(run, env, root, &uploaded, &key, profile),
+    )? {
         return append(env, "GITHUB_OUTPUT", "hit=true");
     }
     Ok(())
 }
 
-// verus-boundary 70ac7027d69b34b5df46c8e84fd7ce58a2715b4e6124ba3256aba6f74e84284b Locates the requested product and supplies an authenticated workflow artifact to the profile reader.
+// verus-boundary e47f46a13e3d9307f02af2ffca7c1a90f317c1bc14a8bf26f3231e8d068fa5c4 Locates the requested product and supplies an authenticated workflow artifact to the profile reader.
 #[cfg(not(verus_keep_ghost))]
 fn read_compiler_product(
     run: &mut Run<'_>,
     env: &Env,
     name: &str,
     upload: &str,
+    payload_limit: u64,
     mut accept: impl FnMut(&mut Run<'_>, (Vec<u8>, Value)) -> Result<()>,
 ) -> Result<bool> {
     let mut api = GitHub {
@@ -787,7 +846,8 @@ fn read_compiler_product(
         tips: BTreeMap::new(),
     };
     let listing = api.metadata(run, &format!("actions/artifacts?name={name}&per_page=10"))?;
-    let mut transferred = 0;
+    let mut reserved = 0;
+    let archive_limit = payload_limit + 5 * MIB;
     for artifact in listing["artifacts"]
         .as_array()
         .context("missing native cache artifacts")?
@@ -806,19 +866,25 @@ fn read_compiler_product(
                 .as_str()
                 .and_then(|s| s.strip_prefix("sha256:"))
                 .is_some_and(|s| policy::hex(s.as_bytes(), 64)),
-            transferred,
+            reserved,
             artifact["size_in_bytes"].as_u64().unwrap_or_default(),
-            NATIVE_BYTES,
-            NATIVE_BYTES,
+            archive_limit,
+            archive_limit,
         ) {
             continue;
         }
         match api
-            .download_artifact(run, artifact, upload, &mut transferred)
-            .and_then(|uploaded| accept(run, uploaded))
+            .download_artifact(run, artifact, upload, &mut reserved)
+            .and_then(|uploaded| {
+                let received = uploaded.0.len();
+                accept(run, uploaded)?;
+                Ok(received)
+            })
         {
-            Ok(()) => {
-                eprintln!("Omega compiler product: downloaded {name} ({transferred} bytes)");
+            Ok(received) => {
+                eprintln!(
+                    "Omega compiler product: downloaded {name} ({received} bytes); {reserved} declared bytes reserved for downloads"
+                );
                 return Ok(true);
             }
             Err(error) => eprintln!(
@@ -827,7 +893,7 @@ fn read_compiler_product(
             ),
         }
     }
-    eprintln!("Omega compiler product: miss {name} ({transferred} bytes)");
+    eprintln!("Omega compiler product: miss {name} ({reserved} declared bytes reserved for downloads)");
     Ok(false)
 }
 
@@ -842,7 +908,7 @@ fn product_address(profile: &str, key: &str) -> Result<(String, &'static str)> {
     Ok((format!("omega-compiler-{profile}-v1-{key}"), upload))
 }
 
-// verus-boundary 081e841e52b9393fb2048db0cb088f40cd50b9081c94e53372c16d95bb183846 Binds an authenticated protected artifact to the shared compiler-product receipt and returns its location to the caller.
+// verus-boundary 81c0ca65fe9ac8d673389154d6c44d8b250e83c590488f21f142fa3245f69f90 Binds an authenticated protected artifact to the shared compiler-product receipt and returns its location to the caller.
 #[cfg(not(verus_keep_ghost))]
 pub fn fetch_product(
     run: &mut Run<'_>,
@@ -853,32 +919,39 @@ pub fn fetch_product(
 ) -> Result<()> {
     let (name, upload) = product_address(profile, key)?;
     let mut result = Value::Null;
-    read_compiler_product(run, env, &name, upload, |_, (raw, producer)| {
-        let scratch = tempfile::tempdir_in(parent)?;
-        let bundle = scratch.path().join("bundle");
-        let ((digest, receipt), hosted) =
-            extract_product_bundle(&raw, &producer, &bundle, profile == "comparison")?;
-        ensure!(
-            receipt["request"]["input_sha256"] == key
-                && receipt["request"]["source"] == producer["sha"],
-            "compiler product receipt does not match its protected producer and expected key"
-        );
-        result = json!({
-            "bundle": bundle,
-            "source": producer["sha"],
-            "receipt_sha256": digest,
-        });
-        if let Some(hosted) = hosted {
-            result["hosted"] = hosted;
-        }
-        let _ = scratch.keep();
-        Ok(())
-    })?;
+    read_compiler_product(
+        run,
+        env,
+        &name,
+        upload,
+        product_bytes(profile),
+        |_, (raw, producer)| {
+            let scratch = tempfile::tempdir_in(parent)?;
+            let bundle = scratch.path().join("bundle");
+            let ((digest, receipt), hosted) =
+                extract_product_bundle(&raw, &producer, &bundle, profile)?;
+            ensure!(
+                receipt["request"]["input_sha256"] == key
+                    && receipt["request"]["source"] == producer["sha"],
+                "compiler product receipt does not match its protected producer and expected key"
+            );
+            result = json!({
+                "bundle": bundle,
+                "source": producer["sha"],
+                "receipt_sha256": digest,
+            });
+            if let Some(hosted) = hosted {
+                result["hosted"] = hosted;
+            }
+            let _ = scratch.keep();
+            Ok(())
+        },
+    )?;
     println!("{result}");
     Ok(())
 }
 
-// verus-boundary 66c2766392f13f19c7f951a302a17cc19d899161d08609488a619e5e6fc7df59 Records protected workflow provenance and outputs the verified publisher bundle path after checking its input address.
+// verus-boundary 1a1e39f09ec90f1f65a5fa962a9121fdc7a9d1644f196ebb50c25fdf72fdf39b Records protected workflow provenance and outputs the verified publisher bundle path after checking its input address.
 #[cfg(not(verus_keep_ghost))]
 pub fn prepare_product(env: &Env, profile: &str, key: &str, bundle: &Path) -> Result<()> {
     if !upload_allowed(
@@ -901,11 +974,12 @@ pub fn prepare_product(env: &Env, profile: &str, key: &str, bundle: &Path) -> Re
     );
     let receipt: Value = serde_json::from_slice(&receipt)?;
     let size = fs::metadata(bundle.join("payload.tar.gz"))?.len();
+    let limit = product_bytes(profile);
     ensure!(
-        fits(0, size, NATIVE_BYTES, NATIVE_BYTES)
+        fits(0, size, limit, limit)
             && receipt["request"]["input_sha256"] == key
             && receipt["request"]["source"] == source,
-        "invalid compiler product receipt or payload size"
+        "invalid compiler product receipt or payload size ({size} bytes, capacity {limit})"
     );
     let producer = json!({
         "repository_id": required(env, "GITHUB_REPOSITORY_ID")?.parse::<u64>()?,
@@ -923,7 +997,7 @@ pub fn prepare_product(env: &Env, profile: &str, key: &str, bundle: &Path) -> Re
     Ok(())
 }
 
-// verus-boundary a0cbed14df2e12cc5b7eb2f3db937582e890cb1092f7d9380958b873955f6542 Stages the auditor using Lake and prepares the shared exact compiler bundle from a protected producer.
+// verus-boundary 7c7e15e585f1be86fccd5fd28c2a601263817a88dac20decb1b52017b045721d Stages the auditor using Lake and prepares the shared exact compiler bundle from a protected producer.
 #[cfg(not(verus_keep_ghost))]
 pub fn stage_native(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     if !upload_allowed(
@@ -993,7 +1067,7 @@ pub fn stage_native(run: &mut Run<'_>, env: &Env, root: &Path) -> Result<()> {
     append(
         env,
         "GITHUB_ENV",
-        &format!("OMEGA_ROOT_NATIVE_CACHE={}", lake_cache.display()),
+        &format!("{}={}", profile.cache_variable, lake_cache.display()),
     )?;
     let _ = work.keep();
     Ok(())

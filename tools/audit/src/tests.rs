@@ -627,6 +627,7 @@ fn stage_checks_trace_and_source_ownership() -> Result<()> {
             packages: &packages,
             environment: &env,
             snapshots: Map::new(),
+            hosted_bundle: None,
         };
         let import = if fault == "extra path" { "extra:" } else { "" };
         let search = format!(
@@ -1066,6 +1067,22 @@ fn strict_product_only_prepares_the_measured_isolated_facet() -> Result<()> {
     assert!(
         lake::strict_product_targets(&graph, &names(&["+OmegaChecks.Pure:olean"]), false)?
             .is_empty()
+    );
+    let selected = names(&["+OmegaChecks.Pure", "+OmegaChecks.Independent"]);
+    assert_eq!(
+        lake::strict_isolated_targets(&graph, &selected, false),
+        names(&["+OmegaChecks.Pure:olean", "+OmegaChecks.Independent:olean"])
+    );
+    assert!(lake::strict_isolated_targets(&graph, &selected, true).is_empty());
+    assert!(lake::strict_isolated_targets(
+        &graph, &names(&["--no-build", "+OmegaChecks.Pure"]), false,
+    ).is_empty());
+    assert!(lake::strict_isolated_targets(
+        &graph, &names(&["+OmegaInit.Prelude"]), false,
+    ).is_empty());
+    assert_eq!(
+        lake::strict_isolated_targets(&graph, &names(&["+OmegaChecks.Independent"]), false),
+        names(&["+OmegaChecks.Independent:olean"])
     );
     Ok(())
 }

@@ -68,8 +68,9 @@ The writer prints the receipt digest after validation. Obtain that digest from
 the approved producer's independent publication record. Prepare the current
 strict `OmegaInit` seed as in the first example before restoring. Specify the
 same root order, exclusions and isolated-only setting. The reader recomputes
-the key from the registered source inputs, options, Lean and actual seed bytes, verifies the
-exact library and replays its isolated and Hosted consumers before publication.
+the key from the registered source inputs, options, Lean and actual seed bytes. It verifies
+the exact library and the requested Hosted projection, recreates relative links to the
+isolated library, and runs the existing consumers before publication.
 Use `--producer-source` with the full commit from the same authorized
 publication record when reusing an exact product across revisions.
 The restored view contains the Lean interfaces and the inventory needed to
