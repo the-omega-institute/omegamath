@@ -41,6 +41,7 @@ pub(crate) struct Fixtures {
     digest: String,
     records: (String, String),
     changes: Vec<(String, String, Option<String>)>,
+    stored_data: Vec<(String, String, String)>,
     classes: Vec<(String, bool)>,
     extensions: Vec<(String, Names, String, String)>,
     pred: String,
@@ -183,7 +184,7 @@ fn successive(file: &Path, served: Vec<Vec<u8>>, last: Vec<u8>) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 03bf02676c2e3e4846e64a72e077016b34e13f8db08aeb7ec180840e7a43bc3a Change compiled modules and their records and require the module check and the final comparison to refuse each change.
+// verus-boundary 26f5ab7d40087d927a882aa3b6bb35fec15a99adf314bf59992c3ddf4e6b9cb4 Change compiled modules and their records and require the module check, the replay of a closure and the final comparison to refuse them.
 fn records(env: &Environment, official: &Environment, data: &Fixtures) -> Result<()> {
     let temp = tempfile::tempdir()?;
     let dir = temp.path();
@@ -233,12 +234,15 @@ fn records(env: &Environment, official: &Environment, data: &Fixtures) -> Result
         &[],
         Some("imports OmegaMath.Probe.Base, which has no record"),
     )?;
-    for (name, change, error) in &data.changes {
+    let tamper = |name: &str, change: &str| {
         let file = at(dir, name, "olean");
         run(
             &argv![&env["LEAN"], "--run", &script, change, name, file],
             Some(env),
-        )?;
+        )
+    };
+    for (name, change, error) in &data.changes {
+        tamper(name, change)?;
         let refusal = if change == "copy statement" {
             "environment already contains 'Omega.Probe.same'".into()
         } else {
@@ -246,6 +250,16 @@ fn records(env: &Environment, official: &Environment, data: &Fixtures) -> Result
         };
         library(top, &[base, top], Some(&refusal))?;
         check(name, error.as_deref())?;
+        build(name)?;
+        check(name, None)?;
+    }
+    // With a wrong flag for universe parameters, `Types.{0}` and `Types.{1}` are the same type to the
+    // kernel, and a later module can prove every proposition. The replay of a module and the replay
+    // of a whole closure must both refuse the file.
+    for (name, change, error) in &data.stored_data {
+        tamper(name, change)?;
+        check(name, Some(error))?;
+        audit(official, dir, top, &[base.into()], false, Some(error))?;
         build(name)?;
         check(name, None)?;
     }

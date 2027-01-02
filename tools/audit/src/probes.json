@@ -304,10 +304,10 @@
   ],
   "registration": "module\nprelude\npublic import OmegaInit.Prelude\nattribute [class] Omega.True\n",
   "syntax": "import OmegaChecks.ModuleSurface\nopen Lean\ndef main (args : List String) : IO Unit := do\n  initSearchPath (← findSysroot)\n  searchPathRef.modify (System.FilePath.mk args.head! :: ·)\n  let env ← importModules #[{module := args[1]!.toName}] {} (level := .exported)\n  discard <| OmegaChecks.ModuleSurface.check env\n",
-  "tamper": "import Lean\nopen Lean\n\n/-- Change the constants that one part of a module stores. -/\ndef change (kind : String) (data : ModuleData) : ModuleData :=\n  let store := fun (constants : Array ConstantInfo) => {data with constants, constNames := constants.map (·.name)}\n  let only := fun name f => store <| data.constants.map fun info => if info.name == name then f info else info\n  let copy := fun f => only `Omega.Probe.again fun\n    | .thmInfo t => .thmInfo (f {t with name := `Omega.Probe.same, all := [`Omega.Probe.same]})\n    | info => info\n  match kind with\n  | \"proof\" => only `Omega.Probe.same fun\n    | .thmInfo t => .thmInfo {t with value := t.type}\n    | info => info\n  | \"partial\" => only `Omega.Probe.value fun\n    | .defnInfo d => .defnInfo {d with safety := .partial}\n    | info => info\n  | \"inductive type\" => only `Omega.Probe.Chain fun\n    | .inductInfo i => .inductInfo {i with isRec := false}\n    | info => info\n  | \"recursor\" => store <| data.constants.filter (·.name != `Omega.Probe.Chain.rec)\n  | \"names\" => {data with constNames := data.constNames.map fun name => if name == `Omega.Probe.same then `Omega.Probe.other else name}\n  | \"copy\" => copy id\n  | \"copy statement\" => copy fun t => {t with type := .forallE `p (.sort .zero) (.forallE `h (.bvar 0) (.bvar 1) .default) .default}\n  | \"copy proof\" => copy fun t => {t with value := t.type}\n  | \"copy cycle\" => copy fun t => {t with value := mkConst `Omega.Probe.through}\n  | _ => data\n\ndef main (args : List String) : IO Unit := do\n  let [kind, name, file] := args | throw <| IO.userError \"expected a change, a module and its file\"\n  let files := #[System.FilePath.mk file, file ++ \".server\", file ++ \".private\"]\n  let parts ← readModuleDataParts files\n  saveModuleDataParts name.toName <| (parts.zip files).map fun ((data, _), file) => (file, change kind data)\n",
+  "tamper": "import Lean\nopen Lean\n\n/-! Nodes in the layout of the stored ones, with the cached data as an ordinary last field. -/\n\ninductive RawName | anonymous | str (p : Name) (s : String) (hash : UInt64)\ninductive RawLevel | zero | succ (u : Level) (data : UInt64)\ninductive RawExpr | bvar | fvar | mvar | sort (u : Level) (data : UInt64)\n\nunsafe def wrongHash : Name → Name\n  | n@(.str p s) => unsafeCast (RawName.str p s (n.hash ^^^ 1))\n  | n => n\n\n/-- Change the flag for universe parameters. -/\nunsafe def wrongLevel : Level → Level\n  | u@(.succ v) => unsafeCast (RawLevel.succ v ((show UInt64 from u.data) ^^^ ((1 : UInt64) <<< 33)))\n  | u => u\n\n/-- Change the flag for universe parameters. -/\nunsafe def wrongSort : Expr → Expr\n  | e@(.sort u) => unsafeCast (RawExpr.sort u ((show UInt64 from e.data) ^^^ ((1 : UInt64) <<< 43)))\n  | e => e\n\n/-- Clear the upper of the two words that hold 2^64 + 1234567. The file then contains a small number\nin the form of a large one, next to a hash that fits it. -/\ndef shorten (bytes : ByteArray) : ByteArray := Id.run do\n  let mut bytes := bytes\n  for i in [0:bytes.size / 8 - 1] do\n    let word := fun j => (bytes.extract (8 * j) (8 * j + 8)).toUInt64LE!\n    if word i == 1234567 && word (i + 1) == 1 then bytes := bytes.set! (8 * (i + 1)) 0\n  return bytes\n\n/-- Change the constants that one part of a module stores. -/\nunsafe def change (kind : String) (data : ModuleData) : ModuleData :=\n  let store := fun (constants : Array ConstantInfo) => {data with constants, constNames := constants.map (·.name)}\n  let only := fun name f => store <| data.constants.map fun info => if info.name == name then f info else info\n  let value := fun name f => only name fun\n    | .defnInfo d => .defnInfo {d with value := f d.value}\n    | .thmInfo t => .thmInfo {t with value := f t.value}\n    | info => info\n  let copy := fun f => only `Omega.Probe.again fun\n    | .thmInfo t => .thmInfo (f {t with name := `Omega.Probe.same, all := [`Omega.Probe.same]})\n    | info => info\n  match kind with\n  | \"proof\" => only `Omega.Probe.same fun\n    | .thmInfo t => .thmInfo {t with value := t.type}\n    | info => info\n  | \"partial\" => only `Omega.Probe.value fun\n    | .defnInfo d => .defnInfo {d with safety := .partial}\n    | info => info\n  | \"inductive type\" => only `Omega.Probe.Chain fun\n    | .inductInfo i => .inductInfo {i with isRec := false}\n    | info => info\n  | \"recursor\" => store <| data.constants.filter (·.name != `Omega.Probe.Chain.rec)\n  | \"names\" => {data with constNames := data.constNames.map fun name => if name == `Omega.Probe.same then `Omega.Probe.other else name}\n  | \"copy\" => copy id\n  | \"copy statement\" => copy fun t => {t with type := .forallE `p (.sort .zero) (.forallE `h (.bvar 0) (.bvar 1) .default) .default}\n  | \"copy proof\" => copy fun t => {t with value := t.type}\n  | \"copy cycle\" => copy fun t => {t with value := mkConst `Omega.Probe.through}\n  | \"expression flag\" => value `Omega.Probe.Types wrongSort\n  | \"level flag\" => value `Omega.Probe.Types fun\n    | .sort u => .sort (wrongLevel u)\n    | e => e\n  | \"name as level\" => only `Omega.Probe.Types fun\n    | .defnInfo d =>\n      let node := Name.num .anonymous 0\n      .defnInfo {d with all := [node], value := .sort (unsafeCast node)}\n    | info => info\n  | \"number\" => value `Omega.Probe.value fun _ => .lit (.natVal (2^64 + 1234567))\n  | \"name hash\" => value `Omega.Probe.through fun\n    | .const n us => .const (wrongHash n) us\n    | e => e\n  | \"copy flag\" => copy fun t => {t with value := match t.value with\n    | .lam x type body i => .lam x (wrongSort type) body i\n    | e => e}\n  | _ => data\n\nunsafe def main (args : List String) : IO Unit := do\n  let [kind, name, file] := args | throw <| IO.userError \"expected a change, a module and its file\"\n  let files := #[System.FilePath.mk file, file ++ \".server\", file ++ \".private\"]\n  let parts ← readModuleDataParts files\n  saveModuleDataParts name.toName <| (parts.zip files).map fun ((data, _), file) => (file, change kind data)\n  if kind == \"number\" then\n    for file in files do IO.FS.writeBinFile file (shorten (← IO.FS.readBinFile file))\n",
   "digest": "def main (files : List String) : IO Unit := do\n  for file in files do IO.println (hash (← IO.FS.readBinFile file))\n",
   "records": [
-    "module\nprelude\n@[expose] public section\ninductive Omega.Probe.Chain : Type\n  | stop : Omega.Probe.Chain\n  | step (rest : Omega.Probe.Chain) : Omega.Probe.Chain\ndef Omega.Probe.value : Prop := ∀ p : Prop, p → p\ntheorem Omega.Probe.same : Omega.Probe.value := fun _ h => h\n",
+    "module\nprelude\n@[expose] public section\ninductive Omega.Probe.Chain : Type\n  | stop : Omega.Probe.Chain\n  | step (rest : Omega.Probe.Chain) : Omega.Probe.Chain\ndef Omega.Probe.value : Prop := ∀ p : Prop, p → p\ntheorem Omega.Probe.same : Omega.Probe.value := fun _ h => h\ndef Omega.Probe.Types.{u} : Type (u + 1) := Type u\n",
     "module\nprelude\npublic import OmegaMath.Probe.Base\npublic theorem Omega.Probe.through : Omega.Probe.value := Omega.Probe.same\npublic theorem Omega.Probe.again : Omega.Probe.value := fun _ h => h\n"
   ],
   "changes": [
@@ -355,6 +355,38 @@
       "OmegaMath.Probe.Top",
       "copy cycle",
       "the copy of 'Omega.Probe.same' depends on itself"
+    ]
+  ],
+  "stored_data": [
+    [
+      "OmegaMath.Probe.Base",
+      "expression flag",
+      "an expression in Omega.Probe.Types of OmegaMath.Probe.Base has a stored hash, flag or number that does not fit its parts"
+    ],
+    [
+      "OmegaMath.Probe.Base",
+      "level flag",
+      "a universe level in Omega.Probe.Types of OmegaMath.Probe.Base has a stored hash, flag or number that does not fit its parts"
+    ],
+    [
+      "OmegaMath.Probe.Base",
+      "name as level",
+      "a universe level in Omega.Probe.Types of OmegaMath.Probe.Base has a stored hash, flag or number that does not fit its parts"
+    ],
+    [
+      "OmegaMath.Probe.Base",
+      "number",
+      "an expression in Omega.Probe.value of OmegaMath.Probe.Base has a stored hash, flag or number that does not fit its parts"
+    ],
+    [
+      "OmegaMath.Probe.Top",
+      "name hash",
+      "a name in Omega.Probe.through of OmegaMath.Probe.Top has a stored hash, flag or number that does not fit its parts"
+    ],
+    [
+      "OmegaMath.Probe.Top",
+      "copy flag",
+      "an expression in Omega.Probe.same of OmegaMath.Probe.Top has a stored hash, flag or number that does not fit its parts"
     ]
   ],
   "classes": [

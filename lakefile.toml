@@ -56,6 +56,7 @@ roots = [
   "OmegaChecks.ModuleRecord",
   "OmegaChecks.ModuleSurface",
   "OmegaChecks.Portable.Common",
+  "OmegaChecks.StoredData",
 ]
 
 [[lean_lib]]
