@@ -304,7 +304,59 @@
   ],
   "registration": "module\nprelude\npublic import OmegaInit.Prelude\nattribute [class] Omega.True\n",
   "syntax": "import OmegaChecks.ModuleSurface\nopen Lean\ndef main (args : List String) : IO Unit := do\n  initSearchPath (← findSysroot)\n  searchPathRef.modify (System.FilePath.mk args.head! :: ·)\n  let env ← importModules #[{module := args[1]!.toName}] {} (level := .exported)\n  discard <| OmegaChecks.ModuleSurface.check env\n",
-  "tamper": "import Lean\nopen Lean\ndef main (args : List String) : IO Unit := do\n  let [kind, file] := args | throw <| IO.userError \"expected a change and a module file\"\n  let files := #[System.FilePath.mk file, file ++ \".server\", file ++ \".private\"]\n  let parts ← readModuleDataParts files\n  saveModuleDataParts `OmegaMath.Projective.Local <| (parts.zip files).map fun ((data, _), file) =>\n    (file, {data with constants := data.constants.map fun\n      | .thmInfo t => .thmInfo (if kind == \"proof\" then {t with value := t.type} else t)\n      | .defnInfo d => .defnInfo (if kind == \"partial\" then {d with safety := .partial} else d)\n      | info => info})\n",
+  "tamper": "import Lean\nopen Lean\n\n/-- Change the constants that one part of a module stores. -/\ndef change (kind : String) (data : ModuleData) : ModuleData :=\n  let store := fun (constants : Array ConstantInfo) => {data with constants, constNames := constants.map (·.name)}\n  let only := fun name f => store <| data.constants.map fun info => if info.name == name then f info else info\n  let copy := fun f => only `Omega.Probe.again fun\n    | .thmInfo t => .thmInfo (f {t with name := `Omega.Probe.same, all := [`Omega.Probe.same]})\n    | info => info\n  match kind with\n  | \"proof\" => only `Omega.Probe.same fun\n    | .thmInfo t => .thmInfo {t with value := t.type}\n    | info => info\n  | \"partial\" => only `Omega.Probe.value fun\n    | .defnInfo d => .defnInfo {d with safety := .partial}\n    | info => info\n  | \"inductive type\" => only `Omega.Probe.Chain fun\n    | .inductInfo i => .inductInfo {i with isRec := false}\n    | info => info\n  | \"recursor\" => store <| data.constants.filter (·.name != `Omega.Probe.Chain.rec)\n  | \"names\" => {data with constNames := data.constNames.map fun name => if name == `Omega.Probe.same then `Omega.Probe.other else name}\n  | \"copy\" => copy id\n  | \"copy statement\" => copy fun t => {t with type := .forallE `p (.sort .zero) (.forallE `h (.bvar 0) (.bvar 1) .default) .default}\n  | \"copy proof\" => copy fun t => {t with value := t.type}\n  | \"copy cycle\" => copy fun t => {t with value := mkConst `Omega.Probe.through}\n  | _ => data\n\ndef main (args : List String) : IO Unit := do\n  let [kind, name, file] := args | throw <| IO.userError \"expected a change, a module and its file\"\n  let files := #[System.FilePath.mk file, file ++ \".server\", file ++ \".private\"]\n  let parts ← readModuleDataParts files\n  saveModuleDataParts name.toName <| (parts.zip files).map fun ((data, _), file) => (file, change kind data)\n",
+  "digest": "def main (files : List String) : IO Unit := do\n  for file in files do IO.println (hash (← IO.FS.readBinFile file))\n",
+  "records": [
+    "module\nprelude\n@[expose] public section\ninductive Omega.Probe.Chain : Type\n  | stop : Omega.Probe.Chain\n  | step (rest : Omega.Probe.Chain) : Omega.Probe.Chain\ndef Omega.Probe.value : Prop := ∀ p : Prop, p → p\ntheorem Omega.Probe.same : Omega.Probe.value := fun _ h => h\n",
+    "module\nprelude\npublic import OmegaMath.Probe.Base\npublic theorem Omega.Probe.through : Omega.Probe.value := Omega.Probe.same\npublic theorem Omega.Probe.again : Omega.Probe.value := fun _ h => h\n"
+  ],
+  "changes": [
+    [
+      "OmegaMath.Probe.Base",
+      "proof",
+      "while replaying declaration 'Omega.Probe.same'"
+    ],
+    [
+      "OmegaMath.Probe.Base",
+      "partial",
+      "inadmissible declaration Omega.Probe.value"
+    ],
+    [
+      "OmegaMath.Probe.Base",
+      "inductive type",
+      "the kernel replay did not make the stored declaration Omega.Probe.Chain"
+    ],
+    [
+      "OmegaMath.Probe.Base",
+      "recursor",
+      "the module does not store Omega.Probe.Chain.rec, which the kernel replay made"
+    ],
+    [
+      "OmegaMath.Probe.Base",
+      "names",
+      "the stored names of OmegaMath.Probe.Base differ from its declarations"
+    ],
+    [
+      "OmegaMath.Probe.Top",
+      "copy",
+      null
+    ],
+    [
+      "OmegaMath.Probe.Top",
+      "copy statement",
+      "Omega.Probe.same differs from the theorem declared by an import"
+    ],
+    [
+      "OmegaMath.Probe.Top",
+      "copy proof",
+      "while replaying the copy of 'Omega.Probe.same'"
+    ],
+    [
+      "OmegaMath.Probe.Top",
+      "copy cycle",
+      "the copy of 'Omega.Probe.same' depends on itself"
+    ]
+  ],
   "classes": [
     [
       "public axiom Omega.Nonempty (α : Sort u) : Prop\nattribute [class] Omega.Nonempty",
@@ -401,6 +453,11 @@
       "OmegaMath.Projective.Local",
       "def Omega.Projective.localValue",
       null
+    ],
+    [
+      "OmegaMath.Projective.Local",
+      "def OutsideOmega",
+      "public name outside Omega"
     ],
     [
       "OmegaMath.Projective.Local",

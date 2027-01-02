@@ -1034,7 +1034,11 @@ fn library_check_compares_the_records_and_replays_a_whole_library_without_them()
             };
             Ok(output_record(0, stdout, ""))
         }));
-        let result = ctx.library(&selection, whole);
+        let result = match failing {
+            // The full check asks for the whole replay and passes its error on.
+            "--exact-roots" => probes::audits(&ctx),
+            _ => ctx.library(&selection, whole),
+        };
         assert_eq!(result.is_ok(), failing.is_empty(), "{result:?}");
         let mut calls = calls.take();
         let build = calls.remove(0);

@@ -16,7 +16,7 @@ use super::*;
 #[cfg(not(verus_keep_ghost))]
 use check::ContextData;
 #[cfg(not(verus_keep_ghost))]
-use lake::{AUDIT, BUILD};
+use lake::{AUDIT, BUILD, RECORDS};
 #[cfg(not(verus_keep_ghost))]
 use serde::Deserialize;
 #[cfg(not(verus_keep_ghost))]
@@ -38,6 +38,9 @@ pub(crate) struct Fixtures {
     registration: String,
     syntax: String,
     tamper: String,
+    digest: String,
+    records: (String, String),
+    changes: Vec<(String, String, Option<String>)>,
     classes: Vec<(String, bool)>,
     extensions: Vec<(String, Names, String, String)>,
     pred: String,
@@ -137,9 +140,16 @@ fn audit(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 8e8495968a0561b6f798f2a06a1a9c65d9007fa275a6792a10eaa97522d2b763 Check one compiled fixture in the way that the Lake target of a strict module does.
-fn record(env: &Environment, dir: &Path, name: &str, error: Option<&str>) -> Result<()> {
-    let cmd = argv![path(AUDIT), "--module", dir, dir.join("records"), name];
+// verus-boundary fd0a74fc6f01f1933db228ebc37996efee2d53bee011679f233aae9fff7b3f03 Check one compiled fixture in the way that the Lake target of a strict module does.
+fn record(
+    env: &Environment,
+    dir: &Path,
+    name: &str,
+    imports: &[&str],
+    error: Option<&str>,
+) -> Result<()> {
+    let mut cmd = args![path(AUDIT), "--module", dir, dir.join("records"), name];
+    cmd.extend(imports.iter().map(text));
     expect(&cmd, env, None, error.is_none(), error.unwrap_or(""))?;
     if let Some(reason) = error {
         println!("{name}: record refused ({reason})")
@@ -148,31 +158,223 @@ fn record(env: &Environment, dir: &Path, name: &str, error: Option<&str>) -> Res
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary a65035cd82b2548b5b528985cae8f0366339d2e549849a7776b988fb2d09da69 Change the stored terms of a checked module and require the kernel, the declaration rules and the final comparison to refuse the result.
-fn tampered(env: &Environment, official: &Environment, data: &Fixtures) -> Result<()> {
+// verus-boundary f6406ece5320bbd60fc405608d7f635b2e5fcb6b6bad64a6cda3cc0e5f3af48f Serve each given content to one reader of a file through a named pipe and then leave an ordinary file.
+fn successive(file: &Path, served: Vec<Vec<u8>>, last: Vec<u8>) -> Result<()> {
+    use std::io::Write;
+    let next = file.with_extension("next");
+    run(&argv!["mkfifo", &next], None)?;
+    fs::rename(&next, file)?;
+    let file = file.to_owned();
+    std::thread::spawn(move || -> Result<()> {
+        for (i, content) in served.iter().enumerate() {
+            if i + 1 < served.len() {
+                run(&argv!["mkfifo", &next], None)?
+            } else {
+                fs::write(&next, &last)?
+            }
+            // Opening waits for a reader. When it has the whole content, the next file is in place.
+            let mut pipe = fs::OpenOptions::new().write(true).open(&file)?;
+            fs::rename(&next, &file)?;
+            pipe.write_all(content)?;
+        }
+        Ok(())
+    });
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 03bf02676c2e3e4846e64a72e077016b34e13f8db08aeb7ec180840e7a43bc3a Change compiled modules and their records and require the module check and the final comparison to refuse each change.
+fn records(env: &Environment, official: &Environment, data: &Fixtures) -> Result<()> {
     let temp = tempfile::tempdir()?;
     let dir = temp.path();
-    let name = "OmegaMath.Projective.Local";
+    let (base, top) = ("OmegaMath.Probe.Base", "OmegaMath.Probe.Top");
+    let mut env = env.clone();
+    env.insert("LEAN_PATH".into(), text(dir));
+    let env = &env;
     let script = dir.join("Tamper.lean");
     fs::write(&script, &data.tamper)?;
-    for (kind, error) in [
-        ("proof", "while replaying declaration 'Omega.Projective.identity'"),
-        ("partial", "inadmissible declaration Omega.Projective.localValue"),
-    ] {
-        compile(
-            env,
+    let build = |name: &str| {
+        let source = if name == base {
+            &data.records.0
+        } else {
+            &data.records.1
+        };
+        compile(env, dir, name, source)
+    };
+    let check = |name: &str, error: Option<&str>| {
+        let imports: &[&str] = if name == base { &[] } else { &[base] };
+        record(official, dir, name, imports, error)
+    };
+    let library = |root: &str, modules: &[&str], error: Option<&str>| {
+        let mut cmd = args![
+            path(AUDIT),
+            "--library",
             dir,
-            name,
-            "module\nprelude\npublic def Omega.Projective.localValue : Prop := ∀ p : Prop, p → p\npublic theorem Omega.Projective.identity : ∀ p : Prop, p → p := fun _ h => h\n",
-        )?;
-        let library = args![path(AUDIT), "--library", dir, dir.join("records"), "-", name, "--", name];
-        record(official, dir, name, None)?;
-        expect(&library, official, None, true, "Omega: 1 modules, 2 declarations")?;
-        let file = at(dir, name, "olean");
-        run(&argv![&env["LEAN"], "--run", &script, kind, file], Some(env))?;
-        expect(&library, official, None, false, "does not describe its current files")?;
-        record(official, dir, name, Some(error))?;
+            dir.join("records"),
+            "-",
+            root,
+            "--"
+        ];
+        cmd.extend(modules.iter().map(text));
+        let marker = error.unwrap_or("zero axioms, kernel replay verified");
+        expect(&cmd, official, None, error.is_none(), marker)
+    };
+    let stale = |name: &str| format!("the record of {name} does not describe its current files");
+    for name in [base, top] {
+        build(name)?;
+        check(name, None)?;
     }
+    library(top, &[base, top], None)?;
+    library(top, &[top], Some("module closure differs"))?;
+    record(
+        official,
+        dir,
+        top,
+        &[],
+        Some("imports OmegaMath.Probe.Base, which has no record"),
+    )?;
+    for (name, change, error) in &data.changes {
+        let file = at(dir, name, "olean");
+        run(
+            &argv![&env["LEAN"], "--run", &script, change, name, file],
+            Some(env),
+        )?;
+        let refusal = if change == "copy statement" {
+            "environment already contains 'Omega.Probe.same'".into()
+        } else {
+            stale(name)
+        };
+        library(top, &[base, top], Some(&refusal))?;
+        check(name, error.as_deref())?;
+        build(name)?;
+        check(name, None)?;
+    }
+    // A file or the record of an import changes while the module is checked.
+    let changed = Some("or the records of its imports changed during the replay");
+    let file = at(dir, top, "ir");
+    let original = bytes(&file)?;
+    successive(&file, vec![original], b"later".into())?;
+    check(top, changed)?;
+    build(top)?;
+    let file = at(&dir.join("records"), base, "json");
+    let original = bytes(&file)?;
+    successive(&file, vec![original.clone(); 2], b"later".into())?;
+    check(top, changed)?;
+    // Another program made the record.
+    let mut other: serde_json::Value = serde_json::from_slice(&original)?;
+    other["checker"] = "other".into();
+    fs::write(&file, other.to_string())?;
+    check(
+        top,
+        Some("another program made the record of OmegaMath.Probe.Base"),
+    )?;
+    library(base, &[base], Some(&stale(base)))?;
+    fs::write(&file, original)?;
+    library(top, &[base, top], None)?;
+    // An import has other files than its record describes, and then a record of its own.
+    let later = "theorem Omega.Probe.later : Omega.Probe.value := Omega.Probe.same\n";
+    compile(env, dir, base, &format!("{}{later}", data.records.0))?;
+    check(top, Some(&stale(base)))?;
+    check(base, None)?;
+    library(top, &[base, top], Some(&stale(top)))?;
+    let above = "OmegaMath.Probe.Above";
+    compile(
+        env,
+        dir,
+        above,
+        "module\nprelude\npublic import OmegaMath.Probe.Top\n",
+    )?;
+    let unnamed = "the record of OmegaMath.Probe.Base is not the one that its importer names";
+    record(official, dir, above, &[top], Some(unnamed))?;
+    check(top, None)?;
+    record(official, dir, above, &[top], None)?;
+    library(above, &[base, top, above], None)?;
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary d6eb70c6848dd36d29d9f19cbec6d44de1a1f2d78d00bedf67b5e3cbebb4a817 Change the record of the interface comparison and the records that it is made from and require a refusal.
+fn interfaces(env: &Environment, official: &Environment, data: &Fixtures) -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let dir = temp.path();
+    let prelude = "OmegaInit.Prelude";
+    let lib = path(BUILD).join("lib/lean");
+    let original: serde_json::Value = json(path(RECORDS).join("interfaces.json"))?;
+    // The record names the program, Lean and the Mathlib that made it.
+    let script = dir.join("Digest.lean");
+    fs::write(&script, &data.digest)?;
+    let manifest = path("checks/mathlib/lake-manifest.json");
+    let digests = output(
+        &argv![&env["LEAN"], "--run", script, path(AUDIT), manifest],
+        Some(env),
+        None,
+    )?;
+    let digests: Vec<_> = digests.lines().collect();
+    let version = output(&argv![&env["LEAN"], "--version"], Some(env), None)?;
+    ensure!(
+        digests == [&original["checker"], &original["manifest"]]
+            && original["lean"]
+                .as_str()
+                .is_some_and(|lean| version.contains(&format!("version {lean},"))),
+        "the interface record does not name its inputs: {original}"
+    );
+    let file = dir.join("interfaces.json");
+    let mut others = original["modules"].clone();
+    for entry in others.as_array_mut().context("invalid interface record")? {
+        entry[1] = "other".into();
+    }
+    for (key, value) in [
+        ("checker", original["checker"].clone()),
+        ("checker", "other".into()),
+        ("lean", "other".into()),
+        ("manifest", "other".into()),
+        ("modules", others),
+        ("modules", serde_json::json!([])),
+    ] {
+        let mut changed = original.clone();
+        changed[key] = value;
+        fs::write(&file, changed.to_string())?;
+        let good = changed == original;
+        let marker = if good {
+            "Omega: 1 modules"
+        } else {
+            "the interface record does not describe the current foundation modules"
+        };
+        let cmd = argv![
+            path(AUDIT),
+            "--library",
+            &lib,
+            path(RECORDS),
+            &file,
+            prelude,
+            "--",
+            prelude
+        ];
+        expect(&cmd, official, None, good, marker)?;
+    }
+    let compare = |records: &Path, module: &str, error: &str| {
+        let cmd = argv![path(AUDIT), "--foundations", &lib, records, &file, module];
+        expect(&cmd, official, None, false, error)
+    };
+    compare(
+        &path(RECORDS),
+        "OmegaInit.Coe",
+        "the foundation modules are not closed under imports",
+    )?;
+    let stored = at(dir, prelude, "json");
+    let original = bytes(at(&path(RECORDS), prelude, "json"))?;
+    fs::create_dir_all(stored.parent().unwrap())?;
+    let mut other: serde_json::Value = serde_json::from_slice(&original)?;
+    other["checker"] = "other".into();
+    fs::write(&stored, other.to_string())?;
+    compare(
+        dir,
+        prelude,
+        "another program made the record of OmegaInit.Prelude",
+    )?;
+    successive(&stored, vec![original; 2], b"later".into())?;
+    compare(dir, prelude, "changed during the interface comparison")?;
+    println!("Interface records: changed and incomplete records refused");
     Ok(())
 }
 
@@ -281,7 +483,7 @@ fn representation(data: &Fixtures) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 7df271d9e2f75e304756735f02bea2f4bff20d2d7bd004455c67ff807177cd23 Check the strict library with a replay of the whole closure and compile export comparison fixtures.
+// verus-boundary fe67d732830bdc201d7223a41fa6575c76415113927c242e155a65fa2564b738 Check the strict library with a replay of the whole closure and compile export comparison fixtures.
 pub fn audits(ctx: &ContextData) -> Result<()> {
     // A release rests on this check, so its statement must not depend on the records alone.
     ctx.library(&[], true)?;
@@ -310,6 +512,7 @@ pub fn audits(ctx: &ContextData) -> Result<()> {
         &official,
         dir,
         "OtherQuot",
+        &[],
         Some("unexpected native support OtherQuot/"),
     )?;
     for (name, source, reason) in &data.rejections {
@@ -332,9 +535,11 @@ pub fn audits(ctx: &ContextData) -> Result<()> {
         &official,
         dir,
         "ImplicitInit",
+        &[],
         Some("forbidden strict import: ImplicitInit imports Init"),
     )?;
-    tampered(env, &official, &data)?;
+    records(env, &official, &data)?;
+    interfaces(env, &official, &data)?;
     admission(ctx, &official, &data)?;
     surface(env, &official, &data)?;
     let name = "ConsumerExportProbe";
@@ -360,7 +565,7 @@ pub fn audits(ctx: &ContextData) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 6f4a6b6e999c6ec4a2417658b7330eb1c4e1f39fe7790190522f8a1682c0057a Compile and submit ownership, axiom and interface fixtures to the auditor.
+// verus-boundary f4910dd0b67432a6f115ad78d417f319189d8d2ab4d5fba8d4634a5e65d7b744 Compile and submit ownership, axiom and interface fixtures to the auditor.
 fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Result<()> {
     let env = &ctx.env;
     let temp = tempfile::tempdir()?;
@@ -399,7 +604,7 @@ fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Resu
         compile(env, dir, name, &source)?;
         audit(official, dir, name, &[], false, reason.as_deref())?;
         if !basis(name) {
-            record(official, dir, name, reason.as_deref())?
+            record(official, dir, name, &[], reason.as_deref())?
         }
     }
     // Lean resolves an entire prefix in the first matching directory. The name
@@ -441,7 +646,7 @@ fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Resu
         true,
         Some("forbidden strict import"),
     )?;
-    record(official, dir, reverse, Some("forbidden strict import"))
+    record(official, dir, reverse, &[], Some("forbidden strict import"))
 }
 
 #[cfg(not(verus_keep_ghost))]
