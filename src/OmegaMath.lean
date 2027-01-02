@@ -106,6 +106,9 @@ public import OmegaMath.Calculus.Functions.Logarithm.Laws
 public import OmegaMath.Calculus.Functions.SquareRootExtension
 public import OmegaMath.Calculus.Functions.Taylor.Example
 public import OmegaMath.Calculus.Functions.UniformLimit
+public import OmegaMath.Calculus.GridScheme.Flow.Curvature
+public import OmegaMath.Calculus.GridScheme.Wave.Instability
+public import OmegaMath.Calculus.GridScheme.Wave.Sharp
 public import OmegaMath.Calculus.Integral.Example
 public import OmegaMath.Calculus.Integral.Linear
 public import OmegaMath.Calculus.Integral.Lipschitz
