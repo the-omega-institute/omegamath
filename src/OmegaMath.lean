@@ -88,6 +88,8 @@ public import OmegaMath.Arithmetic.RootIsolation.ApproximateEigenvector
 public import OmegaMath.Arithmetic.RootIsolation.Cubic
 public import OmegaMath.Arithmetic.RootIsolation.EigenvalueSum
 public import OmegaMath.Arithmetic.RootIsolation.SmallEigenvalues
+public import OmegaMath.Arithmetic.RootIsolation.Symmetric.PrincipalEigenvalues
+public import OmegaMath.Arithmetic.RootIsolation.Symmetric.SizeTwo
 public import OmegaMath.Arithmetic.SplitPair
 public import OmegaMath.Arithmetic.WDigits.Codec
 public import OmegaMath.Arithmetic.WDigits.Geometric

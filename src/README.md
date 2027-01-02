@@ -83,7 +83,8 @@ OmegaMath
 │   ├── DeMorgan
 │   │   └── FixedSets, Propositional, Shape
 │   ├── Determinant
-│   │   ├── Adjugate, Basic, Cauchy, CayleyHamilton, CharacteristicPolynomial, CharacteristicSmall
+│   │   ├── Adjugate, AdjugateTrace, Basic, Cauchy, CayleyHamilton, CharacteristicPolynomial
+│   │   ├── CharacteristicSmall
 │   │   ├── Derivative, Domain, Eigenvector, Elimination, Homomorphism, Identity, Kernel
 │   │   ├── Perturbation, PrincipalMinor, Product, Related, Residual, Similarity, SmallSizes
 │   │   └── Transpose, UnitRows
@@ -97,6 +98,8 @@ OmegaMath
 │   ├── IntCast, IntegersClosed
 │   ├── Jet2
 │   │   └── Instances
+│   ├── Matrix
+│   │   └── Annihilator, Diagonal, Polynomial, PrincipalSubmatrix, Symmetric, TraceOfPolynomial
 │   ├── Monoid
 │   │   └── Basic, ExactOrder
 │   ├── NaturalSignedBinomial, NaturalSignedBinomialMoments
@@ -127,8 +130,10 @@ OmegaMath
 │   ├── Semiring
 │   │   ├── Basic, ChainRule, DividedPower, Examples, Hasse, Jet, Jet2, OrderTwo
 │   │   ├── Polynomial
-│   │   │   ├── Degree, Derivative, Division, GreatestCommonDivisor, LinearFactors, Map
-│   │   │   ├── Multiplicity, Ring, RootFactorization, Semiring, SeparableDecomposition
+│   │   │   ├── Degree, Derivative, Division, GreatestCommonDivisor, LinearFactors, LinearForm, Map
+│   │   │   ├── MapProduct
+│   │   │   ├── Multiplicity, Ring, RootCounting, RootFactorization, Semiring
+│   │   │   ├── SeparableDecomposition
 │   │   │   └── SeparablePart
 │   │   └── TaylorQuotient
 │   ├── SignedPascal
@@ -163,14 +168,20 @@ OmegaMath
 │   │   │   ├── Basic, BinaryGrid, Bisection, Bounds, Convergent, Diagonal, Dyadic, Inverse, Moduli
 │   │   │   ├── Overlap
 │   │   │   ├── Pell
-│   │   │   └── PolynomialRoot, QuadraticPowers, QuadraticRoots, Ring, Shifts
+│   │   │   └── PolynomialRoot, Precedes, QuadraticPowers, QuadraticRoots, Ring, Shifts
 │   │   └── Sum, Width
 │   ├── ReciprocalReadings
 │   ├── RootIsolation
 │   │   ├── ApproximateEigenvector, Basic, Bound, Complete, Count, Cubic, Dichotomy, EigenvalueSum
 │   │   ├── Eigenvalues, IntervalDeterminant, Mesh, Multiplicity, RealEigenvector, RealFactorization
 │   │   ├── RealRoots, RealValue, RootField, SameRoots, SeparablePart, SignAlternation, SignAtRoot
-│   │   └── SmallEigenvalues, Sweep, TotalMultiplicity, Vanish
+│   │   ├── SmallEigenvalues, Sweep
+│   │   ├── Symmetric
+│   │   │   ├── DiagonalEntry, Eigenvalues, Interlacing, MinimalPolynomial, OrthogonalChain
+│   │   │   ├── OrthogonalKernel, PrincipalEigenvalues, Recurrence, RepeatedRoots, ReversedChain
+│   │   │   ├── RootFamily, RootsBelow, SeparatedRoots, SignChange, SizeTwo, Splitting, TraceForm
+│   │   │   └── WeakInterlacing
+│   │   └── TotalMultiplicity, Vanish
 │   ├── SimultaneousFloor, SplitPair, TwoPeriods
 │   ├── WDigits
 │   │   └── Codec, Geometric, Interchange
