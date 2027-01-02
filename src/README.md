@@ -187,8 +187,11 @@ OmegaMath
 │   │   ├── Exponential
 │   │   │   └── Addition, Basic, Properties, Series, Trigonometric
 │   │   ├── IntervalArguments
+│   │   ├── IrrationalValues
+│   │   │   ├── Arguments, EvenSeries, Exponential, Extensions, Irrational, LinearForms, Logarithm
+│   │   │   └── PartialSums, ScaledError
 │   │   ├── Logarithm
-│   │   │   └── Basic
+│   │   │   └── Basic, Inverse, Laws
 │   │   ├── PowerSeries, PrimitiveRules, SquareRoot, SquareRootExtension
 │   │   ├── SquareRootIntegral
 │   │   ├── Taylor
