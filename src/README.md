@@ -185,6 +185,17 @@ OmegaMath
 │   │   │   └── Addition, Basic, Properties, Series, Trigonometric
 │   │   ├── IntervalArguments, PowerSeries, PrimitiveRules, SquareRoot, SquareRootExtension
 │   │   └── SquareRootIntegral, UniformLimit
+│   ├── GridScheme
+│   │   ├── Bounds
+│   │   ├── Flow
+│   │   │   └── Arctangent, Curvature, Error, Monotone, Quotient, Tangent
+│   │   ├── Growth
+│   │   │   └── Bound, DividedPower, Sum
+│   │   ├── Sawtooth, TaylorBound
+│   │   ├── Wave
+│   │   │   ├── Bound, Comparison, Cone, Energy, EnergyBound, Instability, Residual, Semilinear
+│   │   │   └── Sharp
+│   │   └── WholePart
 │   ├── Integral
 │   │   ├── Additive, Antiderivative, Enclosure, Example, Extension, Linear, Lipschitz, Mesh
 │   │   ├── Polynomial, Reciprocal

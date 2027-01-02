@@ -101,6 +101,9 @@ public import OmegaMath.Calculus.Functions.Exponential.Properties
 public import OmegaMath.Calculus.Functions.IntervalArguments
 public import OmegaMath.Calculus.Functions.SquareRootExtension
 public import OmegaMath.Calculus.Functions.UniformLimit
+public import OmegaMath.Calculus.GridScheme.Flow.Curvature
+public import OmegaMath.Calculus.GridScheme.Wave.Instability
+public import OmegaMath.Calculus.GridScheme.Wave.Sharp
 public import OmegaMath.Calculus.Integral.Example
 public import OmegaMath.Calculus.Integral.Linear
 public import OmegaMath.Calculus.Integral.Lipschitz
