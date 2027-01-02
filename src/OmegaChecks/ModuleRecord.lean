@@ -7,11 +7,22 @@ import OmegaChecks.InitPort.UnsafeRuntime
 # Records of checked modules
 
 Lake runs the kernel replay module by module. Each run writes a record. It names the files of the
-module, the program that checked them and the records of the direct imports. A module is replayed
-over the environment of its imports, so its record is worth no more than theirs. By induction
-along the imports, a chain of matching records covers the declarations of every module below it.
+module, the program that checked them and the records of the direct imports.
 
-Before the library is accepted, `Library.load` compares every record with the files on disk.
+A module is replayed over the *stored* constants of its imports. The induction along the imports
+therefore needs one fact at every step: the constants that a later module sees are the constants
+that the kernel accepted. So each replay compares both sides. Every stored constant must equal the
+one that the kernel made, with the theorem copies checked apart, and every constant that the kernel
+added must be stored. Comparing names is not enough, since the kernel makes its own recursors and
+its own description of an inductive type.
+
+The files must also stay the same. A check takes the digests before it loads anything, follows the
+records of all modules below its imports, compares them with the files and takes its own digests
+again after the replay. `checkLibrary` finally compares every record with the files on disk.
+
+What remains trusted: Lean's kernel and loader, this program, and that no other process puts other
+files in place of an import between the comparison and the load that follows it, and the first ones
+back before the final comparison.
 -/
 
 open Lean
@@ -42,24 +53,74 @@ structure Record where
   declarations : Nat
   deriving BEq, ToJson, FromJson
 
-def digest (file : System.FilePath) : IO String := do
-  return toString (hash (← IO.FS.readBinFile file))
+/-- Lean's 64-bit hash of a byte array. It has to notice that a file changed. For the ten thousand
+files of the library the chance that some changed file keeps its digest is below 10^-15. It does not
+resist files that were made to collide. Such files would have to come from the checkout itself or
+from an archive, and archives are made only by successful runs of the protected branch. -/
+def digestOf (data : ByteArray) : String := toString (hash data)
+
+def digest (file : System.FilePath) : IO String := return digestOf (← IO.FS.readBinFile file)
 
 def checker : IO String := do digest (← IO.appPath)
 
 def path (records : System.FilePath) (name : Name) : System.FilePath :=
   modToFilePath records name "json"
 
+private def fileDigests (name : Name) : IO (Array (String × String)) := do
+  (← AuditCache.parts name).mapM fun (ext, file) => return (ext, ← digest file)
+
 /-- The record that a successful check of the current files produces. -/
 private def describe (records : System.FilePath) (checker : String) (name : Name) (data : ModuleData) : IO Record := do
   return {
-    checker, module := name
-    files := ← (← AuditCache.parts name).mapM fun (ext, file) => return (ext, ← digest file)
+    checker, module := name, files := ← fileDigests name
     imports := ← data.imports.mapM fun dep => return (dep.module, ← digest (path records dep.module))
     declarations := data.constNames.size }
 
-/-- Replay `constants` over the checked imports. Two modules may both contain a theorem that Lean
-generated on demand. Lean accepts the second copy by its statement, so check its proof separately. -/
+def write (file : System.FilePath) [ToJson α] (record : α) : IO Unit := do
+  if let some dir := file.parent then IO.FS.createDirAll dir
+  IO.FS.writeFile file ((toJson record).compress ++ "\n")
+
+private def parse [FromJson α] (data : ByteArray) : IO α := do
+  let some text := String.fromUTF8? data | throw <| IO.userError "a record is not valid text"
+  IO.ofExcept (Json.parse text >>= fromJson?)
+
+/-- Follow the records from `modules` down. Each must be the record that its importer names and a
+product of this checker, and its module must still have the files that it describes. -/
+private def checkRecords (records : System.FilePath) (checker : String) (modules : Array (Name × String)) : IO Unit := do
+  let mut seen : Std.HashMap Name String := {}
+  let mut pending := modules
+  repeat
+    let some (name, named) := pending.back? | break
+    pending := pending.pop
+    if seen[name]? == some named then continue
+    let data ← IO.FS.readBinFile (path records name)
+    let current := digestOf data
+    unless current == named do throw <| IO.userError s!"the record of {name} is not the one that its importer names"
+    let record : Record ← parse data
+    unless record.checker == checker do throw <| IO.userError s!"another program made the record of {name}"
+    unless record.files == (← fileDigests name) do
+      throw <| IO.userError s!"the record of {name} does not describe its current files"
+    seen := seen.insert name current
+    pending := pending ++ record.imports
+
+/-- Does the proof of a theorem copy use the name of the theorem, directly or through the other
+declarations of the module? The library would then contain no order in which to check them. A cycle
+through the copies of several modules is left to the replay of the whole library. -/
+private def dependsOnItself (stored : Std.HashMap Name ConstantInfo) (copy : TheoremVal) : Bool := Id.run do
+  let mut seen : NameSet := {}
+  let mut pending := copy.value.getUsedConstants.toList
+  repeat
+    let name :: rest := pending | break
+    pending := rest
+    if name == copy.name then return true
+    if seen.contains name then continue
+    seen := seen.insert name
+    if let some info := stored[name]? then pending := info.getUsedConstantsAsSet.toList ++ pending
+  return false
+
+/-- Replay the constants of a module over the checked imports and compare the result with what the
+module stores. Two modules may both contain a theorem that Lean generated on demand. Lean accepts
+the second copy by its statement, so check its proof separately. -/
 private def replay (imports : Kernel.Environment) (data : ModuleData) : IO Unit := do
   let mut constants := {}
   let mut copies := #[]
@@ -73,15 +134,24 @@ private def replay (imports : Kernel.Environment) (data : ModuleData) : IO Unit 
         throw <| IO.userError s!"{info.name} differs from the theorem declared by an import"
       copies := copies.push new
   let env ← InitPort.UnsafeRuntime.replay constants (some imports)
-  for (name, _) in constants do
-    unless (env.find? name).isSome do throw <| IO.userError s!"the kernel replay omitted {name}"
+  for (name, info) in constants do
+    unless env.find? name == some info do
+      throw <| IO.userError s!"the kernel replay did not make the stored declaration {name}"
+  -- An imported environment keeps its additions in the second map, an empty one in the first.
+  for (name, _) in if env.constants.stage₁ then env.constants.map₁.toList else env.constants.map₂.toList do
+    unless constants.contains name do
+      throw <| IO.userError s!"the module does not store {name}, which the kernel replay made"
+  let stored := copies.foldl (init := constants) fun stored copy => stored.insert copy.name (.thmInfo copy)
   for copy in copies do
+    if dependsOnItself stored copy then
+      throw <| IO.userError s!"the copy of '{copy.name}' depends on itself"
     let name := copy.name ++ `_copy
     if let .error e := env.addDeclCore 0 0 (.thmDecl {copy with name, all := [name]}) none then
       throw <| IO.userError s!"while replaying the copy of '{copy.name}':\n{← (e.toMessageData {}).toString}"
 
 /-- Check the stored files of one module. `imports` lists the modules that already have a record. -/
 def check (records : System.FilePath) (name : Name) (imports : Array Name) : IO Record := do
+  let digests ← fileDigests name
   let files ← AuditCache.parts name
   let levels := (files.filter (·.1.startsWith "olean")).map (·.2)
   let load := fun files => return (← readModuleDataParts files).map (·.1)
@@ -106,26 +176,39 @@ def check (records : System.FilePath) (name : Name) (imports : Array Name) : IO 
     unless ModuleSurface.isBasis name || isPrivateName info.name || info.name.isInternal ||
         info.name.getRoot == `Omega do
       throw <| IO.userError s!"public name outside Omega: {info.name} in {name}"
+  let checker ← checker
+  let record := {← describe records checker name data with files := digests}
+  checkRecords records checker record.imports
   let env ← if data.imports.isEmpty then mkEmptyEnvironment
     else importModules (data.imports.map fun dep => {module := dep.module}) {}
   replay env.toKernelEnv data
-  describe records (← checker) name data
+  unless (← describe records checker name data) == record do
+    throw <| IO.userError s!"the files of {name} or the records of its imports changed during the replay"
+  return record
 
-def write (file : System.FilePath) [ToJson α] (record : α) : IO Unit := do
-  if let some dir := file.parent then IO.FS.createDirAll dir
-  IO.FS.writeFile file ((toJson record).compress ++ "\n")
-
-private def read [FromJson α] (file : System.FilePath) : IO α := do
-  IO.ofExcept (Json.parse (← IO.FS.readFile file) >>= fromJson?)
-
-/-- The record of one interface comparison, for a set of foundation modules with their records. -/
+/-- The record of one comparison of foundation modules, given by their records, with Lean and the
+Mathlib that `manifest` pins. -/
 structure Interfaces where
   checker : String
+  lean : String
+  manifest : String
   modules : Array (Name × String)
   deriving BEq, ToJson, FromJson
 
-def describeInterfaces (records : System.FilePath) (checker : String) (modules : Array Name) : IO Interfaces := do
-  return {checker, modules := ← (modules.qsort Name.lt).mapM fun name => return (name, ← digest (path records name))}
+private def describeInterfaces (records : System.FilePath) (modules : Array Name) : IO Interfaces := do
+  return {
+    checker := ← checker, lean := versionString
+    manifest := ← digest ((← ModuleSurface.checkoutRoot) / "checks/mathlib/lake-manifest.json")
+    modules := ← (modules.qsort Name.lt).mapM fun name => return (name, ← digest (path records name)) }
+
+/-- Run a comparison between two looks at the files that it is about. -/
+def compareInterfaces (records : System.FilePath) (modules : Array Name) (compare : IO Unit) : IO Interfaces := do
+  let record ← describeInterfaces records modules
+  checkRecords records record.checker record.modules
+  compare
+  unless (← describeInterfaces records modules) == record do
+    throw <| IO.userError "the records of the foundation modules changed during the interface comparison"
+  return record
 
 /-- Import the roots together and require a current record for each module in their closure. -/
 def checkLibrary (records interfaces : System.FilePath) (roots : Array Name) (expected : List String) : IO Unit := do
@@ -135,13 +218,13 @@ def checkLibrary (records interfaces : System.FilePath) (roots : Array Name) (ex
     throw <| IO.userError s!"module closure differs: found {actual}, expected {expected}"
   let checker ← checker
   for name in actual, data in env.header.moduleData do
-    unless (← read (path records name)) == (← describe records checker name data) do
+    unless (← parse (← IO.FS.readBinFile (path records name))) == (← describe records checker name data) do
       throw <| IO.userError s!"the record of {name} does not describe its current files"
   let foundations := actual.filter (·.getRoot != `OmegaMath)
   unless foundations.isEmpty do
-    let compared : Interfaces ← read interfaces
+    let compared : Interfaces ← parse (← IO.FS.readBinFile interfaces)
     let names := compared.modules.map (·.1)
-    unless foundations.all names.contains && compared == (← describeInterfaces records checker names) do
+    unless foundations.all names.contains && compared == (← describeInterfaces records names) do
       throw <| IO.userError "the interface record does not describe the current foundation modules"
   let count := env.constants.map₂.foldl (fun n _ _ => n + 1) env.constants.map₁.size
   IO.println s!"Omega: {actual.size} modules, {count} declarations, zero axioms, kernel replay verified"

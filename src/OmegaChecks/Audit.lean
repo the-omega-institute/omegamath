@@ -115,7 +115,7 @@ private def audit (roots : List String) (path label : String) (modules : List St
   IO.println s!"{label}: {actual.length} modules, {count} declarations, zero axioms, kernel replay verified"
 
 /-- Compare a set of foundation modules, closed under imports, with the official interfaces. -/
-private def checkFoundations (records : System.FilePath) (modules : Array Name) : IO OmegaChecks.ModuleRecord.Interfaces := do
+private def checkFoundations (modules : Array Name) : IO Unit := do
   let env ← importModules (modules.map fun name => {module := name}) {}
   let actual := env.allImportedModuleNames
   unless actual.qsort Name.lt == modules.qsort Name.lt && actual.all OmegaChecks.ModuleSurface.isBasis do
@@ -123,9 +123,7 @@ private def checkFoundations (records : System.FilePath) (modules : Array Name) 
   let publicStrict ← importBasis env
   OmegaChecks.InitPort.NativeQuot.checkSupport env
   OmegaChecks.InitPort.NativeQuot.checkSupport publicStrict .exported
-  let record ← OmegaChecks.ModuleRecord.describeInterfaces records (← OmegaChecks.ModuleRecord.checker) modules
   checkUpstreamNames env publicStrict
-  return record
 
 /-- Measure the published declarations in the official environment, including proof dependencies. -/
 private def reportOfficialAxioms (strict official : Environment) (modules : Array Name) (path : String) : IO Unit := do
@@ -231,7 +229,9 @@ def main (args : List String) : IO Unit := do
     OmegaChecks.ModuleRecord.write (OmegaChecks.ModuleRecord.path records name.toName) record
   else if let "--foundations" :: path :: records :: file :: modules := args then
     searchPathRef.set (System.SearchPath.parse path)
-    OmegaChecks.ModuleRecord.write file (← checkFoundations records (modules.toArray.map String.toName))
+    let modules := modules.toArray.map String.toName
+    OmegaChecks.ModuleRecord.write file
+      (← OmegaChecks.ModuleRecord.compareInterfaces records modules (checkFoundations modules))
   else if let "--library" :: path :: records :: interfaces :: names := args then
     searchPathRef.set (System.SearchPath.parse path)
     let roots := names.takeWhile (· != "--")
