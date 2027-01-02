@@ -71,6 +71,13 @@ public def checkSupport (env : Environment) (level := OLeanLevel.private) : IO U
         throw <| IO.userError s!"invalid quotient interface {name}"
       if [`Quot.lift, `Quot.ind].contains standard.name then checkReduction env (.defnInfo wrapper)
 
+/-- A module other than `OmegaInit.Prelude` may declare no part of the native support. -/
+public def checkForeign (owner : Name) (data : ModuleData) : IO Unit := do
+  let natural ← InitCompiler.naturalNames
+  for n in data.constNames, ci in data.constants do
+    if quotientPrimitives.contains n || CompilerMarkers.names.contains n || natural.contains n || ci matches .quotInfo _ then
+      throw <| IO.userError s!"unexpected native support {owner}/{n}"
+
 /-- The canonical quotients use the same kernel equality as the strict interfaces. -/
 public def prepareSeed (dir : System.FilePath) : IO Unit := do
   let official ← officialSupport

@@ -38,7 +38,7 @@ use super::*;
 #[cfg(not(verus_keep_ghost))]
 use clap::{Args, Parser, Subcommand, ValueEnum};
 #[cfg(not(verus_keep_ghost))]
-use lake::{AUDIT, BUILD, MATHLIB};
+use lake::{AUDIT, BUILD, MATHLIB, RECORDS};
 #[cfg(not(verus_keep_ghost))]
 use portable::Backend;
 #[cfg(not(verus_keep_ghost))]
@@ -206,7 +206,7 @@ pub fn entry() -> Result<u8> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 3b555011e641dd67f94030f497d98e486dad7db6910f637fac5e12c258c66c1e Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
+// verus-boundary a0220b768c91c87da4e2137fd56c7571c410964da88883f55cb6bfe1dc18cc4e Read CI inputs and publish scope, cache roots and Actions outputs or run affected Lake builds.
 fn check(args: Check) -> Result<()> {
     if let Some(file) = args.write_scope {
         let scope = scope::discover(&args.changed.unwrap())?;
@@ -234,7 +234,7 @@ fn check(args: Check) -> Result<()> {
         );
     } else if let Some(names) = args.library {
         root_native("omegaAudit")?;
-        ContextData::load()?.library(&names)?;
+        ContextData::load()?.library(&names, false)?;
     } else if run_full(
         args.full,
         args.incremental,
@@ -262,7 +262,7 @@ fn check(args: Check) -> Result<()> {
         );
         if !scope.library.is_empty() {
             root_native("omegaAudit")?;
-            ContextData::load()?.library(&scope.library)?;
+            ContextData::load()?.library(&scope.library, false)?;
         }
         if scope.importer_affected() {
             probes::ordinary()?
@@ -310,8 +310,8 @@ impl ContextData {
         Ok(Self { env, graph })
     }
 
-    // verus-boundary a5b097f2f1d6930fd9d565a6c8b2d1beb7003e906290abbb46b81c72931379cf Build strict and official targets and invoke omegaAudit on the observed closure.
-    pub fn library(&self, names: &[String]) -> Result<()> {
+    // verus-boundary e6812a26c007c78467dd51f0f7574000615c070d0d7072b5139dd6bd70ffbb76 Build strict targets and their records, compare the records with the observed closure and on request replay that closure without them.
+    pub fn library(&self, names: &[String], whole: bool) -> Result<()> {
         let g = &self.graph;
         for n in names {
             ensure!(
@@ -415,11 +415,37 @@ impl ContextData {
         let roots = terminal(g, &modules.iter().cloned().collect());
         if !roots.is_empty() {
             comparison_native::build(false, None)?;
-            let mut cmd = args![path(AUDIT), "--exact-roots", path(BUILD).join("lib/lean")];
-            cmd.extend(roots);
-            cmd.push("--".into());
-            cmd.extend(modules);
-            run(&cmd, Some(&audit_environment()?))?;
+            run(
+                &mathlib(&argv![
+                    "build",
+                    format!("+{}", scope::CERT),
+                    "+OmegaChecks.InitCompiler.ProofRules"
+                ]),
+                None,
+            )?;
+            let foundations = modules.iter().filter(|n| basis(n)).cloned().collect();
+            let records = path(RECORDS);
+            let (file, packages) = lake::check_targets()?;
+            lake::build_records(
+                (&file, &packages),
+                &records.join("foundations.txt"),
+                g,
+                &roots,
+                &foundations,
+            )?;
+            let interfaces = records.join("interfaces.json");
+            let lib = path(BUILD).join("lib/lean");
+            let mut checks = vec![args![path(AUDIT), "--library", &lib, records, interfaces]];
+            if whole {
+                checks.push(args![path(AUDIT), "--exact-roots", lib])
+            }
+            let env = audit_environment()?;
+            for mut cmd in checks {
+                cmd.extend_from_slice(&roots);
+                cmd.push("--".into());
+                cmd.extend_from_slice(&modules);
+                run(&cmd, Some(&env))?;
+            }
         }
         Ok(())
     }
@@ -488,12 +514,17 @@ fn product() -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b518e0c1598912fa31c632a40f0984bba09ca12a398b75ac48f99aee24a4989e Run the backend probes and compare both Lake manifests before and after compilation.
-fn full(incremental: bool) -> Result<()> {
+// verus-boundary 593646d9b9c1a243df1be677042971254dc6c336265b931192b5d772b1d1016b Discard earlier records, run the backend probes and compare both Lake manifests before and after compilation.
+pub(crate) fn full(incremental: bool) -> Result<()> {
     let initial = ["lake-manifest.json", "checks/mathlib/lake-manifest.json"]
         .map(|p| Ok((p, bytes(path(p))?)))
         .into_iter()
         .collect::<Result<Vec<_>>>()?;
+    // Every module is replayed again. Records of earlier runs must not take part.
+    match fs::remove_dir_all(path(RECORDS)) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+        _ => {}
+    }
     let ctx = ContextData::load()?;
     let fixture = path("checks/mathlib/fixtures/backend-plan");
     root_native("omegaBackendPlan")?;

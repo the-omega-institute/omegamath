@@ -502,7 +502,7 @@ import OmegaInit.Data.List.Basic
 
 ## 严格库与可替换接口
 
-`OmegaInit` 可以导入本层模块。`OmegaMathlib` 可以导入本层与 `OmegaInit`。`OmegaMath` 可以导入三个严格库。审计器从编译产物读取每条导入边，并在空内核中重放选定的严格闭包。官方 Init 与 Mathlib 由外部核验器分别加载。[严格闭包审计](OmegaChecks/Audit.lean)
+`OmegaInit` 可以导入本层模块。`OmegaMathlib` 可以导入本层与 `OmegaInit`。`OmegaMath` 可以导入三个严格库。审计器从编译产物读取每条导入边，并逐个模块在内核中重放选定的严格闭包，重放时不载入官方库。官方 Init 与 Mathlib 由外部核验器分别加载。[严格闭包审计](OmegaChecks/Audit.lean)
 
 `OmegaMathlib` 按上游模块路径组织，例如 `OmegaMathlib.Data.Nat.Fib.Basic` 对应 `Mathlib.Data.Nat.Fib.Basic`。每个公开移植声明都须指向钉版上游的同名声明，核对声明所属模块、类型、公开参数和运算含义。使用另一种算法实现函数时，需要一个针对实际函数体、对全部输入成立的对应证明，并限定公开接口可观察的计算规则。项目自有接口位于 `OmegaMath`。例如群减法模块显式接收运算和群公理，保留在项目数学层。[声明检查](OmegaChecks/Interface.lean) · [群接口](OmegaMath/Algebra/Group/Basic.lean)
 
@@ -512,18 +512,24 @@ Zeckendorf 核验将零基权位 `i` 映射为 Fibonacci 下标 `i + 2`。Lean �
 
 ## 下游核验
 
-在仓库根目录执行以下命令。首次运行工程工具前，在根目录执行 `mise trust` 和 `mise run harness-setup`。第一个入口检查三个严格库的联合闭包。第二个入口执行完整审计及拒绝用例。CI 根据候选变更和导入图选取受影响的库、见证模块和下游消费者，用同一范围恢复模块缓存、构建适用的环境并比较导出。共享的工具链、构建配置和核验逻辑变更触发完整审计。CI 可从已成功的受保护 push 恢复相同输入的严格内核重放、共同接口比较和官方接口比较结果。命中官方接口时同时恢复对应的公理报告。日志中的 `Omega audit miss`、`recorded` 和 `hit` 分别表示执行新检查、保存通过结果和复用结果。[审计入口](../tools/audit/src/check.rs) · [双环境编译](../tools/audit/src/portable.rs)
+在仓库根目录执行以下命令。首次运行工程工具前，在根目录执行 `mise trust` 和 `mise run harness-setup`。第一个入口检查三个严格库的联合闭包。第二个入口执行完整审计及拒绝用例。CI 根据候选变更和导入图选取受影响的库、见证模块和下游消费者，用同一范围恢复模块缓存、构建适用的环境并比较导出。共享的工具链、构建配置和核验逻辑变更触发完整审计。CI 可从已成功的受保护 push 恢复相同输入的消费者共同接口比较和官方接口比较结果。命中官方接口时同时恢复对应的公理报告。日志中的 `Omega audit miss`、`recorded` 和 `hit` 分别表示执行新检查、保存通过结果和复用结果。[审计入口](../tools/audit/src/check.rs) · [双环境编译](../tools/audit/src/portable.rs)
 
 ```sh
 lake test -- OmegaInit OmegaMathlib OmegaMath
 mise exec -- cargo run --locked --manifest-path tools/audit/Cargo.toml -- check --full
 ```
 
+严格端检查由 Lake 作为构建目标运行，每个严格模块各有一个目标。它载入该模块已检查过的导入，核对导入规则，在内核中重放该模块的声明，并与模块中保存的声明逐项比较，再把结果写入 `.lake/build/omega-strict/records`。记录写明模块的文件、检查程序和各个导入的记录。修改一个模块后，只重放该模块和导入内容随之变化的模块。`OmegaInit` 与 `OmegaMathlib` 同官方库的比较是另一个目标，只修改 `OmegaMath` 时不会重新运行。最后一步导入整个库，把每份记录与磁盘上的文件核对。[检查目标](../tools/audit/targets/lakefile.lean) · [检查记录](OmegaChecks/ModuleRecord.lean)
+
+内核依赖编译产物在表达式中存储的哈希值和标志。每次重放之前，检查程序都会重新计算它们并与存储的值比较。[存储数据](OmegaChecks/StoredData.lean)
+
+增量检查依赖 `.lake/build` 中的记录和编译产物，CI 从 `dev` 上成功的检查或已发布的版本恢复它们。完整审计先删除这些记录。核对完成后，它还会不使用记录，在一个空内核中把整个严格库重放一遍。发布要求其源提交已有一次成功的完整审计。
+
 完整双编把官方侧公开声明、所属模块及传递公理依赖写入 `.lake/build/omega-checks/official-axioms.json`，局部双编写入同目录的 `selected-official-axioms.json`。CI 将本次比较生成的报告作为 `omega-official-axioms` 上传。
 
 宿主若有额外的声明清单，可在调用 `omegaAudit --consumer` 时用 `OMEGA_FROZEN_INVENTORY` 传入包含 `moduleName`、`paired`、`officialOnly` 和 `strictOnly` 的 JSON 记录数组。配对项核对实际编译声明，包括私有声明。单边项须通过编译器来源检查。设置 `OMEGA_FROZEN_CERTIFICATE` 后，成功时写入通过核验的官方单边项，每项为模块名和声明键。
 
-数学对应使用根目录 `lean-toolchain` 选定的 Lean，以及 `checks/mathlib/lake-manifest.json` 锁定的 Mathlib。审计检查移植模块的公开名称、声明所属模块和可观察的计算，并在空内核中重放严格闭包。引用历史测量时，请注明来源提交、后端和实际检查范围。[Mathlib 依赖锁](../checks/mathlib/lake-manifest.json)
+数学对应使用根目录 `lean-toolchain` 选定的 Lean，以及 `checks/mathlib/lake-manifest.json` 锁定的 Mathlib。审计检查移植模块的公开名称、声明所属模块和可观察的计算，并在不载入官方库的内核中重放严格闭包。引用历史测量时，请注明来源提交、后端和实际检查范围。[Mathlib 依赖锁](../checks/mathlib/lake-manifest.json)
 
 移植者新增严格基础模块或修改其公开接口后，在仓库根目录运行以下命令。它编译 `strict/` 的移植，根据导入图和编译后的公开名称生成 `src/OmegaInit` 的官方 Init 别名和 `checks/mathlib/src/OmegaMathlib` 的 Mathlib 参考别名，也更新各自的入口模块。`src/OmegaMathlib` 的纯 Lean 实现随对应接口维护。[别名生成器](../tools/audit/src/portable.rs)
 

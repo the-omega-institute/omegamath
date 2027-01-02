@@ -11,6 +11,7 @@ public import OmegaChecks.InitPort.DynamicValue
 import OmegaChecks.InitPort.LogicalHandle
 import OmegaChecks.InitPort.UnsafeUse
 import Lean.Compiler.BorrowedAnnotation
+import all Lean.Environment
 
 open Lean
 
@@ -88,21 +89,52 @@ private def originalOpaque (ci : ConstantInfo) (strict : Bool) : Bool :=
 public def isOriginal (ci : ConstantInfo) (strict : Bool) : Bool :=
   LogicalHandle.isFactoryGet ci strict || ArraySafety.isOriginal ci strict || (strict && UnsafeImplementation.isImplementation ci) || DynamicValue.isAlias ci strict || TypeName.isUnsafeConversion ci strict || Persistent.isOriginal ci strict || originalOpaque ci strict || PointerComparison.isOriginal ci strict || ReferencePut.isOriginal ci strict || EffectRun.isOriginal ci strict
 
-/-- Replay the checked library before installing each pinned opaque at its original unsafe boundary. -/
-public def replay (constants : Std.HashMap Name ConstantInfo) : IO Kernel.Environment := do
-  let mut base ← DynamicValue.replay (← TypeName.replay (← Persistent.replay constants) constants) constants
+private def observations := [`ptrAddrUnsafe, `isExclusiveUnsafe, `ShareCommon.Object.eq, `ShareCommon.Object.hash]
+
+/-- The pointer comparisons use observations declared in an imported module. The replay of that
+module has checked their safe copies. Put the copies back in place of the unsafe originals. -/
+private def withSafeObservations (env : Kernel.Environment) : Kernel.Environment :=
+  (observations ++ PointerComparison.names ++ [PointerHash.name, Address.name]).foldl (init := env) fun env n =>
+    let name := InitKernelPort.portName n
+    let copy? := match env.find? name with
+      | some (.opaqueInfo d) => some (.opaqueInfo {d with isUnsafe := false})
+      | some (.defnInfo d) => some (.defnInfo {d with safety := .safe})
+      | _ => none
+    match copy? with
+    | some copy => {env with constants := {env.constants with
+        map₁ := env.constants.map₁.insert name copy, map₂ := env.constants.map₂.erase name}}
+    | none => env
+
+/-- Check the exact logical body as a safe declaration, then install the original unsafe interface. -/
+private def install (base : Kernel.Environment) (ci : ConstantInfo) : IO Kernel.Environment := do
+  let .defnInfo d := ci | throw <| IO.userError s!"expected an unsafe definition of {ci.name}"
+  unless (base.addDeclCore 0 1000 (.defnDecl {d with safety := .safe}) none).isOk do
+    throw <| IO.userError s!"invalid logical body of {ci.name}"
+  let .ok next := base.addDeclCore 0 1000 (.defnDecl d) none
+    | throw <| IO.userError s!"invalid unsafe interface of {ci.name}"
+  return next
+
+/-- Replay the checked library before installing each pinned opaque at its original unsafe boundary.
+The declarations of a single module are replayed over `imports`, the checked environment of its imports. -/
+public def replay (constants : Std.HashMap Name ConstantInfo) (imports : Option Kernel.Environment := none) :
+    IO Kernel.Environment := do
+  let mut base ← match imports with
+    | none => Persistent.replay constants
+    | some imports =>
+      let base ← imports.replay constants
+      match constants[Persistent.name]? with
+      | some ci => install base ci
+      | none => pure base
+  base ← DynamicValue.replay (← TypeName.replay base constants) constants
   base ← ArraySafety.replay base constants
   base ← UnsafeImplementation.replay base constants
   if let some ci := constants[InitKernelPort.portName LogicalHandle.factoryGet]? then
-    let .defnInfo d := ci | throw <| IO.userError "expected unsafe factory getter"
-    unless LogicalHandle.isFactoryGet ci true &&
-        (base.addDeclCore 0 1000 (.defnDecl {d with safety := .safe}) none).isOk do
-      throw <| IO.userError "invalid constructive factory reader"
-    let .ok next := base.addDeclCore 0 1000 (.defnDecl d) none | throw <| IO.userError "invalid unsafe factory reader"
+    unless LogicalHandle.isFactoryGet ci true do throw <| IO.userError "invalid constructive factory reader"
+    let next ← install base ci
     checkUnsafeUse next ci
     base := next
-  let mut checked := base
-  for upstream in [`ptrAddrUnsafe, `isExclusiveUnsafe, `ShareCommon.Object.eq, `ShareCommon.Object.hash] do
+  let mut checked := withSafeObservations base
+  for upstream in observations do
     let some ci := constants[InitKernelPort.portName upstream]? | continue
     unless originalOpaque ci true do throw <| IO.userError s!"invalid pinned unsafe observation {upstream}"
     let .opaqueInfo d := ci | throw <| IO.userError s!"expected opaque observation {upstream}"

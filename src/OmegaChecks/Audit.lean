@@ -2,6 +2,7 @@ import Lean
 import Lean.Replay
 import OmegaChecks.InitPort.HostedProjection
 import OmegaChecks.AuditCache
+import OmegaChecks.ModuleRecord
 import OmegaChecks.AxiomDependencies
 import OmegaChecks.Interface
 import OmegaChecks.ModuleSurface
@@ -9,19 +10,12 @@ import OmegaChecks.InitPort.UnsafeRuntime
 
 open Lean
 
-private def isStrict (name : Name) : Bool :=
-  [`OmegaInit, `OmegaMathlib, `OmegaMath].contains name.getRoot
+open OmegaChecks.ModuleRecord (isStrict inadmissible)
 
 /-- Check every import edge, including private and transitive imports of the selected roots. -/
 private def checkLayers (env : Environment) : IO Unit := do
   for (owner, data) in env.header.moduleNames.zip env.header.moduleData do
-    if isStrict owner then
-      let allowed := if owner.getRoot == `OmegaInit then [`OmegaInit]
-        else if owner.getRoot == `OmegaMathlib then [`OmegaInit, `OmegaMathlib]
-        else [`OmegaInit, `OmegaMathlib, `OmegaMath]
-      for dep in data.imports do
-        unless allowed.contains dep.module.getRoot do
-          throw <| IO.userError s!"forbidden strict import: {owner} imports {dep.module}"
+    if isStrict owner then OmegaChecks.ModuleRecord.checkLayer owner data.imports
 
 /-- Compare public names and defining modules in a separate upstream environment. -/
 private def checkUpstreamNames (strict publicStrict : Environment) : IO Unit := do
@@ -90,69 +84,49 @@ private def replayStrict (env : Environment) : IO Unit := do
   let constants := env.constants.toList
   let axioms := OmegaChecks.axiomDependencies env (constants.toArray.map (·.1))
   for (name, info) in constants do
-    if (info.isUnsafe && !OmegaChecks.InitPort.UnsafeRuntime.isOriginal info true) || info.isPartial || info.isAxiom then
+    if inadmissible info then
       throw <| IO.userError s!"inadmissible declaration {name}"
     if let some found := axioms[name]? then
       throw <| IO.userError s!"{name} depends on {found}"
   discard <| OmegaChecks.InitPort.UnsafeRuntime.replay env.constants.map₁
 
-/-- Replay the imported artifacts in an empty kernel environment. -/
-private def audit (roots : List String) (path label : String)
-    (expected : Option (List String)) (cacheArgs : Option (Array String) := none) : IO (List String) := do
-  searchPathRef.set (System.SearchPath.parse path)
-  let imports := roots.toArray.map fun name => { module := name.toName : Import }
-  let env ← importModules imports {}
+/-- The standard modules in these roots, in an environment with their public and editor data. -/
+private def importBasis (env : Environment) : IO Environment := do
   -- Each basis module is independently importable, including privately imported dependencies.
   let basis := env.allImportedModuleNames.filter OmegaChecks.ModuleSurface.isBasis
   -- Server imports also load the separately persisted editor extension entries.
-  let publicStrict ← importModules (basis.map fun name => {module := name}) {} (level := .server)
+  importModules (basis.map fun name => {module := name}) {} (level := .server)
+
+/-- Replay the imported artifacts in an empty kernel environment. -/
+private def audit (roots : List String) (path label : String) (modules : List String) : IO Unit := do
+  searchPathRef.set (System.SearchPath.parse path)
+  let imports := roots.toArray.map fun name => { module := name.toName : Import }
+  let env ← importModules imports {}
+  let publicStrict ← importBasis env
+  for loaded in [env, publicStrict] do
+    for name in loaded.allImportedModuleNames, data in loaded.header.moduleData do
+      IO.ofExcept (OmegaChecks.StoredData.check name #[data])
   checkLayers env
   OmegaChecks.InitPort.NativeQuot.checkSupport env
   OmegaChecks.InitPort.NativeQuot.checkSupport publicStrict .exported
   let actual := env.allImportedModuleNames.toList.map Name.toString
-  if let some modules := expected then
-    unless actual.mergeSort == modules.mergeSort do
-      throw <| IO.userError s!"module closure differs: found {actual}, expected {modules}"
-  else
-    for name in actual do
-      unless isStrict name.toName do
-        throw <| IO.userError s!"unexpected strict library import {name}"
-  if let some args := cacheArgs then
-    OmegaChecks.AuditCache.withResult "strict-kernel" args (← OmegaChecks.AuditCache.artifacts env)
-      (replayStrict env)
-  else
-    replayStrict env
+  unless actual.mergeSort == modules.mergeSort do
+    throw <| IO.userError s!"module closure differs: found {actual}, expected {modules}"
+  replayStrict env
   checkUpstreamNames env publicStrict
   let count := env.constants.map₂.foldl (fun n _ _ => n + 1) env.constants.map₁.size
   IO.println s!"{label}: {actual.length} modules, {count} declarations, zero axioms, kernel replay verified"
-  return actual
 
-/-- Pin the expected closure before import so the cache and kernel read the same files. -/
-private def stageStrict (stage : System.FilePath) (modules : List String) : IO Unit := do
-  for m in modules.eraseDups do
-    -- Imported names must map beneath this private directory.
-    unless (m.splitOn ".").all (fun s => !s.isEmpty && s.toList.all
-        (fun c => c.isAlphanum || c == '_' || c == '\'')) do
-      throw <| IO.userError s!"unsupported module path {m}"
-    let source ← findOLean m.toName
-    let target := modToFilePath stage m.toName "olean"
-    IO.FS.createDirAll target.parent.get!
-    for ext in ["olean", "olean.server", "olean.private", "ir", "ir.sig"] do
-      let part := source.withExtension ext
-      if ext == "olean" || (← part.pathExists) then
-        IO.FS.writeBinFile (target.withExtension ext) (← IO.FS.readBinFile part)
-
-private def auditExactRoots (roots : List String) (path : String) (expected : List String) : IO Unit := do
-  unless (← IO.getEnv "OMEGA_AUDIT_CACHE").isSome do
-    discard <| audit roots path "Omega" (some expected)
-    return
-  IO.FS.withTempDir fun stage => do
-    searchPathRef.set (System.SearchPath.parse path)
-    try stageStrict stage expected catch _ =>
-      discard <| audit roots path "Omega" (some expected)
-      return
-    let args := (["--exact-roots"] ++ roots ++ ["--"] ++ expected).toArray
-    discard <| audit roots stage.toString "Omega" (some expected) (some args)
+/-- Compare a set of foundation modules, closed under imports, with the official interfaces. -/
+private def checkFoundations (modules : Array Name) : IO Unit := do
+  let env ← importModules (modules.map fun name => {module := name}) {}
+  let actual := env.allImportedModuleNames
+  unless actual.qsort Name.lt == modules.qsort Name.lt && actual.all OmegaChecks.ModuleSurface.isBasis do
+    throw <| IO.userError s!"the foundation modules are not closed under imports: found {actual}"
+  let publicStrict ← importBasis env
+  OmegaChecks.InitPort.NativeQuot.checkSupport env
+  OmegaChecks.InitPort.NativeQuot.checkSupport publicStrict .exported
+  checkUpstreamNames env publicStrict
 
 /-- Measure the published declarations in the official environment, including proof dependencies. -/
 private def reportOfficialAxioms (strict official : Environment) (modules : Array Name) (path : String) : IO Unit := do
@@ -249,8 +223,22 @@ def main (args : List String) : IO Unit := do
     let roots := names.takeWhile (· != "--")
     let "--" :: expected := names.drop roots.length | throw <| IO.userError "missing expected module closure"
     if roots.isEmpty then throw <| IO.userError "expected at least one audit root"
-    auditExactRoots roots path expected
+    audit roots path "Omega" expected
   else if let "--exact" :: root :: path :: expected := args then
-    discard <| audit [root] path root (some expected)
+    audit [root] path root expected
+  else if let "--module" :: path :: records :: name :: imports := args then
+    searchPathRef.set (System.SearchPath.parse path)
+    let record ← OmegaChecks.ModuleRecord.check records name.toName (imports.toArray.map String.toName)
+    OmegaChecks.ModuleRecord.write (OmegaChecks.ModuleRecord.path records name.toName) record
+  else if let "--foundations" :: path :: records :: file :: modules := args then
+    searchPathRef.set (System.SearchPath.parse path)
+    let modules := modules.toArray.map String.toName
+    OmegaChecks.ModuleRecord.write file
+      (← OmegaChecks.ModuleRecord.compareInterfaces records modules (checkFoundations modules))
+  else if let "--library" :: path :: records :: interfaces :: names := args then
+    searchPathRef.set (System.SearchPath.parse path)
+    let roots := names.takeWhile (· != "--")
+    let "--" :: expected := names.drop roots.length | throw <| IO.userError "missing expected module closure"
+    OmegaChecks.ModuleRecord.checkLibrary records interfaces (roots.toArray.map String.toName) expected
   else
     testLibrary args
