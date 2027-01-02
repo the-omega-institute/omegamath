@@ -389,13 +389,17 @@ pub fn ordinary() -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 79d094459cf6a9089ff799a1ed54cdbe0bd73bc236bae308cc859c567e165ef8 Send reduction probes through four Lake profiles.
+// verus-boundary 20647b8eb70b2d2f234c7b740948b109e76a1d7c8168881503868c2040be29cb Send reduction probes through four Lake profiles.
 pub fn fibonacci() -> Result<()> {
     let data = fixtures()?;
+    let common = lake::layout(false, true, None)?.0;
+    // The comparison may use cached products of this profile, and then nothing was compiled in it.
+    let build = argv!["build", format!("+{}", scope::FIB)];
+    run(&[common.as_slice(), &build].concat(), None)?;
     for (lake, public) in [
         (args!["lake"], true),
         (mathlib(&[]), true),
-        (lake::layout(false, true, None)?.0, false),
+        (common, false),
         (mathlib(&argv!["-f", lake::strict()?]), false),
     ] {
         let env = environment(&lake)?;

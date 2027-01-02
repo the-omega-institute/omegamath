@@ -944,6 +944,27 @@ fn full_check_discards_the_records_of_earlier_runs() -> Result<()> {
 }
 
 #[test]
+fn reduction_probes_compile_their_module_when_the_comparison_came_from_a_cache() -> Result<()> {
+    let _checkout = Checkout::new()?;
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let seen = calls.clone();
+    mock(Box::new(move |cmd, _| {
+        seen.set(seen.get() + 1);
+        if seen.get() > 1 {
+            return Ok(output_record(7 << 8, "", "stop here"));
+        }
+        let args: Vec<_> = cmd.get_args().map(|a| a.to_str().unwrap()).collect();
+        assert!(args[args.len() - 3].ends_with(".lake/omega-common.toml"), "{args:?}");
+        assert_eq!(args[args.len() - 2..], ["build", "+OmegaMathlib.Data.Nat.Fib.Basic"]);
+        Ok(output_record(0, "", ""))
+    }));
+    let error = probes::fibonacci().unwrap_err();
+    assert!(error.to_string().contains("stop here"), "{error:#}");
+    assert_eq!(calls.get(), 2);
+    Ok(())
+}
+
+#[test]
 fn library_check_compares_the_records_and_replays_a_whole_library_without_them() -> Result<()> {
     let _checkout = Checkout::new()?;
     let ctx = check::ContextData {
