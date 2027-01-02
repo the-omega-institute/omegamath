@@ -281,9 +281,10 @@ fn representation(data: &Fixtures) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 7bbd9975ae5578b42da2c64bee8d9bde1816792b021e964c54ee6998cf02ee8c Build strict roots and compile export comparison fixtures.
+// verus-boundary 7df271d9e2f75e304756735f02bea2f4bff20d2d7bd004455c67ff807177cd23 Check the strict library with a replay of the whole closure and compile export comparison fixtures.
 pub fn audits(ctx: &ContextData) -> Result<()> {
-    ctx.library(&[])?;
+    // A release rests on this check, so its statement must not depend on the records alone.
+    ctx.library(&[], true)?;
     run(
         &mathlib(&argv!["build", "+OmegaChecks.Portable.Common"]),
         None,

@@ -22,6 +22,10 @@ use scope::*;
 #[cfg(test)]
 use serde_json::json;
 
+// Tests that write below the checkout put a temporary one in its place.
+#[cfg(test)]
+thread_local! {pub(crate) static CHECKOUT:std::cell::Cell<Option<&'static Path>>=const{std::cell::Cell::new(None)};}
+
 #[cfg(test)]
 fn names(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| s.to_string()).collect()
@@ -870,9 +874,190 @@ fn check_library_builds_official_programs_without_a_strict_probe() -> Result<()>
         );
         Ok(output_record(0, "", ""))
     }));
-    ctx.library(&argv!["OmegaBuild.Plan", "OmegaBuild.Commands"])?;
-    assert!(ctx.library(&argv!["OmegaBuild.Typo"]).is_err());
+    ctx.library(&argv!["OmegaBuild.Plan", "OmegaBuild.Commands"], false)?;
+    assert!(ctx.library(&argv!["OmegaBuild.Typo"], false).is_err());
     Ok(())
+}
+
+/// The sources of this checkout without its build directories.
+#[cfg(test)]
+struct Checkout {
+    _temp: tempfile::TempDir,
+}
+
+#[cfg(test)]
+impl Checkout {
+    fn new() -> Result<Self> {
+        let temp = tempfile::tempdir()?;
+        for dir in ["", "checks", "checks/mathlib"] {
+            fs::create_dir_all(temp.path().join(dir))?;
+            for item in fs::read_dir(path(dir))? {
+                let item = item?;
+                let target = temp.path().join(dir).join(item.file_name());
+                if !matches!(
+                    item.file_name().to_str(),
+                    Some(".lake" | "checks" | "mathlib")
+                ) {
+                    std::os::unix::fs::symlink(item.path(), target)?
+                }
+            }
+        }
+        let root: &'static Path = Box::leak(temp.path().canonicalize()?.into());
+        CHECKOUT.set(Some(root));
+        Ok(Self { _temp: temp })
+    }
+}
+
+#[cfg(test)]
+impl Drop for Checkout {
+    fn drop(&mut self) {
+        CHECKOUT.set(None);
+    }
+}
+
+#[test]
+fn full_check_discards_the_records_of_earlier_runs() -> Result<()> {
+    let _checkout = Checkout::new()?;
+    let records = path(lake::RECORDS);
+    for earlier in [true, false] {
+        if earlier {
+            fs::create_dir_all(records.join("OmegaMath"))?;
+            fs::write(records.join("OmegaMath/Topic.json"), "{}")?;
+            fs::write(records.join("OmegaMath/Topic.json.trace"), "{}")?;
+        }
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let (seen, dir) = (calls.clone(), records.clone());
+        mock(Box::new(move |_, _| {
+            seen.set(seen.get() + 1);
+            assert!(
+                !dir.exists(),
+                "a command ran before the records were removed"
+            );
+            Ok(output_record(7 << 8, "", "stop here"))
+        }));
+        let error = check::full(false).unwrap_err();
+        assert!(error.to_string().contains("stop here"), "{error:#}");
+        assert_eq!(calls.get(), 1);
+        assert!(!records.exists());
+    }
+    Ok(())
+}
+
+#[test]
+fn library_check_compares_the_records_and_replays_a_whole_library_without_them() -> Result<()> {
+    let _checkout = Checkout::new()?;
+    let ctx = check::ContextData {
+        env: Environment::new(),
+        graph: graph(&[
+            ("OmegaInit.Prelude", &[]),
+            ("OmegaInit.Core", &["OmegaInit.Prelude"]),
+            ("OmegaMath.Topic", &["OmegaInit.Prelude"]),
+        ]),
+    };
+    let toolchain = tempfile::tempdir()?;
+    fs::create_dir_all(toolchain.path().join("include/lean"))?;
+    fs::write(toolchain.path().join("include/lean/lean.h"), "")?;
+    let lib = text(path(lake::BUILD).join("lib/lean"));
+    let records = path(lake::RECORDS);
+    let audit = text(path(lake::AUDIT));
+    let compared = args!["--library", &lib, &records, records.join("interfaces.json")];
+    let replayed = args!["--exact-roots", lib];
+    let one = argv![
+        "OmegaMath.Topic",
+        "--",
+        "OmegaInit.Prelude",
+        "OmegaMath.Topic"
+    ];
+    let all = argv![
+        "OmegaInit.Core",
+        "OmegaMath.Topic",
+        "--",
+        "OmegaInit.Core",
+        "OmegaInit.Prelude",
+        "OmegaMath.Topic"
+    ];
+    // `failing` is the checker mode that reports an error.
+    for (selection, whole, failing, expected) in [
+        (
+            argv!["OmegaMath.Topic"].to_vec(),
+            false,
+            "",
+            vec![[&compared[..], &one].concat()],
+        ),
+        (vec![], false, "", vec![[&compared[..], &all].concat()]),
+        (
+            vec![],
+            true,
+            "",
+            vec![
+                [&compared[..], &all].concat(),
+                [&replayed[..], &all].concat(),
+            ],
+        ),
+        (
+            vec![],
+            true,
+            "--library",
+            vec![[&compared[..], &all].concat()],
+        ),
+        (
+            vec![],
+            true,
+            "--exact-roots",
+            vec![
+                [&compared[..], &all].concat(),
+                [&replayed[..], &all].concat(),
+            ],
+        ),
+    ] {
+        let calls = std::rc::Rc::new(std::cell::RefCell::new(vec![]));
+        let (seen, program) = (calls.clone(), audit.clone());
+        let prefix = toolchain.path().to_owned();
+        mock(Box::new(move |cmd, _| {
+            let args = cmd.get_args().map(text).collect::<Vec<_>>();
+            if text(cmd.get_program()) == program {
+                seen.borrow_mut().push(args.clone());
+                return Ok(output_record(i32::from(args[0] == failing) << 8, "", ""));
+            }
+            if args.iter().any(|arg| arg.ends_with(":replay")) {
+                seen.borrow_mut().push(args);
+                return Ok(output_record(0, "", ""));
+            }
+            let stdout = match args.last().unwrap().as_str() {
+                "print-env0" => "LEAN=lean\0LEAN_PATH=/lib\0".into(),
+                "--print-prefix" => text(&prefix),
+                object if cmd.get_program() == "leanc" => {
+                    fs::write(object, "")?;
+                    String::new()
+                }
+                _ => String::new(),
+            };
+            Ok(output_record(0, stdout, ""))
+        }));
+        let result = ctx.library(&selection, whole);
+        assert_eq!(result.is_ok(), failing.is_empty(), "{result:?}");
+        let mut calls = calls.take();
+        let build = calls.remove(0);
+        let roots = expected[0][4..].split(|arg| arg == "--").next().unwrap();
+        for root in roots {
+            assert!(build.contains(&format!("+{root}:replay")), "{build:?}")
+        }
+        assert!(build.contains(&"omegaTargets/interfaces".to_owned()));
+        assert_eq!(calls, expected);
+    }
+    Ok(())
+}
+
+#[test]
+fn commands_of_more_than_a_minute_are_named() {
+    let command = args![
+        "lake", "-d", "dir", "-f", "file", "query", "+A:lean", "+A:olean", "+B:lean"
+    ];
+    assert_eq!(process::duration(&command, 60), None);
+    assert_eq!(
+        process::duration(&command, 61).as_deref(),
+        Some("Command took 61 s: lake -d dir -f file query +A:lean +A:olean")
+    );
 }
 
 #[test]
@@ -888,13 +1073,22 @@ fn interface_comparison_is_reused_only_while_it_covers_the_selection() -> Result
     let small = "OmegaInit.Prelude\n";
     let large = "OmegaInit.Core\nOmegaInit.Prelude\n";
     // `current` is the status of a dry run, for the cases that ask for one.
-    for (before, current, after) in [
-        (None, None, small),
-        (Some(small), None, small),
-        (Some(large), Some(0), large),
-        (Some(large), Some(3), small),
-        (Some("OmegaInit.Core\n"), None, small),
-        (Some("OmegaInit.Gone\nOmegaInit.Prelude\n"), None, small),
+    let prelude: &[&str] = &["OmegaInit.Prelude"];
+    for (foundations, before, current, after) in [
+        (prelude, None, None, small),
+        (prelude, Some(small), None, small),
+        (prelude, Some(large), Some(0), large),
+        (prelude, Some(large), Some(3), small),
+        (prelude, Some("OmegaInit.Core\n"), None, small),
+        (
+            prelude,
+            Some("OmegaInit.Gone\nOmegaInit.Prelude\n"),
+            None,
+            small,
+        ),
+        // The Lake target reads the list, so a selection without foundation modules writes it too.
+        (&[], None, None, ""),
+        (&[], Some(""), None, ""),
     ] {
         fs::create_dir_all(list.parent().unwrap())?;
         match before {
@@ -920,7 +1114,7 @@ fn interface_comparison_is_reused_only_while_it_covers_the_selection() -> Result
                 &list,
                 &graph,
                 &roots,
-                &["OmegaInit.Prelude".to_owned()].into(),
+                &names(foundations).into_iter().collect(),
             );
             assert_eq!(result.is_ok(), status == 0);
             assert_eq!(fs::read_to_string(&list)?, after);
@@ -1086,11 +1280,11 @@ fn standalone_clients_default_to_their_own_import_view_and_keep_other_targets() 
         }
         Ok(output_record(0, "", ""))
     }));
-    ctx.library(&argv![strict, hosted, "OmegaBuild.Plan"])?;
+    ctx.library(&argv![strict, hosted, "OmegaBuild.Plan"], false)?;
     assert_eq!(calls.get(), 4);
     mock(Box::new(|_, _| Ok(output_record(0, "", ""))));
     assert!(
-        ctx.library(&argv![strict])
+        ctx.library(&argv![strict], false)
             .unwrap_err()
             .to_string()
             .contains("missing OmegaInit.Data.BitVec.Basic")
@@ -1098,13 +1292,13 @@ fn standalone_clients_default_to_their_own_import_view_and_keep_other_targets() 
     mock(Box::new(|_, _| {
         Ok(output_record(7 << 8, "", "failed generation"))
     }));
-    let failure = ctx.library(&argv![hosted]).unwrap_err();
+    let failure = ctx.library(&argv![hosted], false).unwrap_err();
     assert_eq!(failure.downcast_ref::<Failure>().unwrap().0, 7);
     assert!(failure.to_string().contains("failed generation"));
     mock(Box::new(|_, _| {
         Err(std::io::Error::from(std::io::ErrorKind::TimedOut).into())
     }));
-    assert!(format!("{:#}", ctx.library(&argv![hosted]).unwrap_err()).contains("timed out"));
+    assert!(format!("{:#}", ctx.library(&argv![hosted], false).unwrap_err()).contains("timed out"));
     Ok(())
 }
 

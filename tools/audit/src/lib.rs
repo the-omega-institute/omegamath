@@ -63,8 +63,12 @@ fn files(root: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary c45b3a6502f3fa9811f567282e253fc3212322b60213a9a45f4ed2c51324ce8a Read Cargo's compile-time manifest directory for a source checkout.
+// verus-boundary 6b42b9da73d7ea7e07a16ec271623a5b18ec2e727161cd30c649972cbc1890b9 Read Cargo's compile-time manifest directory for a source checkout.
 fn checkout() -> &'static Path {
+    #[cfg(test)]
+    if let Some(root) = tests::CHECKOUT.get() {
+        return root;
+    }
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap()

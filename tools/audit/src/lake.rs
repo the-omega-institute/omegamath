@@ -613,7 +613,7 @@ pub(crate) fn check_targets() -> Result<(PathBuf, String)> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 5ea44a2a0a4c9845b1e49ffe5da8a6b518bb01a81d7c0c06b02961d341e11fce Ask Lake for the record of every root and its imports and for the interface comparison of the listed foundation modules.
+// verus-boundary d61a61af149c11c6f07f3ef8c7c9ff355bbccd8c1612cc5212afff96bb3e90e0 Ask Lake for the record of every root and its imports and for the interface comparison of the listed foundation modules.
 pub(crate) fn build_records(
     (file, packages): (&Path, &str),
     list: &Path,
@@ -628,18 +628,26 @@ pub(crate) fn build_records(
         .collect();
     let interfaces = "omegaTargets/interfaces";
     // A current comparison of more modules covers this selection.
-    let covered = listed == *foundations
-        || listed.is_superset(foundations)
-            && listed.iter().all(|name| graph.contains_key(name))
-            && invoke(
-                checkout(),
-                &mathlib(&argv!["-f", file, packages, "--no-build", "build", interfaces]),
-                None,
-                None,
-                true,
-            )?
-            .status
-            .success();
+    let covered = list.is_file()
+        && (listed == *foundations
+            || listed.is_superset(foundations)
+                && listed.iter().all(|name| graph.contains_key(name))
+                && invoke(
+                    checkout(),
+                    &mathlib(&argv![
+                        "-f",
+                        file,
+                        packages,
+                        "--no-build",
+                        "build",
+                        interfaces
+                    ]),
+                    None,
+                    None,
+                    true,
+                )?
+                .status
+                .success());
     if !covered {
         let names: String = foundations.iter().map(|name| format!("{name}\n")).collect();
         write_atomic(list, names.as_bytes())?;

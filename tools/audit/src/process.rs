@@ -10,6 +10,12 @@ pub fn has_lean_paths(lean: bool, path: bool) -> (valid: bool)
     lean && path
 }
 
+fn slow(seconds: u64) -> (reported: bool)
+    ensures reported == (seconds > 60),
+{
+    seconds > 60
+}
+
 fn product_lookup(program: &str, reader: &str, operation: &str) -> (allowed: bool)
     ensures allowed == (reader@.len() > 0 && program@ == reader@ &&
         operation@ == "fetch-compiler-product"@),
@@ -106,7 +112,14 @@ fn execute(command: &mut Command, input: Option<&str>, _: bool) -> Result<Output
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary dc9cfe4c053a669d961ce5e8aacffca8070a70396410e73b34c530a27de157b0 Set process cwd and explicit environment for a command invocation.
+// verus-boundary 376b9a125b56ff00b282618535bb35a0cfbc3a8e84619d82c64c92a0f3fd1420 Name a command that took longer than a minute by its program and first arguments.
+pub(crate) fn duration(args: &[String], seconds: u64) -> Option<String> {
+    let named = args.iter().take(8).cloned().collect::<Names>().join(" ");
+    slow(seconds).then(|| format!("Command took {seconds} s: {named}"))
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 18769d04e383d3ad0ed5a920ed770ded9083607aa3aa9edd07942b058b6cb4af Set process cwd and explicit environment for a command invocation and report a slow one.
 pub(crate) fn invoke(
     cwd: &Path,
     args: &[String],
@@ -126,7 +139,12 @@ pub(crate) fn invoke(
     ) {
         cmd.env_remove("OMEGA_COMPILER_PRODUCT_TOKEN");
     }
-    execute(&mut cmd, input, capture).with_context(|| format!("running {args:?}"))
+    let start = std::time::Instant::now();
+    let result = execute(&mut cmd, input, capture).with_context(|| format!("running {args:?}"));
+    if let Some(line) = duration(args, start.elapsed().as_secs()) {
+        eprintln!("{line}")
+    }
+    result
 }
 
 #[cfg(not(verus_keep_ghost))]
