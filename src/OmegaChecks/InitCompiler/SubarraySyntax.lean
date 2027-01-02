@@ -2,10 +2,12 @@ module
 prelude
 public import Init.Meta.Defs
 import all Init.Data.Array.Subarray
+public meta import OmegaChecks.InitCompiler.StrictRule
 
 /-! The pinned subarray parsers with distinct syntax kinds for strict arrays. -/
 
 namespace OmegaChecks.InitCompiler.SubarraySyntax
+open StrictRule (strictly)
 
 open Lean
 
@@ -35,18 +37,18 @@ private meta def callee (spelling : String) (name : Name) : Ident :=
 private meta def toSubarray := callee "Omega.Array.toSubarray" `Omega.Array.toSubarray
 private meta def arraySize := callee "Omega.Array.size" `Omega.Array.size
 
-public meta def expandBetween : Macro := fun stx => do
+public meta def expandBetween : Macro := strictly fun stx => do
   let xs : TSyntax `term := ⟨stx[0]⟩
   let start : TSyntax `term := ⟨stx[2]⟩
   let stop : TSyntax `term := ⟨stx[4]⟩
   `($(toSubarray) $xs $start $stop)
 
-public meta def expandFrom : Macro := fun stx => do
+public meta def expandFrom : Macro := strictly fun stx => do
   let xs : TSyntax `term := ⟨stx[0]⟩
   let start : TSyntax `term := ⟨stx[2]⟩
   `(let a := $xs; $(toSubarray) a $start ($(arraySize) a))
 
-public meta def expandUntil : Macro := fun stx => do
+public meta def expandUntil : Macro := strictly fun stx => do
   let xs : TSyntax `term := ⟨stx[0]⟩
   let stop : TSyntax `term := ⟨stx[3]⟩
   `($(toSubarray) $xs 0 $stop)

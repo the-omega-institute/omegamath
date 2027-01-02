@@ -2,16 +2,18 @@ module
 prelude
 public import Init.Meta.Defs
 public meta import Init.BinderPredicates
+public meta import OmegaChecks.InitCompiler.StrictRule
 
 /-! The pinned predicate grammar with elaboration against the strict relation classes. -/
 
 open Lean
 namespace OmegaChecks.InitCompiler.BinderSyntax
+open StrictRule (strictly)
 
 private meta def callee (name : Name) : Ident :=
   ⟨.ident .none "relation".toRawSubstring name [.decl name []]⟩
 
-private meta def expandBinder (existential : Bool) : Macro := fun stx => do
+private meta def expandBinder (existential : Bool) : Macro := strictly fun stx => do
   let binder := stx[1][0]
   let x : Ident ← if binder.isIdent then pure (⟨binder⟩ : Ident) else do
     let fresh ← MonadQuotation.addMacroScope `x
@@ -29,7 +31,7 @@ private meta def expandBinder (existential : Bool) : Macro := fun stx => do
 public meta def existential := expandBinder true
 public meta def universal := expandBinder false
 
-private meta def expandRelation (kind relation : Name) (reverse negated : Bool) : Macro := fun stx => do
+private meta def expandRelation (kind relation : Name) (reverse negated : Bool) : Macro := strictly fun stx => do
   let pred := stx[2]
   unless pred.getKind == kind do Macro.throwUnsupported
   let left : Term := ⟨stx[1]⟩

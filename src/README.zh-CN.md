@@ -434,6 +434,7 @@ OmegaMath
 - 计算读数时，导入 `OmegaMath.Projective.Basic`。这个模块定义 `Omega.Projective.kappa`，输入是坐标的绝对值。[定义](OmegaMath/Projective/Basic.lean) · [边界算例](OmegaChecks/Examples.lean)
 - 证明用同一正整数乘两个坐标保持读数时，导入 `OmegaMath.Projective`。严格文件用 `prelude` 关闭隐式官方 Init 导入，`open Omega` 后可直接写 `Nat` 和 `Ratio`。[缩放定理](OmegaMath/Projective.lean) · [对角坐标的消费示例](OmegaChecks/ProjectiveOverlap.lean)
 - 在独立的 Mathlib 核验工作区可以运行显式导入 Mathlib 的混合示例，包括用 `open Omega renaming Nat → OmegaNat` 引入 Omega 名称。零公理核验覆盖严格入口及其传递依赖。[混用示例](OmegaChecks/Mixed.lean)
+- 在带 `prelude` 的文件里，`∃`、`[a, b]`、`xs[i]` 等记号代表 Omega 的声明。不带 `prelude` 的文件会加载 Lean 的 `Init`，即使导入了本库，这些记号仍保持 Lean 的原意。[普通文件](OmegaChecks/HostNotation.lean) · [严格文件](OmegaChecks/StrictNotation.lean)
 
 ## 官方 Lean 的模块与名称
 

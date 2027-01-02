@@ -3,10 +3,12 @@ prelude
 public meta import Init.TacticsExtra
 public meta import Lean.Syntax
 public meta import OmegaChecks.InitCompiler.ListLiteralSyntax
+public meta import OmegaChecks.InitCompiler.StrictRule
 
 open Lean Parser.Tactic
 
 namespace OmegaChecks.InitCompiler.ExtraTacticSyntax
+open StrictRule (strictly)
 
 /-- The parser has already classified the token as a numeral. Decode its spelling using
 the same decimal, binary, octal and hexadecimal machinery as the pinned syntax reader. -/
@@ -17,7 +19,7 @@ private meta def number (input : Syntax) : Nat :=
   | .node .. => 0
   | .missing => 0
 
-public meta def iterate : Macro := fun stx => do
+public meta def iterate : Macro := strictly fun stx => do
   let seq : TSyntax `Lean.Parser.Tactic.tacticSeq := ⟨stx[2]⟩
   match stx[1].getArgs.toList with
   | [] => `(tactic| try ($seq:tacticSeq); iterate $seq:tacticSeq)
@@ -51,7 +53,7 @@ private meta def sequence (tacs : List (TSyntax `tactic)) : MacroM Syntax := do
   let indent := seq[0].setArg 0 (mkNullNode (separated tacs).toArray)
   return paren.raw.setArg 1 (seq.setArg 0 indent)
 
-public meta def rewriteCasts : Macro := fun stx => do
+public meta def rewriteCasts : Macro := strictly fun stx => do
   let cfg ← stx[1].rewriteBottomUpM (m := MacroM) fun node => do
     if node.isOfKind `«term[_]» then
       return (← ListLiteralSyntax.configurationList node).raw
@@ -78,7 +80,7 @@ private meta def branch (tk stx : Syntax) (fresh : MacroM Term) :
   let focus ← withRef tk <| `(tactic| case $id:ident =>%$tk $body:tacticSeq)
   return (hole, [focus])
 
-private meta def conditional (dependent : Bool) : Macro := fun stx => withRef stx[0] do
+private meta def conditional (dependent : Bool) : Macro := strictly fun stx => withRef stx[0] do
   let (cond, yesTk, yesStx, noTk, noStx) := if dependent then
     (stx[3], stx[4], stx[5], stx[6], stx[7]) else (stx[1], stx[2], stx[3], stx[4], stx[5])
   let (pos, posCases) ← branch yesTk yesStx `(?pos)
@@ -103,13 +105,13 @@ private meta def addOption (action config : Syntax) : Syntax :=
   let combined := Syntax.node options.getHeadInfo nullKind (config[0].getArgs ++ options.getArgs)
   action.setArg 1 (action[1].setArg 0 combined)
 
-public meta def rewriteDefault : Macro := fun stx => do
+public meta def rewriteDefault : Macro := strictly fun stx => do
   let rules : TSyntax ``rwRuleSeq := ⟨stx[2]⟩
   let inner ← `(tactic| rw (transparency := .default) $rules:rwRuleSeq)
   let loc := Syntax.node inner.raw.getHeadInfo nullKind stx[3].getArgs
   return addOption (inner.raw.setArg 3 loc) stx[1]
 
-public meta def firstConstructor : Macro := fun stx => do
+public meta def firstConstructor : Macro := strictly fun stx => do
   let inner ← `(tactic| constructor +first)
   return addOption inner.raw stx[1]
 

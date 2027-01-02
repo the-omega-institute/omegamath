@@ -22,7 +22,7 @@ open Lean
 namespace OmegaChecks.InitCompiler.AutoParam
 
 public def tactic := `OmegaChecks.InitCompiler.HostedLexDefault.tactic
-public def hostedModules := #[`OmegaChecks.InitCompiler.PolymorphicRangeSyntax, `OmegaChecks.InitCompiler.OperatorSyntax, `OmegaChecks.InitCompiler.SimprocSyntax, `OmegaChecks.InitCompiler.ListLiteralSyntax, `OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
+public def hostedModules := #[`OmegaChecks.InitCompiler.StrictRule, `OmegaChecks.InitCompiler.PolymorphicRangeSyntax, `OmegaChecks.InitCompiler.OperatorSyntax, `OmegaChecks.InitCompiler.SimprocSyntax, `OmegaChecks.InitCompiler.ListLiteralSyntax, `OmegaChecks.InitCompiler.ExtraTacticSyntax, `OmegaChecks.InitCompiler.TerminationSyntax, `OmegaChecks.InitCompiler.ExplicitBinderSyntax, `OmegaChecks.InitCompiler.BinderSyntax, `OmegaChecks.InitCompiler.HostedLexDefault,
   `OmegaChecks.InitCompiler.SubarraySyntax,
   `OmegaChecks.InitCompiler.ArrayPermSyntax, `OmegaChecks.InitCompiler.HostedBitVec, `OmegaChecks.InitCompiler.RangeSyntax,
   `OmegaChecks.InitCompiler.HostedInterpolation]
@@ -709,6 +709,9 @@ private def installDeclarations (isolated : Environment) (decls : Decls) : CoreM
     let found := (current.setExporting false).find? n <|> current.toKernelEnv.find? n
     unless found == some expected do
       throwError "syntax declaration differs at {n}: elaborator {((current.setExporting false).find? n).isSome}, kernel {(current.toKernelEnv.find? n).isSome}"
+
+/-- Lean's private table of the declarations written with `meta`. -/
+public def metaTable : Name := metaExt.name
 
 /-- Install a checked copy of the literal syntax type and the closed interpreter expression. -/
 public def install : CoreM Unit := do

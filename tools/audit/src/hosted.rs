@@ -194,7 +194,7 @@ pub fn project(source: &Path, target: &Path, parts: &[PathBuf], snapshot: bool) 
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 672524d784dea3ced230f4fea4d24949268d1ec727dbf53b0f9b22bb37232d7b Hash projector sources and exact Lean library artifacts.
+// verus-boundary 7d11e67a714568838325c682934394a5f9d7fd853c80914f28f02155658c8878 Hash projector sources and exact Lean library artifacts.
 pub fn fingerprint(source: &Path, parts: &[PathBuf]) -> Result<String> {
     let mut hash = Sha256::new();
     for f in [
@@ -203,6 +203,7 @@ pub fn fingerprint(source: &Path, parts: &[PathBuf]) -> Result<String> {
         "src/OmegaChecks/InitPort/HostedProjection.lean",
         "src/OmegaChecks/InitPort/HostedBitwise.lean",
         "src/OmegaChecks/InitCompiler/HostedLexDefault.lean",
+        "src/OmegaChecks/InitCompiler/StrictRule.lean",
         "src/OmegaChecks/InitCompiler/TerminationSyntax.lean",
         "src/OmegaChecks/InitCompiler/BinderSyntax.lean",
         "src/OmegaChecks/InitCompiler/ExplicitBinderSyntax.lean",

@@ -3,6 +3,7 @@ import Lean.Replay
 import OmegaChecks.Interface
 import OmegaChecks.InitPort.HostedBitwise
 import OmegaChecks.InitCompiler.AutoParam
+import OmegaChecks.InitCompiler.StrictRule
 
 /-! Share pinned physical roots with an ordinary Lean importer. -/
 
@@ -299,7 +300,36 @@ private def parserImports (owner : Name) (imports : Array Import) : Array Import
   if syntaxIndex ≤ before then return imports
   return (imports.eraseIdx! syntaxIndex).insertIdx! before imports[syntaxIndex]!
 
-private def project (source output : System.FilePath) (env pinned : Environment) (moved : NameSet) (certificate division : Expr) (owner : Name) : IO Unit := do
+/-- The module of Lean's `Init` that registers the parser `decl`, if there is one. -/
+private def pinnedParser? (pinned : Environment) (decl : Name) : Option Name := do
+  let owner := pinned.allImportedModuleNames[← pinned.getModuleIdxFor? decl]!
+  guard (owner.getRoot == `Init)
+  return owner
+
+private def parserName : ScopedEnvExtension.Entry Parser.ParserExtension.OLeanEntry → Option Name
+  | .global (.parser _ decl _) | .scoped _ (.parser _ decl _) => some decl
+  | _ => none
+
+/-- Leave out the parsers that Lean's `Init` registers itself. The hosted module imports their owners.
+A second registration reads the same notation twice, which makes it ambiguous. -/
+private def withoutPinnedParsers (env pinned : Environment) (idx : ModuleIdx) (level : OLeanLevel)
+    (entries : Array (Name × Array EnvExtensionEntry)) : IO (Array (Name × Array EnvExtensionEntry)) :=
+  entries.mapM fun (name, stored) => do
+    let ext := Parser.parserExtension.ext
+    unless name == ext.name do return (name, stored)
+    let read := ext.getModuleEntries env idx (level := level)
+    unless read.size == stored.size do throw <| IO.userError "unexpected parser metadata"
+    return (name, (stored.zip read).filterMap fun (raw, entry) =>
+      if ((parserName entry).bind (pinnedParser? pinned)).isSome then none else some raw)
+
+/-- Whether a module that carries code under the name `n` needs Lean's attributes of `n` beside it.
+A file that loads this module before Lean's `Init` takes the attributes of `n` from here. -/
+private def hasPinnedAttributes (pinned : Environment) (n : Name) : Bool :=
+  isMarkedMeta pinned n || isProtected pinned n ||
+    !(getReducibilityStatusCore pinned n matches .semireducible)
+
+/-- Write the hosted form of one module if it differs, and return the imports of that form. -/
+private def project (source output : System.FilePath) (env pinned : Environment) (moved : NameSet) (certificate division : Expr) (owner : Name) : IO (Array Import) := do
   let raw := modToFilePath source owner "olean"
   let path := modToFilePath output owner "olean"
   let strict := (← readModuleDataParts (parts raw)).map Prod.fst
@@ -348,11 +378,17 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
   let hasInterpolation := #[`OmegaInit.Data.ToString.Macro, `OmegaInit.Data.Format.Macro].contains owner &&
     !(Parser.parserExtension.ext.getModuleEntries env idx).isEmpty
+  let parserOwners := (Parser.parserExtension.ext.getModuleEntries env idx (level := .private)).foldl (init := #[])
+    fun owners entry => match (parserName entry).bind (pinnedParser? pinned) with
+      | some module => if owners.contains module then owners else owners.push module
+      | none => owners
+  let described := strict[2]!.extraConstNames.filter (hasPinnedAttributes pinned)
   let reorder := parserImports owner strict[2]!.imports != strict[2]!.imports
   if shared.isEmpty && !affected && !hasDefaults && !hasSimp && !hasBitVecNotation &&
-      !hasInterpolation && syntaxModule.isNone && !reorder then return
+      !hasInterpolation && syntaxModule.isNone && parserOwners.isEmpty && described.isEmpty && !reorder then return strict[2]!.imports
   IO.FS.createDirAll path.parent.get!
   let mut outputParts := #[]
+  let mut hostedImports := #[]
   for data in strict, file in parts path, level in #[OLeanLevel.exported,.server,.private] do
     let remaining := data.constants.filter fun ci => !shared.contains ci.name
     let constants ← remaining.mapM (hostedConstant env moved certificate division)
@@ -370,6 +406,13 @@ private def project (source output : System.FilePath) (env pinned : Environment)
         (moved.contains `Nat.mod && n == `Omega.Nat.modCore)
       let status := if expose then .semireducible else status
       metadata := reducibilityCoreExt.addEntry (asyncDecl := renamed n) metadata (renamed n, status)
+    for n in described do
+      if isMarkedMeta pinned n then metadata := markMeta metadata n
+      if isProtected pinned n then metadata := addProtected metadata n
+      metadata := reducibilityCoreExt.addEntry (asyncDecl := n) metadata (n, getReducibilityStatusCore pinned n)
+    unless described.isEmpty do
+      for n in data.constNames ++ data.extraConstNames do
+        if isMarkedMeta env n then metadata := markMeta metadata n
     let native := Compiler.implementedByAttr.ext
     for (decl, impl) in native.getModuleEntries env idx (level := level) do
       metadata := native.addEntry (asyncDecl := decl) metadata (decl, impl)
@@ -379,6 +422,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
         | .scoped ns e => .scoped ns (relocateSimp moved e)
       metadata := simp.addEntry metadata entry
     let replaced := #[aliasExtension.name, protectedExt.name, reducibilityCoreExt.name, native.name, simp.name]
+    let replaced := if described.isEmpty then replaced else replaced.push OmegaChecks.InitCompiler.AutoParam.metaTable
     -- The host has already imported the pinned global parser. Re-registering it builds
     -- two identical parse trees. Only the strict namespace's scoped parser is additional.
     let replaced ← if #[`OmegaInit.RCases, `OmegaInit.Grind.Annotated, `OmegaInit.Grind.Propagator, `OmegaInit.Grind.Lint, `OmegaInit.Grind.Attr, `OmegaInit.Grind.Tactics, `OmegaInit.Sym.Simp.SimprocDSL, `OmegaInit.Sym.DSimp.DSimprocDSL, `OmegaInit.Simproc, `OmegaInit.CbvSimproc, `OmegaInit.MacroTrace, `OmegaInit.Try, `OmegaInit.Guard, `OmegaInit.Meta, `OmegaInit.Tactics, `OmegaInit.Data.List.Notation, `OmegaInit.GetElem, `OmegaInit.Control.Basic, `OmegaInit.Data.Range.Polymorphic.PRange].contains owner || hasInterpolation || terminationSyntax then
@@ -406,7 +450,7 @@ private def project (source output : System.FilePath) (env pinned : Environment)
     -- Parametric attributes use binary search on import. Export the redirections
     -- together with the original entries so Lean sorts the entire table.
     let dataMeta ← mkModuleData metadata .private
-    let entries := data.entries.filter (fun e => !replaced.contains e.1) ++
+    let entries := (← withoutPinnedParsers env pinned idx level data.entries).filter (fun e => !replaced.contains e.1) ++
       dataMeta.entries.filter (fun e => replaced.contains e.1 && !e.2.isEmpty)
     let imports := if shared.isEmpty && redirects.isEmpty then data.imports else data.imports.push {module := original}
     let imports := if hasBitVecNotation then
@@ -417,6 +461,8 @@ private def project (source output : System.FilePath) (env pinned : Environment)
       imports.push {module := `OmegaChecks.InitCompiler.HostedLexDefault, isMeta := true}
     else imports
     let imports := if let some module := syntaxModule then imports.push {module, isMeta := true} else imports
+    let imports := parserOwners.foldl (init := imports) fun imports module =>
+      if imports.any (·.module == module) then imports else imports.push {module, isMeta := true}
     let result := { data with
       constants
       constNames := constants.map (·.name)
@@ -424,7 +470,28 @@ private def project (source output : System.FilePath) (env pinned : Environment)
       imports := parserImports owner imports
       extraConstNames := data.extraConstNames.filter (!shared.contains ·) }
     outputParts := outputParts.push (file, result)
+    hostedImports := result.imports
   saveModuleDataParts owner outputParts
+  return hostedImports
+
+/-- A strict rule gives way to Lean's own rule in every file that loads the module of `hostMarker`.
+The projected library must not load that module itself. Otherwise a file with `prelude` would read
+the notation as Lean's. -/
+private def checkHostMarker (pinned : Environment) (imports : Array Import) : IO Unit := do
+  let some idx := pinned.getModuleIdxFor? OmegaChecks.InitCompiler.StrictRule.hostMarker
+    | return
+  let owner := pinned.allImportedModuleNames[idx]!
+  let mut reached : NameSet := {}
+  let mut waiting := imports.map (·.module)
+  repeat
+    let some name := waiting.back? | break
+    waiting := waiting.pop
+    if reached.contains name then continue
+    reached := reached.insert name
+    if let some idx := pinned.getModuleIdx? name then
+      waiting := waiting ++ pinned.header.moduleData[idx]!.imports.map (·.module)
+  if reached.contains owner then
+    throw <| IO.userError s!"the hosted library loads {owner}, which marks the files with Lean's whole Init"
 
 def write (source output : System.FilePath) (names : Array Name)
     (referencePath? : Option System.SearchPath := none) : IO Unit := do
@@ -501,7 +568,10 @@ def write (source output : System.FilePath) (names : Array Name)
         let .ok type := Kernel.check kernel {} body | throw <| IO.userError s!"invalid hosted proof {name}"
         unless Kernel.isDefEqGuarded kernel {} type (renameTerm moved t.type) do
           throw <| IO.userError s!"hosted proof type mismatch for {name}"
-  for name in names do project source output env pinned moved certificate division name
+  let mut imports := #[]
+  for name in names do
+    imports := imports ++ (← project source output env pinned moved certificate division name)
+  checkHostMarker pinned imports
 
 
 /-- Compare imported foundation bytes with the kernel-replayed projection of the isolated library. -/

@@ -1798,6 +1798,38 @@
       }
     },
     {
+      "path": "src/OmegaChecks/HostNotation.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaChecks/HostOrder.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaChecks/InitCompiler.lean",
       "owner": "omega-audit",
       "surface": "product",
@@ -2295,6 +2327,22 @@
     },
     {
       "path": "src/OmegaChecks/InitCompiler/SimprocSyntax.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaChecks/InitCompiler/StrictRule.lean",
       "owner": "omega-audit",
       "surface": "product",
       "cost": "unmeasured",
@@ -10493,6 +10541,22 @@
     },
     {
       "path": "src/OmegaChecks/ProjectiveOverlap.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
+      "path": "src/OmegaChecks/StrictNotation.lean",
       "owner": "omega-audit",
       "surface": "product",
       "cost": "unmeasured",

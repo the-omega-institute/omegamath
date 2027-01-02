@@ -2,15 +2,17 @@ module
 prelude
 public meta import Init.Data.Range.Polymorphic.PRange
 public meta import Init.NotationExtra
+public meta import OmegaChecks.InitCompiler.StrictRule
 
 open Lean
 namespace OmegaChecks.InitCompiler.PolymorphicRangeSyntax
+open StrictRule (strictly)
 
 private meta def callee (spelling : String) (name : Name) : Ident :=
   ⟨.ident .none spelling.toRawSubstring name [.decl name []]⟩
 
 /-- Construct the pinned interval shape, preserving the order and openness of its bounds. -/
-public meta def polymorphicRange : Macro
+private meta def expandRange : Macro
   | `($a...=$b) => do
     let ctor := callee "Omega.Std.Rcc.mk" `Omega.Std.Rcc.mk
     `($ctor:ident $a $b)
@@ -48,5 +50,7 @@ public meta def polymorphicRange : Macro
     let ctor := callee "Omega.Std.Roo.mk" `Omega.Std.Roo.mk
     `($ctor:ident $a $b)
   | _ => Macro.throwUnsupported
+
+public meta def polymorphicRange : Macro := strictly expandRange
 
 end OmegaChecks.InitCompiler.PolymorphicRangeSyntax
