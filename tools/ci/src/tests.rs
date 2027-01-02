@@ -1519,6 +1519,19 @@ fn native_cache_uses_exact_protected_facet_and_only_adopts_verified_replay() {
     }
 }
 
+#[cfg(test)]
+const ROOT_CONFIG: &str = "name = \"omegamath\"\nversion = \"0.8.0\"\n\
+    [leanOptions]\nmaxSynthPendingDepth = 3\n\
+    [[lean_lib]]\nname = \"OmegaMath\"\nversion = \"1\"\n";
+#[cfg(test)]
+const NEW_VERSION: (&str, &str) = ("0.8.0", "0.9.0");
+#[cfg(test)]
+const NEW_SETTINGS: [(&str, &str); 3] = [
+    ("Depth = 3", "Depth = 4"),
+    ("\"OmegaMath\"", "\"OmegaInit\""),
+    ("version = \"1\"", "version = \"2\""),
+];
+
 #[test]
 fn a_new_package_version_asks_for_the_same_native_product() -> Result<()> {
     let tool = "/pinned/trureturing-compiler-publication";
@@ -1555,10 +1568,13 @@ fn a_new_package_version_asks_for_the_same_native_product() -> Result<()> {
         )?;
         Ok(requested)
     };
-    let first = name("version = \"0.8.0\"\n[leanOptions]\nmaxSynthPendingDepth = 3\n")?;
+    let first = name(ROOT_CONFIG)?;
     assert!(first.starts_with("omega-root-auditor-v1-"));
-    assert_eq!(first, name("version = \"0.9.0\"\n[leanOptions]\nmaxSynthPendingDepth = 3\n")?);
-    assert_ne!(first, name("version = \"0.8.0\"\n[leanOptions]\nmaxSynthPendingDepth = 4\n")?);
+    let changed = |(old, new)| name(&ROOT_CONFIG.replace(old, new));
+    assert_eq!(first, changed(NEW_VERSION)?);
+    for setting in NEW_SETTINGS {
+        assert_ne!(first, changed(setting)?);
+    }
     Ok(())
 }
 
@@ -2387,9 +2403,6 @@ fn snapshot_env(dir: &Path) -> Env {
 fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let env = snapshot_env(tmp.path());
-    let config = |version: &str, depth: u32| {
-        format!("name = \"omegamath\"\nversion = \"{version}\"\n[leanOptions]\nmaxSynthPendingDepth = {depth}\n")
-    };
     let key_with = |path: &str, blob: &str, arch: &str, config: &str| -> Result<String> {
         let mut env = env.clone();
         env.insert("RUNNER_ARCH".into(), arch.into());
@@ -2429,7 +2442,7 @@ fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
         )?;
         Ok(fs::read_to_string(&env["GITHUB_OUTPUT"])?)
     };
-    let key = |path: &str, blob: &str, arch: &str| key_with(path, blob, arch, &config("0.8.0", 3));
+    let key = |path: &str, blob: &str, arch: &str| key_with(path, blob, arch, ROOT_CONFIG);
     let lean = key("src/A.lean", SHA, "X64")?;
     assert_eq!(lean, key("src/A.lean", HEAD, "X64")?);
     assert_ne!(lean, key("src/B.lean", SHA, "X64")?);
@@ -2438,6 +2451,7 @@ fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
         "tools/audit/src/main.rs",
         "tools/ci/Cargo.lock",
         "lean-toolchain",
+        "checks/mathlib/lakefile.toml",
         "checks/mathlib/lake-manifest.json",
         "src/seed.c",
     ] {
@@ -2445,8 +2459,11 @@ fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
     }
     // The blob differs in every case. Only the package version is not a compiler input.
     let root = key("lakefile.toml", SHA, "X64")?;
-    assert_eq!(root, key_with("lakefile.toml", HEAD, "X64", &config("0.9.0", 3))?);
-    assert_ne!(root, key_with("lakefile.toml", HEAD, "X64", &config("0.8.0", 4))?);
+    let changed = |(old, new)| key_with("lakefile.toml", HEAD, "X64", &ROOT_CONFIG.replace(old, new));
+    assert_eq!(root, changed(NEW_VERSION)?);
+    for setting in NEW_SETTINGS {
+        assert_ne!(root, changed(setting)?);
+    }
     let exact = |blob| key_with("lakefile.toml", blob, "X64", "name =");
     assert_ne!(exact(SHA)?, exact(HEAD)?);
     assert!(snapshot::build_key(&mut |_, _| Ok(failure()), &env).is_err());

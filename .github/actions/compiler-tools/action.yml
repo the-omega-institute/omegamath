@@ -18,7 +18,7 @@ inputs:
     description: Allow the protected dev job to save prepared toolchains and compiler tools
     default: 'false'
   artifact-products:
-    description: Install the published OmegaMath tools with historical module keys and exact compiler products
+    description: Install the published OmegaMath tools and exact compiler products
     default: 'false'
 
   parent-run:
