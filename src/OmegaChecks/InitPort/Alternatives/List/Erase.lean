@@ -324,7 +324,7 @@ public theorem erase_of_not_mem : type_of% @_root_.List.erase_of_not_mem := by
     have miss : ¬ (b == a) = true := fun h => outside (eq_of_beq h ▸ List.Mem.head xs)
     exact (_root_.List.erase_cons_tail miss).trans (congrArg (b :: ·) (ih tail))
 
-public def erase_of_not_mem._f : type_of% @_root_.List.erase_of_not_mem._f := by
+public abbrev erase_of_not_mem._f : type_of% @_root_.List.erase_of_not_mem._f := by
   intros
   apply erase_of_not_mem
   assumption

@@ -463,7 +463,7 @@ public theorem Std.Iter.atIdxSlow?_append {α₁ α₂ β : Type w}
   | yield_zero it it' out h hs =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.append it₂), Iter.step_append, hs,
       Std.Iter.toList_eq_match_step (it := it), hs]
-    exact (if_pos (Nat.zero_lt_succ _)).symm
+    exact (ite_eq_left (Nat.zero_lt_succ _)).symm
   | yield_succ it it' out h hs n ih =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.append it₂), Iter.step_append, hs,
       Std.Iter.toList_eq_match_step (it := it), hs]
@@ -471,9 +471,9 @@ public theorem Std.Iter.atIdxSlow?_append {α₁ α₂ β : Type w}
     change getAt (it'.append it₂) n = if n.succ < len.succ then getAt it' n else getAt it₂ (n.succ - len.succ)
     rw [ih (it₂ := it₂), Nat.succ_sub_succ]
     by_cases hn : n < len
-    · rw [if_pos hn, if_pos (Nat.succ_lt_succ hn)]
+    · rw [ite_eq_left hn, ite_eq_left (Nat.succ_lt_succ hn)]
       rfl
-    · rw [if_neg hn, if_neg (fun h => hn (Nat.lt_of_succ_lt_succ h))]
+    · rw [ite_eq_right hn, ite_eq_right (fun h => hn (Nat.lt_of_succ_lt_succ h))]
   | skip_case n it it' h hs ih =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.append it₂), Iter.step_append, hs,
       Std.Iter.toList_eq_match_step (it := it), hs]
@@ -482,7 +482,7 @@ public theorem Std.Iter.atIdxSlow?_append {α₁ α₂ β : Type w}
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.append it₂), Iter.step_append, hs,
       Std.Iter.toList_eq_match_step (it := it), hs]
     change getAt (Iter.Intermediate.appendSnd α₁ it₂) n = if n < 0 then none else getAt it₂ (n - 0)
-    rw [if_neg (Nat.not_lt_zero n), Nat.sub_zero]
+    rw [ite_eq_right (Nat.not_lt_zero n), Nat.sub_zero]
     exact Std.Iter.atIdxSlow?_appendSnd
 
 public theorem Std.Iter.atIdxSlow?_append_of_productive {α₁ α₂ β : Type w}
@@ -556,7 +556,7 @@ public theorem Std.Iter.atIdxSlow?_take {α β}
     | zero => rfl
     | succ k =>
       rw [hs]
-      exact (if_pos (Nat.zero_lt_succ k)).symm
+      exact (ite_eq_left (Nat.zero_lt_succ k)).symm
   case yield_succ it next out h hs l ih =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.take k), Iter.step_take]
     cases k with
@@ -566,23 +566,23 @@ public theorem Std.Iter.atIdxSlow?_take {α β}
       change getAt (next.take k) l = if l.succ < k.succ then getAt next l else none
       rw [ih]
       by_cases hl : l < k
-      · rw [if_pos hl, if_pos (Nat.succ_lt_succ hl)]
+      · rw [ite_eq_left hl, ite_eq_left (Nat.succ_lt_succ hl)]
         rfl
-      · rw [if_neg hl, if_neg (fun h => hl (Nat.lt_of_succ_lt_succ h))]
+      · rw [ite_eq_right hl, ite_eq_right (fun h => hl (Nat.lt_of_succ_lt_succ h))]
   case skip_case l it next h hs ih =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.take k), Iter.step_take]
     cases k with
-    | zero => rw [if_neg (Nat.not_lt_zero l)]; rfl
+    | zero => rw [ite_eq_right (Nat.not_lt_zero l)]; rfl
     | succ k => rw [hs]; exact ih
   case done_case l it h hs =>
     rw [Std.Iter.atIdxSlow?_eq_match (it := it.take k), Iter.step_take]
     cases k with
-    | zero => rw [if_neg (Nat.not_lt_zero l)]; rfl
+    | zero => rw [ite_eq_right (Nat.not_lt_zero l)]; rfl
     | succ k =>
       rw [hs]
       by_cases hl : l < k.succ
-      · rw [if_pos hl]; rfl
-      · rw [if_neg hl]; rfl
+      · rw [ite_eq_left hl]; rfl
+      · rw [ite_eq_right hl]; rfl
 
 public theorem Std.Iter.toList_append {α₁ α₂ β : Type w}
     [Iterator α₁ Id β] [Iterator α₂ Id β] [Finite α₁ Id] [Finite α₂ Id]

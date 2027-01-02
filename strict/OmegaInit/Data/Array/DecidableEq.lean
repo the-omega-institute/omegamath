@@ -43,7 +43,7 @@ port_proof Array.instDecidableEqImpl._proof_3 by_constructive_rules keeping_priv
 port_definition Array.instDecidableEqImpl.match_1 with_native_code keeping_private_names with_pinned_visibility
 port_definition Array.instDecidableEqImpl with_native_code keeping_private_names with_pinned_visibility
 namespace Omega.Array
-public def instDecidableEq.{u} {α : Type u} [DecidableEq α] : DecidableEq (Array α) := instDecidableEqImpl
+@[instance_reducible] public def instDecidableEq.{u} {α : Type u} [DecidableEq α] : DecidableEq (Array α) := instDecidableEqImpl
 end Omega.Array
 
 attribute [irreducible] Omega.Array.instDecidableEq

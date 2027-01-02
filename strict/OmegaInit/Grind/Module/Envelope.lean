@@ -54,7 +54,7 @@ port_definition Lean.Grind.IntModule.OfNatModule.toQ with_native_code
 port_definition Lean.Grind.IntModule.OfNatModule.instLEQOfOrderedAdd.match_1 with_native_code
 
 namespace Omega.Lean.Grind.IntModule.OfNatModule
-open Std AddCommMonoid
+open _root_.Omega.Std AddCommMonoid
 variable {α : Type u} [NatModule α]
 
 /- These representative computations expose the operations on pairs.

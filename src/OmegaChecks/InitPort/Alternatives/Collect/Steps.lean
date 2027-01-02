@@ -158,7 +158,7 @@ public theorem Std.Iter.step_filter._proof_2 : type_of% @_root_.Std.Iter.step_fi
   dsimp only [_root_.Std.Iterators.PostconditionT.pure, Pure.pure]
   rw [ite_eq_right no]
 
-public def Std.Iter.val_step_filter : type_of% @_root_.Std.Iter.val_step_filter := by
+public abbrev Std.Iter.val_step_filter : type_of% @_root_.Std.Iter.val_step_filter := by
   intro α β _ it f
   change (it.filterMap (fun b => if f b then some b else none)).step.val = _
   rw [_root_.Std.Iter.val_step_filterMap]
@@ -167,7 +167,7 @@ public def Std.Iter.val_step_filter : type_of% @_root_.Std.Iter.val_step_filter 
   | skip _ => rfl
   | done => rfl
 
-public def Std.Iter.step_filter : type_of% @_root_.Std.Iter.step_filter := by
+public abbrev Std.Iter.step_filter : type_of% @_root_.Std.Iter.step_filter := by
   intro α β _ it f
   apply Subtype.ext
   rw [_root_.Std.Iter.val_step_filter]

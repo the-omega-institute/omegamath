@@ -64,7 +64,7 @@ port_definition List.filterMapTR.go.match_1 keeping_private_names with_pinned_vi
 port_definition List.filterMapTR.go._f keeping_private_names with_pinned_visibility
 port_definition List.filterMapTR.go keeping_private_names with_pinned_visibility
 port_structural_code List.filterMapTR.go on_arg 4 using
-  fun {α β} f xs acc => Omega.List.casesOn (motive := fun _ => Omega.List β) xs acc.toList
+  fun {α β} f (xs : Omega.List α) acc => Omega.List.casesOn (motive := fun _ => Omega.List β) xs acc.toList
     (fun a as => Omega.Option.casesOn (motive := fun _ => Omega.List β) (f a)
       (Omega.List.filterMapTR.go f as acc)
       (fun b => Omega.List.filterMapTR.go f as (Omega.Array.push acc b)))

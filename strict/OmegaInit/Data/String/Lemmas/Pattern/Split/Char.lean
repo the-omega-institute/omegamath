@@ -44,18 +44,17 @@ port_finite_proof String.Slice.toList_split_intercalate_beq from OmegaChecks.Ini
 namespace Omega.String.Slice
 
 set_option backward.privateInPublic true in
-@[expose] private noncomputable def splitOnChar (c : Omega.Char) {s : Omega.String.Slice}
+private noncomputable def splitOnChar (c : Omega.Char) {s : Omega.String.Slice}
     (first curr : s.Pos) (le : Omega.LE.le first curr) : Omega.List s.Subslice :=
   splitOnBool (fun x => Omega.BEq.beq x c) first curr le
 
-set_option backward.privateInPublic true in
 private theorem splitCharEq {c : Omega.Char} {s : Omega.String.Slice}
     (f curr : s.Pos) (hle : Omega.LE.le f curr) :
     Omega.Eq (splitOnChar c f curr hle) (splitOnBool (fun x => Omega.BEq.beq x c) f curr hle) :=
   Omega.Eq.refl _
 
-set_option backward.privateInPublic true in
-public theorem Pattern.Model.split_char_eq_split_beq : type_of% @splitCharEq := @splitCharEq
+public theorem Pattern.Model.split_char_eq_split_beq :
+    type_of% (private_decl% @Omega.String.Slice.splitCharEq) := @splitCharEq
 
 attribute [cbv_eval] Pattern.Model.split_char_eq_split_beq
 end Omega.String.Slice

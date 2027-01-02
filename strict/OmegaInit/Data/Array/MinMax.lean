@@ -16,13 +16,14 @@ import OmegaInit.Data.List.TakeDrop
 import OmegaInit.Data.Order.Lemmas
 
 /-- Keep the pinned emptiness decision available to the specializing compiler at this module. -/
-@[noinline] private def Omega.Array.extremaDecideEmpty {α : Type u} (xs : Omega.Array α) :=
+@[instance_reducible, noinline] private def Omega.Array.extremaDecideEmpty {α : Type u} (xs : Omega.Array α) :=
   Omega.Array.instDecidableEqEmp xs
 
 private theorem Omega.Array.extremaDecideEmpty_eq :
     Omega.Eq (@Omega.Array.instDecidableEqEmp.{u}) (@Omega.Array.extremaDecideEmpty.{u}) := Omega.rfl
 
 attribute [local csimp] Omega.Array.extremaDecideEmpty_eq
+attribute [irreducible] Omega.Array.extremaDecideEmpty
 
 port_private_declaration Array.min._proof_1 by_constructive_rules keeping_private_names
 port_definition Array.max with_native_code keeping_private_names with_pinned_visibility

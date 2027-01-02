@@ -103,7 +103,7 @@ private theorem constructorIff {α : Type u} {β : Type v} [UpwardEnumerable α]
   Iff.intro (congrArg Map.toFun) (fun h =>
     Map.casesOn (motive := fun x => ∀ y : Map α β, Eq x.toFun y.toFun → Eq x y) f
       (fun ff i s ss y => Map.casesOn (motive := fun y => Eq ff y.toFun → Eq (Map.mk ff i s ss) y) y
-        (fun gg j t tt e =>
+        (fun _ j t tt e =>
           Eq.rec (motive := fun gg _ => ∀ j t tt, Eq (Map.mk ff i s ss) (Map.mk gg j t tt))
             (fun _ _ _ => rfl) e j t tt)) g h)
 

@@ -54,7 +54,7 @@ port_proof String.Slice.Pattern.Model.split_bool_eq_internal._proof_2 using Omeg
 port_proof String.Slice.Pattern.Model.split_bool_eq_internal._proof_3 using Omega.String.Slice.splitNextBound
 
 set_option backward.privateInPublic true in
-@[expose] private def splitOnBoolStep {s : Omega.String.Slice} (p : Omega.Char → Omega.Bool) (curr : s.Pos)
+private def splitOnBoolStep {s : Omega.String.Slice} (p : Omega.Char → Omega.Bool) (curr : s.Pos)
     (rec : ∀ next : s.Pos, Omega.LT.lt curr next →
       ∀ first : s.Pos, Omega.LE.le first next → Omega.List s.Subslice)
     (first : s.Pos) (le : Omega.LE.le first curr) : Omega.List s.Subslice :=
@@ -64,7 +64,7 @@ set_option backward.privateInPublic true in
       (rec (curr.next more) Pos.lt_next first (Pattern.Model.split_bool_eq_internal._proof_3 first curr le more)))
 
 set_option backward.privateInPublic true in
-@[expose] private noncomputable def splitOnBool (p : Omega.Char → Omega.Bool) {s : Omega.String.Slice}
+private noncomputable def splitOnBool (p : Omega.Char → Omega.Bool) {s : Omega.String.Slice}
     (first curr : s.Pos) (le : Omega.LE.le first curr) : Omega.List s.Subslice :=
   Omega.WellFounded.fix (C := fun pos => ∀ f : s.Pos, Omega.LE.le f pos → Omega.List s.Subslice)
     (Pos.wellFounded_gt (s := s))
@@ -74,8 +74,7 @@ set_option backward.privateInPublic true in
           (.cons (s.subslice first curr le) (rec (curr.next more) Pos.lt_next _ (Pattern.Model.split_bool_eq_internal._proof_2 curr more)))
           (rec (curr.next more) Pos.lt_next first (Pattern.Model.split_bool_eq_internal._proof_3 first curr le more)))) curr first le
 
-set_option backward.privateInPublic true in
-public theorem Pattern.Model.split_bool_eq_internal {p : Omega.Char → Omega.Bool} {s : Omega.String.Slice}
+private theorem splitBoolProof {p : Omega.Char → Omega.Bool} {s : Omega.String.Slice}
     (f curr : s.Pos) (hle : Omega.LE.le f curr) :
     Omega.Eq (splitOnBool p f curr hle)
       (Omega.dite (Omega.Eq curr s.endPos) (fun _ => .cons (s.subslice f curr hle) .nil)
@@ -86,16 +85,21 @@ public theorem Pattern.Model.split_bool_eq_internal {p : Omega.Char → Omega.Bo
     (Omega.WellFounded.fix_eq (C := fun pos => ∀ first : s.Pos, Omega.LE.le first pos → Omega.List s.Subslice)
       (Pos.wellFounded_gt (s := s)) (splitOnBoolStep p) curr)
 
+public theorem Pattern.Model.split_bool_eq_internal :
+    type_of% (private_decl% @Omega.String.Slice.splitBoolProof) := @splitBoolProof
+
 set_option backward.privateInPublic true in
-@[expose] private noncomputable def splitOnDecidablePred (p : Omega.Char → Prop) [Omega.DecidablePred p]
+private noncomputable def splitOnDecidablePred (p : Omega.Char → Prop) [Omega.DecidablePred p]
     {s : Omega.String.Slice} (first curr : s.Pos) (le : Omega.LE.le first curr) : Omega.List s.Subslice :=
   splitOnBool (fun c => Omega.Decidable.decide (p c)) first curr le
 
-set_option backward.privateInPublic true in
-public theorem Pattern.Model.split_eq_split_decide {p : Omega.Char → Prop} [Omega.DecidablePred p]
+private theorem splitDecideProof {p : Omega.Char → Prop} [Omega.DecidablePred p]
     {s : Omega.String.Slice} (f curr : s.Pos) (hle : Omega.LE.le f curr) :
     Omega.Eq (splitOnDecidablePred p f curr hle)
       (splitOnBool (fun c => Omega.Decidable.decide (p c)) f curr hle) := Omega.Eq.refl _
+
+public theorem Pattern.Model.split_eq_split_decide :
+    type_of% (private_decl% @Omega.String.Slice.splitDecideProof) := @splitDecideProof
 
 attribute [cbv_eval] Pattern.Model.split_bool_eq_internal Pattern.Model.split_eq_split_decide
 end Omega.String.Slice

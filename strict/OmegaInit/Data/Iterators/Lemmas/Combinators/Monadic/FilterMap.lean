@@ -32,7 +32,7 @@ port_proof Std.IterM.step_filterMapWithPostcondition by_reflexivity
 port_proof Std.IterM.step_filterMapM by_reflexivity
 
 namespace Omega
-open Std Std.Iterators
+open _root_.Omega.Std _root_.Omega.Std.Iterators
 universe u v w
 
 public theorem Std.IterM.toList_mapWithPostcondition_eq_toList_filterMapWithPostcondition

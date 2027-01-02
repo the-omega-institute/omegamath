@@ -75,7 +75,7 @@ private theorem forwardContinuation (n : Nat) {α : (i : Nat) → i ≤ n → Ty
   | zero => rfl
   | succ k ih =>
     rw [_root_.Nat.dfoldRev_succ, _root_.Nat.dfold_succ]
-    exact ih (α := fun i h => α i (Nat.le_step h)) (fun i h => f i (Nat.lt_succ_of_lt h)) _ a
+    exact ih (α := fun i h => α i (Nat.le_succ_of_le h)) (fun i h => f i (Nat.lt_succ_of_lt h)) _ a
 
 public theorem Nat.dfold (n : Nat) {α : (i : Nat) → i ≤ n → Type u}
     (f : (i : Nat) → (h : i < n) → α i (Nat.le_of_lt h) → α i.succ h) (a : α 0 (Nat.zero_le n)) :

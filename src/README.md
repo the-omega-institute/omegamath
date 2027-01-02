@@ -67,14 +67,14 @@ OmegaInit
         └── Basic, Lemmas, Order
 OmegaMath
 ├── Algebra
-│   ├── AffineReciprocal
+│   ├── AffineCeilingAndExtensions, AffineReciprocal
 │   ├── BigOperators
 │   │   ├── BinomialSquareSum, CommGroup, Convolution, ListMember, ListSum, NewtonErrorBounds
 │   │   ├── PowerGapFactorization
 │   │   └── Range, RangeBilinear, RangeProduct, RangeRing
-│   ├── CayleyMomentLowWeights, CayleyMomentWeights
+│   ├── CausalPosetAlgebra, CayleyMomentLowWeights, CayleyMomentWeights, ClockZetaSpectrum
 │   ├── ClosedWord
-│   │   ├── Absorption, Axis, Basic, BipartiteProjection, Clock, ClockCount, ClockOrbit, ClockPair
+│   │   ├── Absorption, AxiomFree, Axis, Basic, BipartiteProjection, Clock, ClockCount, ClockOrbit, ClockPair
 │   │   ├── Code, Complement, Coordinates, Difference, Factorization
 │   │   ├── Feedback
 │   │   │   └── Blocks, Depth, Gates, Pairs, Reconstruction, Symmetry, Tables, Vertices
@@ -162,7 +162,7 @@ OmegaMath
 │   ├── FiveChannels, IntCongruence, LimbExpansion, LinearCertificate
 │   ├── Machin
 │   │   └── AlternatingSum, Enclosure
-│   ├── Monotone, MultiplesApart, NonnegativityCertificate, PowerCongruence, Pulse, QuadraticPowers
+│   ├── Monotone, MultiplesApart, NonnegativityCertificate, PowerCongruence, Pulse, PriceRigidityCore, QuadraticPowers
 │   ├── RatioInterval
 │   │   ├── Ball, Basic, Common, Corner, CubicRoots, FiniteSum, Hull, Inverse, Margin, Members
 │   │   ├── Nonnegative
@@ -277,7 +277,9 @@ OmegaMath
 │   ├── SignedMultigraph, SquareMultiplicity
 │   ├── StarForming
 │   │   └── Boundary*, CellScore*
-│   ├── TensorAsymptoticCertificates, TernaryReduction, TernaryTensorBridge
+│   ├── TensorAsymptoticCertificates, TernaryTensorBridge
+│   ├── TernaryReduction
+│   │   └── AxiomFree
 │   └── TripleIncidence, WeightedDigits, WordRefinement*
 ├── Computability
 │   ├── ArchiveClock, ArchiveClockAdjacentPeriods*, ArchiveClockAmbiguity, ArchiveClockApproximation
@@ -325,7 +327,7 @@ OmegaMath
 │   ├── Recursive
 │   │   ├── Arithmetic, Class, Coding, List, ManyVariables, Pairing, Program, Ratio, Search
 │   │   └── Universal
-│   └── ReversibleRouting, StraightLine*, WordRam*
+│   └── ActiveProbingSeparation, ReversibleRouting, ReversibleSelectorKernel, StraightLine*, WordRam*
 ├── Data
 │   ├── BitUnits*, BitWord*, Cycle
 │   ├── Enumeration
@@ -333,12 +335,12 @@ OmegaMath
 │   ├── Finite
 │   │   ├── Classes, Count, Functions, Group, Index, Numbering, Orbit, Product, Search, Tested
 │   │   └── Types
-│   ├── FiniteIndex
+│   ├── FiniteIndex, FiniteSums
 │   ├── FiniteRatio
 │   │   └── CeilLog, Comparison, Dyadic, MinMax, Monotone, NatDiv, Order, Power, Reduce
 │   ├── FirstDifference, FixedWord, ImprovingEdge
 │   ├── Int
-│   │   └── Units
+│   │   └── AxiomFree, Units
 │   ├── IntRatio
 │   │   └── CommonDenominator
 │   ├── Nat
@@ -412,6 +414,8 @@ OmegaMath
 │   ├── RationalMat2
 │   │   └── Eigenvalues
 │   └── RationalMat3, ThreeLetterTranslations, UnitRelabeling
+├── Order
+│   └── CausalExamples, FiniteChains
 ├── Projective
 │   ├── Basic
 │   └── Circle
@@ -421,7 +425,7 @@ OmegaMath
 │       ├── Canonical, CayleyLiftSurjective, Core, Fidelity, KernelRank, RationalHomogeneity, Spinor
 │       └── SpinorHomogeneity, UnitRepresentative
 ├── Topology
-│   ├── PersistentHodge, SimplexCochainRepair, SimplicialCoboundary
+│   ├── PersistentHodge, SheafObstruction, SimplexCochainRepair, SimplicialCoboundary
 │   └── Surface
 │       ├── Bipyramid, Curl, FaceRemoval, FirstCohomology, FirstCohomologyCount, Gradient
 │       └── Octahedron, Potential, ProjectivePlane, SecondCohomology, SignedRange
@@ -430,6 +434,10 @@ OmegaMath
 ```
 
 ## Imports and definitions
+
+The constructive incidence algebra modules use pointwise matrix equality and explicit diagonal normal forms, with nilpotence proved for arbitrary products of radical elements. `PriceRigidityCore` supplies natural-number power bounds, the threshold for dimensions at least three, and finite binary tensor certificates. Its square obstruction is an integer implication with explicit hypotheses, not a construction of an irrational integer diagonal.
+
+`ActiveProbingSeparation`, `ReversibleSelectorKernel` and `SheafObstruction` formalize finite observation interfaces; dissipation denotes the specified number of written bits. `ClockZetaSpectrum` proves spectrum statements through explicit scalar and modulus interfaces. It reuses the `ClosedWord` clock, coordinates, commutative collapse and two-probe recovery; `AffineCeilingAndExtensions` adds the constructive projective `SL₂(F₄) ≅ A₅` correspondence on the existing `F4` field. `Data.Int.AxiomFree` supplies alternative integer proofs whose official implementations also have empty axiom dependencies; its `CanonicalNat` namespace provides typed rewrite lemmas for both backends. `ClosedWord.AxiomFree.{point_hasCard,word_hasCard}` and `TernaryReduction.AxiomFree.permDet` provide that guarantee for the 64/4096-element carriers and the tensor coefficients.
 
 Strict modules use `module` and `prelude`. The latter disables Lean’s implicit import of the official `Init`. `import OmegaMath` gives you every strict module of the library and none of the modules marked with an asterisk above. You can also import just the topics you need.
 

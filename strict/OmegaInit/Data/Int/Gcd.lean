@@ -39,7 +39,7 @@ port_proof Int.coe_lcm_dvd by_constructive_casts
 port_private_declaration Int.dvdProdDvdOfDvdProd._proof_2 keeping_private_names
 port_private_declaration Int.dvdProdDvdOfDvdProd._proof_3 keeping_private_names
 port_private_declaration Int.dvdProdDvdOfDvdProd._proof_5 using
-  fun {k m n} h => Omega.Int.neg_dvd.mpr (Omega.Int.dvdProdDvdOfDvdProd._proof_2 h)
+  fun {_k _m _n} h => Omega.Int.neg_dvd.mpr (Omega.Int.dvdProdDvdOfDvdProd._proof_2 h)
 port_proof Int.dvd_coe_gcd by_constructive_casts
 port_proof Int.dvd_gcd_mul_gcd_iff_dvd_mul by_constructive_casts
 port_proof Int.dvd_gcd_mul_iff_dvd_mul by_constructive_casts
@@ -152,11 +152,11 @@ port_proof Int.gcd_dvd_left by_constructive_casts
 port_proof Int.gcd_eq_left_iff_dvd by_constructive_casts
 port_proof Int.lcm_eq_left_iff_dvd by_constructive_casts
 port_private_declaration Int.dvdProdDvdOfDvdProd._proof_4 using
-  fun {k m n} h hk =>
+  fun {_k _m _n} h hk =>
     let d := Omega.Nat.dvdProdDvdOfDvdProd (Omega.Int.dvdProdDvdOfDvdProd._proof_1 h)
     (Omega.Int.eq_natAbs_of_nonneg hk).trans (Omega.congrArg Omega.Int.ofNat d.property)
 port_private_declaration Int.dvdProdDvdOfDvdProd._proof_6 using
-  fun {k m n} h hk =>
+  fun {_k _m _n} h hk =>
     let d := Omega.Nat.dvdProdDvdOfDvdProd (Omega.Int.dvdProdDvdOfDvdProd._proof_1 h)
     (Omega.Int.eq_neg_natAbs_of_nonpos (Omega.Int.le_of_not_le hk)).trans
       ((Omega.congrArg (fun x => Omega.Int.neg (Omega.Int.ofNat x)) d.property).trans

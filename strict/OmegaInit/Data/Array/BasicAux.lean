@@ -29,7 +29,7 @@ private theorem _proof_2 {β : Type u} (i : Nat) (acc : Subtype (fun bs : Array 
   (Array.size_push b).trans (congrArg Nat.succ acc.property)
 
 private theorem _proof_3 {α : Type u} {β : Type v} (as : Array α) (i : Nat)
-    (acc : Subtype (fun bs : Array β => Eq bs.size i)) (hlt : Nat.lt i as.size) (b : β) :
+    (_ : Subtype (fun bs : Array β => Eq bs.size i)) (hlt : Nat.lt i as.size) (_ : β) :
     Nat.le (Nat.succ i) as.size := hlt
 
 private theorem _proof_4 {β : Type u} (i : Nat) (acc : Subtype (fun bs : Array β => Eq bs.size i))
@@ -40,8 +40,8 @@ private theorem _proof_5 {α : Type u} {β : Type v} (as : Array α) (i : Nat)
     Nat.le (Nat.succ i) as.size := _proof_3 as i acc hlt b
 
 private theorem _proof_6.{v,u} {α : Type u} {β : Type v} (as : Array α) (i : Nat)
-    (acc : Subtype (fun bs : Array β => Eq bs.size i)) (hle : Nat.le i as.size)
-    (hlt : Nat.lt i as.size) (b : β) :
+    (_ : Subtype (fun bs : Array β => Eq bs.size i)) (_ : Nat.le i as.size)
+    (hlt : Nat.lt i as.size) (_ : β) :
     Nat.lt (Nat.sub as.size (Nat.succ i)) (Nat.sub as.size i) := Nat.sub_succ_lt_self _ _ hlt
 
 private theorem _proof_7 {α : Type u} (as : Array α) (i : Nat)

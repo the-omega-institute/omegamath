@@ -7,6 +7,19 @@ prelude
 
 public import OmegaInit
 public import OmegaMathlib
+public import OmegaMath.Algebra.AffineCeilingAndExtensions
+public import OmegaMath.Algebra.CausalPosetAlgebra
+public import OmegaMath.Algebra.ClockZetaSpectrum
+public import OmegaMath.Algebra.ClosedWord.AxiomFree
+public import OmegaMath.Arithmetic.PriceRigidityCore
+public import OmegaMath.Combinatorics.TernaryReduction.AxiomFree
+public import OmegaMath.Computability.ActiveProbingSeparation
+public import OmegaMath.Computability.ReversibleSelectorKernel
+public import OmegaMath.Data.FiniteSums
+public import OmegaMath.Data.Int.AxiomFree
+public import OmegaMath.Order.CausalExamples
+public import OmegaMath.Order.FiniteChains
+public import OmegaMath.Topology.SheafObstruction
 public import OmegaMath.Algebra.BigOperators.Range
 public import OmegaMath.Algebra.BigOperators.RangeRing
 public import OmegaMath.Algebra.ClosedWord.BipartiteProjection

@@ -275,7 +275,7 @@ private theorem dropLastReplicate {α : Type u} (a : α) (n : Nat) :
     | zero => rfl
     | succ n => exact congrArg (List.cons a) ih
 
-@[expose] public def List.dropLast_replicate._f : type_of% @_root_.List.dropLast_replicate._f := by
+public abbrev List.dropLast_replicate._f : type_of% @_root_.List.dropLast_replicate._f := by
   intro α a n _
   exact dropLastReplicate a n
 
@@ -288,7 +288,7 @@ private theorem flattenNonempty {α : Type u} (xs : List (List α)) :
     | nil => exact ih
     | cons a rest => exact congrArg (fun tail => (a :: rest) ++ tail) ih
 
-@[expose] public def List.flatten_filter_not_isEmpty._f : type_of% @_root_.List.flatten_filter_not_isEmpty._f := by
+public abbrev List.flatten_filter_not_isEmpty._f : type_of% @_root_.List.flatten_filter_not_isEmpty._f := by
   intro α xs _
   exact flattenNonempty xs
 
@@ -301,7 +301,7 @@ private theorem lastConcat {α : Type u} (a : α) (xs : List α) (h : xs ++ [a] 
     | nil => rfl
     | cons b bs => exact ih (fun eq => nomatch eq)
 
-@[expose] public def List.getLast_concat._f : type_of% @_root_.List.getLast_concat._f := by
+public abbrev List.getLast_concat._f : type_of% @_root_.List.getLast_concat._f := by
   intro α a xs _
   exact lastConcat a xs _
 
@@ -317,7 +317,7 @@ private theorem lengthOfBEq {α : Type u} [BEq α] (xs ys : List α) (h : (xs ==
     | nil => exact nomatch h
     | cons y ys => exact congrArg Nat.succ (ih ys (Bool.and_eq_true_iff.mp h).2)
 
-@[expose] public def List.length_eq_of_beq._f : type_of% @_root_.List.length_eq_of_beq._f := by
+public abbrev List.length_eq_of_beq._f : type_of% @_root_.List.length_eq_of_beq._f := by
   intro α _ xs _ ys h
   exact lengthOfBEq xs ys h
 

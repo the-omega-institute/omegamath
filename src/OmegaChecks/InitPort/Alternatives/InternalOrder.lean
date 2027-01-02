@@ -243,7 +243,7 @@ public theorem Array.monotone_foldrM_fold :
 public theorem Array.monotone_findSomeRevM? :
     pointwise_type% (∀ {m : Type u → Type v} [Monad m] [∀ α, PartialOrder (m α)] [MonoBind m]
       {α β : Type u} {γ : Type w} [PartialOrder γ] (f : γ → α → m (Option β)) (xs : Array α),
-      ∀ (hmono : monotone f), monotone fun x => InitPort.Alternatives.Array.findSomeRevM? (f x) xs) := by
+      (hmono : monotone f) → monotone fun x => InitPort.Alternatives.Array.findSomeRevM? (f x) xs) := by
   intro m _ _ _ α β γ _ f xs hf x y xy
   suffices ∀ i (h : i ≤ xs.size), InitPort.Alternatives.revPrefix (f x) xs i h ⊑
       InitPort.Alternatives.revPrefix (f y) xs i h by exact this _ _

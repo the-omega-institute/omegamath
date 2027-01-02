@@ -97,7 +97,7 @@ private theorem sameFields {α : Type u} {xs ys : Array α} {a b c d : Nat}
     Eq.rec (motive := fun (ys : Array α) _ =>
       ∀ (c d : Nat), Eq a c → Eq b d →
         ∀ (hcd : Nat.le c d) (hdy : Nat.le d ys.size), Eq lhs (mk ys c d hcd hdy))
-      (fun c d hc hd =>
+      (fun _ d hc hd =>
         Eq.rec (motive := fun (c : Nat) _ =>
           ∀ (hcd : Nat.le c d) (hdx : Nat.le d xs.size), Eq lhs (mk xs c d hcd hdx))
           (Eq.rec (motive := fun (d : Nat) _ =>
