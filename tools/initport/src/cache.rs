@@ -129,6 +129,21 @@ fn regular_files(root: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(not(verus_keep_ghost))]
+// verus-boundary 5b56560a0e54d5a6eb25460d05fdf7f9aafd7261e4d5eaa0b957923e35fa1fd2 Replace the blob of the root Lake configuration by its settings without the package version, which Lake does not use for compilation.
+fn tracked_inputs(tracked: &str, config: &str) -> Result<String> {
+    let mut table = toml::from_str::<toml::Table>(config)?;
+    table.remove("version");
+    let config = serde_json::to_string(&table)?;
+    Ok(tracked
+        .lines()
+        .map(|row| match row.split_once('\t') {
+            Some((_, "lakefile.toml")) => format!("lakefile.toml\t{config}\n"),
+            _ => format!("{row}\n"),
+        })
+        .collect())
+}
+
+#[cfg(not(verus_keep_ghost))]
 // verus-boundary 3904880386eff74a3846c06c93e9dd1c01f42fcf70ae54f722be3a76fb487e9f Frame scoped selection and hash the exact selected strict seed and native seed bytes.
 fn input_digest(
     scope: &Scope<'_>,
@@ -181,7 +196,7 @@ fn input_digest(
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary b1a38696560aa1c72546a9c20a8f0c31d1b1b7f491dcbd536ecf759f3407959e Obtain the same source and effective scoped input from either a producer or a reader.
+// verus-boundary 20fd5f50a15a6c44c91923cb55ba2fd856f10fd55f257872b0f669f734ef886c Obtain the same source and effective scoped input from either a producer or a reader.
 pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
     scope.check()?;
     let source = source()?;
@@ -218,6 +233,7 @@ pub fn identity(scope: &Scope<'_>, stage: &Path) -> Result<Identity> {
         !tracked.is_empty(),
         "missing declared generated product inputs"
     );
+    let tracked = tracked_inputs(&tracked, &fs::read_to_string("lakefile.toml")?)?;
     let heartbeats = std::env::var_os("OMEGA_PORT_HEARTBEATS");
     let heartbeats = heartbeats
         .as_deref()
@@ -500,6 +516,29 @@ pub fn validate(product: &Path, scope: &Scope<'_>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_package_version_keeps_the_generated_inputs() -> Result<()> {
+        let rows = |root: &str, other: &str| {
+            format!(
+                "100644 blob {root}\tlakefile.toml\n\
+                 100644 blob {other}\tchecks/mathlib/lakefile.toml\n\
+                 100644 blob same\tstrict/OmegaInit/Prelude.lean\n"
+            )
+        };
+        let config = |version: &str, depth: u32| {
+            format!(
+                "name = \"omegamath\"\nversion = \"{version}\"\n\
+                 [leanOptions]\nmaxSynthPendingDepth = {depth}\n"
+            )
+        };
+        let first = tracked_inputs(&rows("a", "x"), &config("0.8.0", 3))?;
+        assert_eq!(first, tracked_inputs(&rows("b", "x"), &config("0.9.0", 3))?);
+        assert_ne!(first, tracked_inputs(&rows("b", "x"), &config("0.8.0", 4))?);
+        assert_ne!(first, tracked_inputs(&rows("a", "y"), &config("0.8.0", 3))?);
+        assert!(tracked_inputs(&rows("a", "x"), "name =").is_err());
+        Ok(())
+    }
 
     #[test]
     fn generated_view_identity_binds_root_order_and_selected_seed_bytes() -> Result<()> {

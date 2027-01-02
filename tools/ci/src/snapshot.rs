@@ -373,7 +373,7 @@ fn activate(stage: &Path, root: &Path, cargo: bool) -> Result<()> {
 
 // Cargo uses mtimes, so its inputs need exact blob identities. Lake rechecks the
 // contents of edited .lean files, but deleted modules must not leave old .oleans.
-// verus-boundary c117c71ba68a54dc99c104b8e04def29fc4cfee1fa65d37c5acce39a8c8bb080 Hashes the fixed Git inputs for the full archive and the Lake compiler outputs.
+// verus-boundary 1b5b25bd0f4364cf26e34d80ae02323108c365275ab34329419fbfc588550b9e Hashes the fixed Git inputs for the full archive and the Lake compiler outputs, with the root Lake settings in place of their blob.
 #[cfg(not(verus_keep_ghost))]
 fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> {
     let tree = checked(
@@ -407,10 +407,15 @@ fn keys(run: &mut Run<'_>, env: &Env, source: &str) -> Result<(String, String)> 
         hash.update([0]);
     }
     let mut compiler = hash.clone();
+    let config = version_scope::root_config(run, source)?
+        .and_then(|config| version_scope::compiler_config(&config))
+        .map(|config| format!("lakefile.toml\t{config}"));
     for row in std::str::from_utf8(&tree)?.split_terminator('\0') {
         let (meta, path) = row.split_once('\t').context("invalid git tree entry")?;
         let input = if path.ends_with(".lean") && meta.starts_with("100644 blob ") {
             path
+        } else if path == "lakefile.toml" {
+            config.as_deref().unwrap_or(row)
         } else {
             row
         };

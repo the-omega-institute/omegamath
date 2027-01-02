@@ -109,11 +109,11 @@ pub fn compiler_attempt_scripts() -> (sources: [&'static str; 2]) {
 }
 
 pub fn compiler_attempt_scripts_match(helper: &str, mock: &str) -> (accepted: bool)
-    ensures accepted == (helper@ == "eed6cbfee24d5d68618fb41cd19ef7c9c9e13dcb1048f1ecd46f4e9241413985"@
-        && mock@ == "2f5d0499adc8803dc3e38b914c52d0eb3d54e3c9497ab0074acf1cf85cbcaf4f"@),
+    ensures accepted == (helper@ == "06dec0b78301a397934c6dd1ac34c6bbf1549e2260ec71dc81a14658acb9b920"@
+        && mock@ == "7ca48a062a98edb9f11f5bf65096b85e370acbb44e9b7e7123f5af775b0dfec2"@),
 {
-    helper == "eed6cbfee24d5d68618fb41cd19ef7c9c9e13dcb1048f1ecd46f4e9241413985"
-        && mock == "2f5d0499adc8803dc3e38b914c52d0eb3d54e3c9497ab0074acf1cf85cbcaf4f"
+    helper == "06dec0b78301a397934c6dd1ac34c6bbf1549e2260ec71dc81a14658acb9b920"
+        && mock == "7ca48a062a98edb9f11f5bf65096b85e370acbb44e9b7e7123f5af775b0dfec2"
 }
 
 pub fn installer_digest_matches(digest: &str) -> (accepted: bool)

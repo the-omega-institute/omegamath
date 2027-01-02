@@ -82,7 +82,7 @@ runs:
           true)
             test -z "$PARENT_RUN" && test -z "$RESTORE_RELEASE" ||
               fail 'Published compiler tools require a fresh online compiler job.'
-            tool_ref=e7f7a881337eaa44e3161342cfdbaa7fc2defdbb
+            tool_ref=be1a2bc1722b4238a96cf08efb52109a89e78349
             tool_dir=omega-compiler-artifacts
             ;;
           *) fail 'artifact-products must be true or false.' ;;
@@ -153,8 +153,8 @@ runs:
         TOOL_TARGET: ${{ steps.inputs.outputs.tool-target }}
       run: |
         set -eu
-        tag=compiler-tools-v0.3.3
-        bundle=omegamath-dev-include-package-version-linux-x86_64
+        tag=compiler-tools-v0.3.16
+        bundle=omegamath-dev-linux-x86_64
         base="https://github.com/the-omega-institute/lean-build-cache/releases/download/$tag"
         mkdir -p "$TOOL_TARGET"
         work=$(mktemp -d "$TOOL_TARGET/install.XXXXXXXX")
@@ -164,7 +164,7 @@ runs:
             --proto '=https' --output "$1" "$base/$1"
           printf '%s  %s\n' "$2" "$1" | sha256sum -c -
         }
-        fetch_asset versions.json a4b2c19a9dff75700245c7d9b819456eb429a1e906be0bff45e6c0b69ab55b14
+        fetch_asset versions.json ec02dcb1255ce52d89cceb8b93de3d7048c7dbd911399da9af29d0e517dd1ef0
         jq -e --arg tag "$tag" --arg bundle "$bundle" \
           'select(.tag == $tag) | .bundles[$bundle] // error("missing OmegaMath bundle")' \
           versions.json > selected.json
@@ -175,7 +175,7 @@ runs:
         fetch_asset "$archive" "$(jq -er .archive_sha256 selected.json)"
         lock=$(jq -er --arg source "$TOOL_REF" '
           select(.source == $source and .binding.repository == "the-omega-institute/omegamath" and
-                 .binding.branch == "dev" and .compiler_key_format == "include-package-version") |
+                 .binding.branch == "dev" and .compiler_key_format == null) |
           .lockfiles["compiler-cache/Cargo.lock"] | select(test("^[0-9a-f]{64}$"))
         ' "$plan")
         jq -er '.tools | to_entries[] | .value + "  " + .key' selected.json > trusted.sha256

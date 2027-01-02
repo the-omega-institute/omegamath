@@ -1520,6 +1520,49 @@ fn native_cache_uses_exact_protected_facet_and_only_adopts_verified_replay() {
 }
 
 #[test]
+fn a_new_package_version_asks_for_the_same_native_product() -> Result<()> {
+    let tool = "/pinned/trureturing-compiler-publication";
+    let module = "OmegaChecks.Audit";
+    let name = |config: &str| -> Result<String> {
+        let tmp = tempfile::tempdir()?;
+        let root = tmp.path();
+        fs::write(root.join("lakefile.toml"), config)?;
+        for file in ["lake-manifest.json", "lean-toolchain"] {
+            fs::write(root.join(file), file)?;
+        }
+        let mut env = cache_env(root);
+        env.extend(vars(&[
+            ("OMEGA_NATIVE_PUBLISHER", tool), ("RUNNER_OS", "Linux"), ("RUNNER_ARCH", "X64"),
+            ("OMEGA_ROOT_NATIVE_PROFILE", "auditor"),
+            ("ImageOS", "ubuntu24"), ("ImageVersion", "20261231.1"),
+            ("RUNNER_TEMP", root.to_str().unwrap()),
+            ("GITHUB_ENV", root.join("environment").to_str().unwrap()),
+        ]));
+        let mut requested = String::new();
+        cache::restore_native(
+            &mut |cmd, _| {
+                let a = args(cmd);
+                if a[0] == "curl" {
+                    let (_, query) = a.last().unwrap().split_once("actions/artifacts?name=").unwrap();
+                    requested = query.split('&').next().unwrap().into();
+                    return Ok(ok(json!({"artifacts":[]}).to_string()));
+                }
+                assert_eq!(&a[..3], [tool, "compiler-source-keys", module]);
+                Ok(ok(json!({"targets":{module:{"key":"4".repeat(64)}}}).to_string()))
+            },
+            &env,
+            root,
+        )?;
+        Ok(requested)
+    };
+    let first = name("version = \"0.8.0\"\n[leanOptions]\nmaxSynthPendingDepth = 3\n")?;
+    assert!(first.starts_with("omega-root-auditor-v1-"));
+    assert_eq!(first, name("version = \"0.9.0\"\n[leanOptions]\nmaxSynthPendingDepth = 3\n")?);
+    assert_ne!(first, name("version = \"0.8.0\"\n[leanOptions]\nmaxSynthPendingDepth = 4\n")?);
+    Ok(())
+}
+
+#[test]
 fn only_fresh_records_from_protected_pushes_are_staged() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
@@ -2344,13 +2387,23 @@ fn snapshot_env(dir: &Path) -> Env {
 fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let env = snapshot_env(tmp.path());
-    let key = |path: &str, blob: &str, arch: &str| -> Result<String> {
+    let config = |version: &str, depth: u32| {
+        format!("name = \"omegamath\"\nversion = \"{version}\"\n[leanOptions]\nmaxSynthPendingDepth = {depth}\n")
+    };
+    let key_with = |path: &str, blob: &str, arch: &str, config: &str| -> Result<String> {
         let mut env = env.clone();
         env.insert("RUNNER_ARCH".into(), arch.into());
         fs::write(&env["GITHUB_OUTPUT"], "")?;
         snapshot::build_key(
             &mut |cmd, input| {
                 assert!(input.is_empty());
+                match args(cmd).iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+                    ["git", "ls-tree", "-z", "HEAD", "--", "lakefile.toml"] => {
+                        return Ok(ok(format!("100644 blob {blob}\tlakefile.toml\0")));
+                    }
+                    ["git", "show", "HEAD:lakefile.toml"] => return Ok(ok(config)),
+                    _ => (),
+                }
                 assert_eq!(
                     args(cmd),
                     [
@@ -2376,6 +2429,7 @@ fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
         )?;
         Ok(fs::read_to_string(&env["GITHUB_OUTPUT"])?)
     };
+    let key = |path: &str, blob: &str, arch: &str| key_with(path, blob, arch, &config("0.8.0", 3));
     let lean = key("src/A.lean", SHA, "X64")?;
     assert_eq!(lean, key("src/A.lean", HEAD, "X64")?);
     assert_ne!(lean, key("src/B.lean", SHA, "X64")?);
@@ -2389,6 +2443,12 @@ fn build_key_keeps_lean_edits_and_invalidates_changed_inputs() -> Result<()> {
     ] {
         assert_ne!(key(path, SHA, "X64")?, key(path, HEAD, "X64")?);
     }
+    // The blob differs in every case. Only the package version is not a compiler input.
+    let root = key("lakefile.toml", SHA, "X64")?;
+    assert_eq!(root, key_with("lakefile.toml", HEAD, "X64", &config("0.9.0", 3))?);
+    assert_ne!(root, key_with("lakefile.toml", HEAD, "X64", &config("0.8.0", 4))?);
+    let exact = |blob| key_with("lakefile.toml", blob, "X64", "name =");
+    assert_ne!(exact(SHA)?, exact(HEAD)?);
     assert!(snapshot::build_key(&mut |_, _| Ok(failure()), &env).is_err());
     Ok(())
 }
