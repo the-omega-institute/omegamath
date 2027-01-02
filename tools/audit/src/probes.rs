@@ -37,6 +37,7 @@ pub(crate) struct Fixtures {
     surface: Vec<(String, Names, String, Option<String>)>,
     registration: String,
     syntax: String,
+    tamper: String,
     classes: Vec<(String, bool)>,
     extensions: Vec<(String, Names, String, String)>,
     pred: String,
@@ -131,6 +132,46 @@ fn audit(
         println!("{name}: rejected ({reason})")
     } else {
         println!("{log}")
+    }
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 8e8495968a0561b6f798f2a06a1a9c65d9007fa275a6792a10eaa97522d2b763 Check one compiled fixture in the way that the Lake target of a strict module does.
+fn record(env: &Environment, dir: &Path, name: &str, error: Option<&str>) -> Result<()> {
+    let cmd = argv![path(AUDIT), "--module", dir, dir.join("records"), name];
+    expect(&cmd, env, None, error.is_none(), error.unwrap_or(""))?;
+    if let Some(reason) = error {
+        println!("{name}: record refused ({reason})")
+    }
+    Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary a65035cd82b2548b5b528985cae8f0366339d2e549849a7776b988fb2d09da69 Change the stored terms of a checked module and require the kernel, the declaration rules and the final comparison to refuse the result.
+fn tampered(env: &Environment, official: &Environment, data: &Fixtures) -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let dir = temp.path();
+    let name = "OmegaMath.Projective.Local";
+    let script = dir.join("Tamper.lean");
+    fs::write(&script, &data.tamper)?;
+    for (kind, error) in [
+        ("proof", "while replaying declaration 'Omega.Projective.identity'"),
+        ("partial", "inadmissible declaration Omega.Projective.localValue"),
+    ] {
+        compile(
+            env,
+            dir,
+            name,
+            "module\nprelude\npublic def Omega.Projective.localValue : Prop := ∀ p : Prop, p → p\npublic theorem Omega.Projective.identity : ∀ p : Prop, p → p := fun _ h => h\n",
+        )?;
+        let library = args![path(AUDIT), "--library", dir, dir.join("records"), "-", name, "--", name];
+        record(official, dir, name, None)?;
+        expect(&library, official, None, true, "Omega: 1 modules, 2 declarations")?;
+        let file = at(dir, name, "olean");
+        run(&argv![&env["LEAN"], "--run", &script, kind, file], Some(env))?;
+        expect(&library, official, None, false, "does not describe its current files")?;
+        record(official, dir, name, Some(error))?;
     }
     Ok(())
 }
@@ -240,7 +281,7 @@ fn representation(data: &Fixtures) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 5e8e3631acfaf2b5ae2e295c7c37ca294329bbca393ed4b8851b15b9257991d2 Build strict roots and compile export comparison fixtures.
+// verus-boundary 7bbd9975ae5578b42da2c64bee8d9bde1816792b021e964c54ee6998cf02ee8c Build strict roots and compile export comparison fixtures.
 pub fn audits(ctx: &ContextData) -> Result<()> {
     ctx.library(&[])?;
     run(
@@ -264,6 +305,12 @@ pub fn audits(ctx: &ContextData) -> Result<()> {
         false,
         Some("unexpected native quotient support OtherQuot/"),
     )?;
+    record(
+        &official,
+        dir,
+        "OtherQuot",
+        Some("unexpected native support OtherQuot/"),
+    )?;
     for (name, source, reason) in &data.rejections {
         compile(
             if name == "ImplicitInit" { &hosted } else { env },
@@ -280,6 +327,13 @@ pub fn audits(ctx: &ContextData) -> Result<()> {
             Some(reason),
         )?;
     }
+    record(
+        &official,
+        dir,
+        "ImplicitInit",
+        Some("forbidden strict import: ImplicitInit imports Init"),
+    )?;
+    tampered(env, &official, &data)?;
     admission(ctx, &official, &data)?;
     surface(env, &official, &data)?;
     let name = "ConsumerExportProbe";
@@ -305,7 +359,7 @@ pub fn audits(ctx: &ContextData) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 8e05e50427055efdfe20ad6326613c0561c6e3f3f0f1285ee0d7f7aaa0b56893 Compile and submit ownership, axiom and interface fixtures to the auditor.
+// verus-boundary 6f4a6b6e999c6ec4a2417658b7330eb1c4e1f39fe7790190522f8a1682c0057a Compile and submit ownership, axiom and interface fixtures to the auditor.
 fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Result<()> {
     let env = &ctx.env;
     let temp = tempfile::tempdir()?;
@@ -343,6 +397,9 @@ fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Resu
         }
         compile(env, dir, name, &source)?;
         audit(official, dir, name, &[], false, reason.as_deref())?;
+        if !basis(name) {
+            record(official, dir, name, reason.as_deref())?
+        }
     }
     // Lean resolves an entire prefix in the first matching directory. The name
     // probes above leave OmegaInit/ behind and would hide the strict Prelude.
@@ -382,7 +439,8 @@ fn admission(ctx: &ContextData, official: &Environment, data: &Fixtures) -> Resu
         &closure(&ctx.graph, &argv!["OmegaMath.Data.Nat"])?,
         true,
         Some("forbidden strict import"),
-    )
+    )?;
+    record(official, dir, reverse, Some("forbidden strict import"))
 }
 
 #[cfg(not(verus_keep_ghost))]

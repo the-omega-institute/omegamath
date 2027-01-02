@@ -73,6 +73,8 @@ use toml::Value;
 #[cfg(not(verus_keep_ghost))]
 pub const BUILD: &str = ".lake/build/omega-strict";
 #[cfg(not(verus_keep_ghost))]
+pub const RECORDS: &str = ".lake/build/omega-strict/records";
+#[cfg(not(verus_keep_ghost))]
 pub const COMMON: &str = ".lake/omega-common-src";
 #[cfg(not(verus_keep_ghost))]
 pub const MATHLIB: &str = "checks/mathlib";
@@ -577,6 +579,61 @@ fn profiles(
     let base = path(BUILD).join("lib/lean");
     let key = hosted::fingerprint(&base, &hosted::foundation_files(&base)?)?;
     profile(&hosted_config(config(&strict()?)?, &key)?, &witnesses)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 96ffe68d86d56195a395be914b60f03d4932d8149b0ee6d3a020ff2954cd0d2b Write the strict descriptor with the local package of check targets and an override that supplies its entry outside the locked manifest.
+pub(crate) fn check_targets() -> Result<(PathBuf, String)> {
+    let package = path("tools/audit/targets");
+    let mut config = config(&isolated()?)?;
+    config["require"]
+        .as_array_mut()
+        .context("invalid Lake requirements")?
+        .push(toml::toml! { name = "omegaTargets" path = (text(&package)) }.into());
+    let file = save("records", &config)?;
+    let overrides = file.with_extension("json");
+    let entry = serde_json::json!({"schemaVersion": "1.1.0", "packages": [
+        {"type": "path", "name": "omegaTargets", "inherited": false, "dir": package}]});
+    write_atomic(&overrides, &serde_json::to_vec(&entry)?)?;
+    Ok((file, format!("--packages={}", overrides.display())))
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 5ea44a2a0a4c9845b1e49ffe5da8a6b518bb01a81d7c0c06b02961d341e11fce Ask Lake for the record of every root and its imports and for the interface comparison of the listed foundation modules.
+pub(crate) fn build_records(
+    (file, packages): (&Path, &str),
+    list: &Path,
+    graph: &Graph,
+    roots: &[String],
+    foundations: &Set,
+) -> Result<()> {
+    let listed: Set = fs::read_to_string(list)
+        .unwrap_or_default()
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let interfaces = "omegaTargets/interfaces";
+    // A current comparison of more modules covers this selection.
+    let covered = listed == *foundations
+        || listed.is_superset(foundations)
+            && listed.iter().all(|name| graph.contains_key(name))
+            && invoke(
+                checkout(),
+                &mathlib(&argv!["-f", file, packages, "--no-build", "build", interfaces]),
+                None,
+                None,
+                true,
+            )?
+            .status
+            .success();
+    if !covered {
+        let names: String = foundations.iter().map(|name| format!("{name}\n")).collect();
+        write_atomic(list, names.as_bytes())?;
+    }
+    let mut args = args![packages];
+    args.extend(roots.iter().map(|name| format!("+{name}:replay")));
+    args.push(interfaces.into());
+    profile(file, &args)
 }
 
 #[cfg(not(verus_keep_ghost))]

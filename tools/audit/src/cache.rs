@@ -57,14 +57,11 @@ fn stamp(m: &fs::Metadata) -> [i128; 7] {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 0e7e522007bf23f4b5d644868c2aa0a2a487d89a6b264ae96d363d5b92b8b74b Read Lean manifests, hash open descriptors, restore and atomically store report bytes.
+// verus-boundary 33369bb2db17afc980f6e3808724eedb3e3973f792ef827db0ebe59b585f039f Read Lean manifests, hash open descriptors, restore and atomically store report bytes.
 pub fn operate(root: &Path, dir: &Path, manifest: &Path, store: bool) -> Result<bool> {
     let m: Manifest = json(manifest)?;
     ensure!(
-        matches!(
-            m.kind.as_str(),
-            "strict-kernel" | "official-interface" | "common-interface"
-        ),
+        matches!(m.kind.as_str(), "official-interface" | "common-interface"),
         "unknown check"
     );
     let mut named = m.files;

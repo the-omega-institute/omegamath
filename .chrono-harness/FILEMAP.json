@@ -10188,6 +10188,22 @@
       }
     },
     {
+      "path": "src/OmegaChecks/ModuleRecord.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
+    },
+    {
       "path": "src/OmegaChecks/ModuleSurface.lean",
       "owner": "omega-audit",
       "surface": "product",
@@ -45356,6 +45372,26 @@
             "operation": "verify.audit"
           }
         ]
+      }
+    },
+    {
+      "path": "tools/audit/targets/lakefile.lean",
+      "owner": "omega-audit",
+      "surface": "product",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "test-execution",
+          "to": "test:omega-audit"
+        },
+        {
+          "kind": "runtime-input",
+          "to": "file:tools/audit/src/lake.rs"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
       }
     },
     {

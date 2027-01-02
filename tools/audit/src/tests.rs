@@ -876,6 +876,71 @@ fn check_library_builds_official_programs_without_a_strict_probe() -> Result<()>
 }
 
 #[test]
+fn interface_comparison_is_reused_only_while_it_covers_the_selection() -> Result<()> {
+    let graph = graph(&[
+        ("OmegaInit.Prelude", &[]),
+        ("OmegaInit.Core", &["OmegaInit.Prelude"]),
+        ("OmegaMath.Topic", &["OmegaInit.Prelude"]),
+    ]);
+    let temp = tempfile::tempdir()?;
+    let list = temp.path().join("records/foundations.txt");
+    let roots = names(&["OmegaMath.Topic"]);
+    let small = "OmegaInit.Prelude\n";
+    let large = "OmegaInit.Core\nOmegaInit.Prelude\n";
+    // `current` is the status of a dry run, for the cases that ask for one.
+    for (before, current, after) in [
+        (None, None, small),
+        (Some(small), None, small),
+        (Some(large), Some(0), large),
+        (Some(large), Some(3), small),
+        (Some("OmegaInit.Core\n"), None, small),
+        (Some("OmegaInit.Gone\nOmegaInit.Prelude\n"), None, small),
+    ] {
+        fs::create_dir_all(list.parent().unwrap())?;
+        match before {
+            Some(before) => fs::write(&list, before)?,
+            None => drop(fs::remove_file(&list)),
+        }
+        for status in [0, 1] {
+            let calls = std::rc::Rc::new(std::cell::RefCell::new(vec![]));
+            let seen = calls.clone();
+            mock(Box::new(move |cmd, _| {
+                assert_eq!(cmd.get_program(), "lake");
+                let args = cmd.get_args().skip(2).map(text).collect::<Vec<_>>();
+                let dry = args.contains(&"--no-build".to_owned());
+                seen.borrow_mut().push(args);
+                let code = if dry { current.unwrap() } else { status };
+                Ok(output_record(code << 8, "", ""))
+            }));
+            if let Some(before) = before {
+                fs::write(&list, before)?
+            }
+            let result = lake::build_records(
+                (Path::new("records.toml"), "--packages=records.json"),
+                &list,
+                &graph,
+                &roots,
+                &["OmegaInit.Prelude".to_owned()].into(),
+            );
+            assert_eq!(result.is_ok(), status == 0);
+            assert_eq!(fs::read_to_string(&list)?, after);
+            let configuration = ["-f", "records.toml"];
+            let interfaces = "omegaTargets/interfaces";
+            let mut expected = vec![];
+            if current.is_some() {
+                let dry = ["--packages=records.json", "--no-build", "build", interfaces];
+                expected.push([&configuration[..], &dry].concat());
+            }
+            let replay = "+OmegaMath.Topic:replay";
+            let build = ["build", "--packages=records.json", replay, interfaces];
+            expected.push([&configuration[..], &build].concat());
+            assert_eq!(*calls.borrow(), expected);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn projected_frontend_keeps_unrelated_compiler_artifacts() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let source = temp.path().join("strict");
