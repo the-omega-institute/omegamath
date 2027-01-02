@@ -137,7 +137,8 @@ OmegaMath
 │   ├── CubicAmbiguity, DepthBudget, DoubleRootBudget
 │   ├── Euclidean
 │   │   ├── ChineseRemainder, ClockReadout, Coprime, Division, EuclidLemma, GCD, JointClockReadout
-│   │   ├── Lcm, NonsquareObstruction, Prime, Reduced, ResidueCode, ResidueRing, ResidueWindow
+│   │   ├── Lcm, NonsquareObstruction, Prime, RationalSquare, Reduced, ResidueCode, ResidueRing
+│   │   ├── ResidueWindow
 │   │   └── SquareGap, SquareObstruction
 │   ├── EventuallyPeriodic
 │   ├── Factorization
@@ -150,10 +151,12 @@ OmegaMath
 │   │   └── AlternatingSum, Enclosure
 │   ├── Monotone, MultiplesApart, NonnegativityCertificate, PowerCongruence, Pulse, QuadraticPowers
 │   ├── RatioInterval
-│   │   ├── Basic, Corner, CubicRoots, FiniteSum, Hull, Inverse, Margin, Members, Nonnegative
+│   │   ├── Ball, Basic, Common, Corner, CubicRoots, FiniteSum, Hull, Inverse, Margin, Members
+│   │   ├── Nonnegative
 │   │   ├── Product, QuadraticRoots, Range
 │   │   ├── Sequence
-│   │   │   ├── Basic, BinaryGrid, Bisection, Bounds, Diagonal, Dyadic, Inverse, Moduli, Overlap
+│   │   │   ├── Basic, BinaryGrid, Bisection, Bounds, Convergent, Diagonal, Dyadic, Inverse, Moduli
+│   │   │   ├── Overlap
 │   │   │   ├── Pell
 │   │   │   └── PolynomialRoot, QuadraticPowers, QuadraticRoots, Shifts
 │   │   └── Sum, Width
@@ -165,9 +168,18 @@ OmegaMath
 │   ├── ArcMicrostep, DFiniteCompose
 │   ├── DFiniteJet
 │   │   └── Basic, Cayley, Coefficients, Identities
+│   ├── Functions
+│   │   ├── Derivative
+│   │   ├── Exponential
+│   │   │   └── Addition, Basic, Properties, Series, Trigonometric
+│   │   ├── IntervalArguments, PowerSeries, PrimitiveRules, SquareRoot, SquareRootExtension
+│   │   └── SquareRootIntegral, UniformLimit
 │   ├── Integral
 │   │   ├── Additive, Antiderivative, Enclosure, Example, Extension, Linear, Lipschitz, Mesh
-│   │   └── Polynomial, Reciprocal
+│   │   ├── Polynomial, Reciprocal
+│   │   └── Stream
+│   │       ├── Between, BetweenLinear, Clamp, Enclosure, Extension, Indefinite, Linear, Operations
+│   │       └── Portion, Primitive, Rational, Value
 │   ├── Jet2
 │   │   └── Basic, Fidelity, Operations, Ring, Scalar, Secant, Semiring
 │   ├── MidpointChain
@@ -245,7 +257,7 @@ OmegaMath
 │   │   └── Types
 │   ├── FiniteIndex
 │   ├── FiniteRatio
-│   │   └── Comparison, Dyadic, MinMax, Monotone, NatDiv, Order, Power
+│   │   └── CeilLog, Comparison, Dyadic, MinMax, Monotone, NatDiv, Order, Power
 │   ├── FixedWord, ImprovingEdge
 │   ├── Int
 │   │   └── Units
