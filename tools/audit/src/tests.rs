@@ -627,6 +627,7 @@ fn stage_checks_trace_and_source_ownership() -> Result<()> {
             packages: &packages,
             environment: &env,
             snapshots: Map::new(),
+            hosted_bundle: None,
         };
         let import = if fault == "extra path" { "extra:" } else { "" };
         let search = format!(
@@ -1066,6 +1067,61 @@ fn strict_product_only_prepares_the_measured_isolated_facet() -> Result<()> {
     assert!(
         lake::strict_product_targets(&graph, &names(&["+OmegaChecks.Pure:olean"]), false)?
             .is_empty()
+    );
+    let selected = names(&["+OmegaChecks.Pure", "+OmegaChecks.Independent"]);
+    assert_eq!(
+        lake::strict_isolated_targets(&graph, &selected, false),
+        names(&["+OmegaChecks.Pure:olean", "+OmegaChecks.Independent:olean"])
+    );
+    assert!(lake::strict_isolated_targets(&graph, &selected, true).is_empty());
+    assert!(lake::strict_isolated_targets(
+        &graph, &names(&["--no-build", "+OmegaChecks.Pure"]), false,
+    ).is_empty());
+    assert!(lake::strict_isolated_targets(
+        &graph, &names(&["+OmegaInit.Prelude"]), false,
+    ).is_empty());
+    assert_eq!(
+        lake::strict_isolated_targets(&graph, &names(&["+OmegaChecks.Independent"]), false),
+        names(&["+OmegaChecks.Independent:olean"])
+    );
+    Ok(())
+}
+
+#[test]
+fn a_projection_updates_every_compiled_foundation_module() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    for file in [
+        "OmegaInit.olean",
+        "OmegaInit.olean.private",
+        "OmegaMath/Old.olean",
+        "OmegaMath/Old.ilean",
+        "OmegaMath/Deleted.olean",
+        "OmegaChecks/Mixed.olean",
+    ] {
+        let file = temp.path().join(file);
+        fs::create_dir_all(file.parent().unwrap())?;
+        fs::write(file, "compiled")?;
+    }
+    let compiled = hosted::compiled_modules(temp.path())?;
+    assert_eq!(
+        compiled,
+        names(&["OmegaInit", "OmegaMath.Deleted", "OmegaMath.Old"])
+    );
+    let graph = graph(&[
+        ("OmegaInit", &[]),
+        ("OmegaMath.Used", &["OmegaInit"]),
+        ("OmegaMath.Old", &["OmegaInit"]),
+        ("OmegaMath.Uncompiled", &["OmegaInit"]),
+        ("OmegaChecks.Mixed", &["OmegaMath.Used"]),
+    ]);
+    let roots = names(&["OmegaChecks.Mixed"]);
+    assert_eq!(
+        lake::projected(&graph, &roots, &[])?,
+        names(&["OmegaMath.Used"])
+    );
+    assert_eq!(
+        lake::projected(&graph, &roots, &compiled)?,
+        names(&["OmegaMath.Old", "OmegaMath.Used"])
     );
     Ok(())
 }

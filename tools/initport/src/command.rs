@@ -183,6 +183,17 @@ pub fn lake(reference: bool) -> Call {
     command
 }
 #[cfg(not(verus_keep_ghost))]
+// verus-boundary 62057730fdb20e0e9640786665a5a4d682c2d5efa42bc3e5e9ee32fb3c7dbf6a Build the root auditor alongside the requested generation prerequisites using the accepted root auditor cache when available.
+pub fn root_auditor(targets: &[&str]) -> Call {
+    let mut command = cmd!("lake", "build", "omegaAudit");
+    command.args(targets);
+    if let Some(environment) = omega_audit::root_native_environment("omegaAudit") {
+        command.command.env_clear().envs(environment);
+    }
+    command
+}
+
+#[cfg(not(verus_keep_ghost))]
 // verus-boundary 9bbb5d4c750d7b09e8598e954234ea8906a7188873e99a22ec208a8eb607f74b Resolve the Lean helper filename and compose the Lake invocation
 pub fn helper(reference: bool, program: &str) -> Call {
     let mut command = lake(reference);

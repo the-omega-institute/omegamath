@@ -20,30 +20,32 @@ concurrency:
 
 jobs:
   check:
-    name: ${{ github.event_name == 'pull_request' && 'check' || format('Omega check ({0})', github.event_name) }}
-    if: >-
+    name: Omega check (${{ github.event_name }})
+    if: &checked_events >-
       github.event_name != 'push' ||
       (!github.event.deleted && github.ref_type == 'branch' &&
        (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' || github.ref_protected))
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    defaults:
+    timeout-minutes: 180
+    defaults: &bash
       run:
         shell: bash
-    env:
+    env: &environment
       CARGO_TARGET_DIR: ${{ github.workspace }}/tools/ci/target
       CARGO_INCREMENTAL: '0'
       RUSTUP_TOOLCHAIN: '1.100.1'
       LEAN_NUM_THREADS: '1'
       CACHE_WRITER: ${{ github.repository == 'the-omega-institute/omegamath' && github.ref == 'refs/heads/dev' && github.ref_protected && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && inputs.restore_release == '' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Restore the pinned Rust toolchain
+      - &restore_rust
+        name: Restore the pinned Rust toolchain
         id: rust
         if: inputs.restore_release == ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -53,7 +55,8 @@ jobs:
             ~/.rustup/update-hashes/${{ env.RUSTUP_TOOLCHAIN }}-x86_64-unknown-linux-gnu
           key: omega-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-minimal
 
-      - name: Install the pinned Rust toolchain
+      - &install_rust
+        name: Install the pinned Rust toolchain
         run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
 
       - name: Save the installed Rust toolchain
@@ -66,7 +69,8 @@ jobs:
             ~/.rustup/update-hashes/${{ env.RUSTUP_TOOLCHAIN }}-x86_64-unknown-linux-gnu
           key: ${{ steps.rust.outputs.cache-primary-key }}
 
-      - name: Restore locked Cargo dependencies
+      - &restore_crates
+        name: Restore locked Cargo dependencies
         id: cargo
         if: inputs.restore_release == ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -74,7 +78,8 @@ jobs:
           path: ~/.cargo/registry/cache
           key: omega-crates-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/ci/Cargo.lock', 'tools/audit/Cargo.lock', 'tools/initport/Cargo.lock') }}
 
-      - name: Build the CI driver
+      - &build_driver
+        name: Build the CI driver
         if: inputs.restore_release == ''
         uses: ./.github/actions/build-ci-driver
 
@@ -82,11 +87,13 @@ jobs:
         if: inputs.restore_release == ''
         run: rm -f -- tools/ci/target/.chrono-cache-content-v1.json
 
-      - name: Build the CI driver for release-only verification
+      - &build_driver_only
+        name: Build the CI driver for release-only verification
         if: inputs.restore_release != ''
         run: cargo build --locked --manifest-path tools/ci/Cargo.toml
 
-      - name: Verify the candidate and select its changed paths
+      - &select
+        name: Verify the candidate and select its changed paths
         id: delta
         if: github.event_name != 'push' || github.ref_type == 'branch'
         run: tools/ci/target/debug/omega-ci delta "$RUNNER_TEMP/omega-changed-paths"
@@ -94,9 +101,6 @@ jobs:
       - name: Identify compatible Omega compiler outputs
         if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.cache-check == 'true'
         id: build_inputs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          OMEGA_FIND_LEGACY: ${{ inputs.restore_release == '' }}
         run: tools/ci/target/debug/omega-ci build-key
 
       - name: Restore the Omega CI archive
@@ -110,10 +114,7 @@ jobs:
           restore-keys: |
             omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-
             omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-${{ steps.build_inputs.outputs.key }}-
-            omega-ci-${{ steps.build_inputs.outputs.key }}-${{ github.sha }}-
-            omega-ci-${{ steps.build_inputs.outputs.key }}-
             omega-ci-v2-${{ steps.build_inputs.outputs.compiler }}-
-            ${{ steps.build_inputs.outputs.legacy-key }}
 
       - name: Verify cached builds or recover from the previous compatible release
         if: steps.build_inputs.outputs.key != ''
@@ -140,14 +141,14 @@ jobs:
 
       - name: Restore the pinned Lean toolchain
         id: elan
-        if: inputs.restore_release == '' && (steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true' || steps.delta.outputs.cache-check == 'true')
+        if: inputs.restore_release == '' && (steps.delta.outputs.lean == 'true' || steps.delta.outputs.cache-check == 'true')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.elan
           key: omega-elan-${{ runner.os }}-${{ runner.arch }}-4.2.0-${{ hashFiles('lean-toolchain') }}
 
       - name: Install the pinned Lean toolchain
-        if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.public == 'true' || steps.delta.outputs.cache-check == 'true'
+        if: steps.delta.outputs.lean == 'true' || steps.delta.outputs.cache-check == 'true'
         run: tools/ci/target/debug/omega-ci install-lean
 
       - name: Save the installed Lean toolchain
@@ -157,10 +158,6 @@ jobs:
         with:
           path: ~/.elan
           key: ${{ steps.elan.outputs.cache-primary-key }}
-
-      - name: Build and import the public package offline
-        if: steps.delta.outputs.public == 'true'
-        run: tools/ci/target/debug/omega-ci build --public
 
       - name: Test Omega scope, backend selection, and audit cache
         if: steps.delta.outputs.audit-tests == 'true'
@@ -266,7 +263,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: tools/ci/target/debug/omega-ci restore
 
-      - name: Restore the selected Omega root native cache
+      - name: Restore the Omega root planner cache
+        id: native_planner
+        if: steps.compiler_reader.outcome == 'success' && steps.omega.outputs.mode == 'full'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
+          OMEGA_ROOT_NATIVE_PROFILE: planner
+        run: tools/ci/target/debug/omega-ci restore-native
+
+      - name: Restore the Omega root auditor cache
         id: native_auditor
         if: >-
           steps.compiler_reader.outcome == 'success' &&
@@ -275,11 +282,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
-          OMEGA_ROOT_NATIVE_PROFILE: ${{ steps.omega.outputs.mode == 'full' && 'planner' || 'auditor' }}
+          OMEGA_ROOT_NATIVE_PROFILE: auditor
         run: tools/ci/target/debug/omega-ci restore-native
 
-      - name: Stage the selected Omega root native cache
-        id: native_stage
+      - name: Stage the Omega root planner cache
+        id: planner_stage
+        if: >-
+          env.CACHE_WRITER == 'true' && github.event_name == 'push' &&
+          steps.compiler_reader.outcome == 'success' && steps.native_planner.outputs.hit != 'true' &&
+          steps.omega.outputs.mode == 'full'
+        continue-on-error: true
+        env:
+          OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
+          OMEGA_ROOT_NATIVE_PROFILE: planner
+        run: tools/ci/target/debug/omega-ci stage-native
+
+      - name: Stage the Omega root auditor cache
+        id: auditor_stage
         if: >-
           env.CACHE_WRITER == 'true' && github.event_name == 'push' &&
           steps.compiler_reader.outcome == 'success' && steps.native_auditor.outputs.hit != 'true' &&
@@ -287,7 +306,7 @@ jobs:
         continue-on-error: true
         env:
           OMEGA_NATIVE_PUBLISHER: ${{ steps.compiler_reader.outputs.publisher }}
-          OMEGA_ROOT_NATIVE_PROFILE: ${{ steps.omega.outputs.mode == 'full' && 'planner' || 'auditor' }}
+          OMEGA_ROOT_NATIVE_PROFILE: auditor
         run: tools/ci/target/debug/omega-ci stage-native
 
       - name: Run full Omega check
@@ -312,7 +331,7 @@ jobs:
 
       - name: Verify the pinned build inputs
         id: pinned
-        if: steps.omega.outcome == 'success' || steps.delta.outputs.public == 'true' || steps.delta.outputs.cache-check == 'true'
+        if: steps.omega.outcome == 'success' || steps.delta.outputs.cache-check == 'true'
         run: tools/ci/target/debug/omega-ci verify-inputs
 
       - name: Save verified comparison dependencies
@@ -355,13 +374,13 @@ jobs:
 
       - name: Upload the Omega root auditor cache
         if: >-
-          steps.native_stage.outcome == 'success' && steps.native_stage.outputs.profile == 'auditor' &&
-          steps.affected.outcome == 'success' && steps.pinned.outcome == 'success'
+          steps.auditor_stage.outcome == 'success' && steps.auditor_stage.outputs.profile == 'auditor' &&
+          (steps.affected.outcome == 'success' || steps.full.outcome == 'success') && steps.pinned.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.native_stage.outputs.name }}
-          path: ${{ steps.native_stage.outputs.path }}
+          name: ${{ steps.auditor_stage.outputs.name }}
+          path: ${{ steps.auditor_stage.outputs.path }}
           compression-level: 0
           overwrite: true
           if-no-files-found: error
@@ -369,13 +388,13 @@ jobs:
 
       - name: Upload the Omega root planner cache
         if: >-
-          steps.native_stage.outcome == 'success' && steps.native_stage.outputs.profile == 'planner' &&
+          steps.planner_stage.outcome == 'success' && steps.planner_stage.outputs.profile == 'planner' &&
           steps.full.outcome == 'success' && steps.pinned.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.native_stage.outputs.name }}
-          path: ${{ steps.native_stage.outputs.path }}
+          name: ${{ steps.planner_stage.outputs.name }}
+          path: ${{ steps.planner_stage.outputs.path }}
           compression-level: 0
           overwrite: true
           if-no-files-found: error
@@ -391,7 +410,7 @@ jobs:
         shell: sh
         run: |
           set -eu
-          for profile in comparison strict initport portable-common; do
+          for profile in comparison comparison-auditor comparison-modules comparison-planner strict strict-isolated initport portable-common portable-strict; do
             bundle="$RUNNER_TEMP/omega-compiler-products/$profile"
             [ -s "$bundle/receipt.json" ] || continue
             if ! key=$(jq -er '.request.input_sha256' "$bundle/receipt.json"); then
@@ -427,6 +446,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Upload the Omega isolated Strict compiler cache
+        if: steps.compiler_products.outputs.strict-isolated-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.strict-isolated-name }}
+          path: ${{ steps.compiler_products.outputs.strict-isolated-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload the Omega InitPort compiler cache
         if: steps.compiler_products.outputs.initport-path != ''
         continue-on-error: true
@@ -449,14 +479,59 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Upload the Omega Portable Strict compiler cache
+        if: steps.compiler_products.outputs.portable-strict-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.portable-strict-name }}
+          path: ${{ steps.compiler_products.outputs.portable-strict-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the Omega comparison planner cache
+        if: steps.compiler_products.outputs.comparison-planner-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.comparison-planner-name }}
+          path: ${{ steps.compiler_products.outputs.comparison-planner-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the Omega comparison auditor cache
+        if: steps.compiler_products.outputs.comparison-auditor-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.comparison-auditor-name }}
+          path: ${{ steps.compiler_products.outputs.comparison-auditor-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the Omega default comparison modules cache
+        if: steps.compiler_products.outputs.comparison-modules-path != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.compiler_products.outputs.comparison-modules-name }}
+          path: ${{ steps.compiler_products.outputs.comparison-modules-path }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Package the checked Omega compiler outputs
         id: snapshot
+        continue-on-error: ${{ steps.full.outcome != 'success' }}
         if: >-
-          steps.full.outcome == 'success' && inputs.restore_release == '' &&
-          github.repository == 'the-omega-institute/omegamath' &&
-          github.ref == 'refs/heads/dev' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+          env.CACHE_WRITER == 'true' && steps.pinned.outcome == 'success' &&
+          (steps.full.outcome == 'success' || steps.affected.outcome == 'success')
         env:
           OMEGA_FULL_OUTCOME: ${{ steps.full.outcome }}
+          OMEGA_AFFECTED_OUTCOME: ${{ steps.affected.outcome }}
           OMEGA_BUILD_KEY: ${{ steps.build_inputs.outputs.key }}
         run: tools/ci/target/debug/omega-ci stage-build
 
@@ -470,10 +545,72 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Record the Omega CI build for later checks
+        id: record
+        if: steps.snapshot.outputs.record != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.snapshot.outputs.record }}
+          path: ${{ runner.temp }}/omegamath-ci-linux-x86_64.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Save the verified Omega CI build
-        if: steps.snapshot.outputs.artifact != '' && steps.build_cache.outputs.cache-primary-key != ''
+        if: (steps.snapshot.outputs.artifact != '' || steps.record.outcome == 'success') && steps.build_cache.outputs.cache-primary-key != ''
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/omegamath-ci-linux-x86_64.zip
           key: ${{ steps.build_cache.outputs.cache-primary-key }}
+
+  package:
+    name: Public package (${{ github.event_name }})
+    if: *checked_events
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults: *bash
+    env: *environment
+    steps:
+      - *checkout
+      - *restore_rust
+      - *install_rust
+      - *restore_crates
+      - *build_driver
+      - *build_driver_only
+      - *select
+
+      - name: Restore the pinned Lean toolchain
+        if: inputs.restore_release == '' && steps.delta.outputs.public == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: omega-elan-${{ runner.os }}-${{ runner.arch }}-4.2.0-${{ hashFiles('lean-toolchain') }}
+
+      - name: Install the pinned Lean toolchain
+        if: steps.delta.outputs.public == 'true'
+        run: tools/ci/target/debug/omega-ci install-lean
+
+      - name: Build and import the public package offline
+        if: steps.delta.outputs.public == 'true'
+        run: tools/ci/target/debug/omega-ci build --public
+
+      - name: Verify the pinned build inputs
+        if: steps.delta.outputs.public == 'true'
+        run: tools/ci/target/debug/omega-ci verify-inputs
+
+  # Pull requests require this name. It also fails when a job was cancelled or skipped.
+  required:
+    name: check
+    if: always() && github.event_name == 'pull_request'
+    needs: [check, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require the Omega check and the public package
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          printf '%s\n' "$RESULTS"
+          test "$RESULTS" = 'success success'

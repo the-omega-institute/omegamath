@@ -65,7 +65,8 @@ OmegaMath
 ├── Algebra
 │   ├── AffineCeilingAndExtensions, AffineReciprocal
 │   ├── BigOperators
-│   │   ├── BinomialSquareSum, CommGroup, Convolution, NewtonErrorBounds, PowerGapFactorization
+│   │   ├── BinomialSquareSum, CommGroup, Convolution, ListMember, ListSum, NewtonErrorBounds
+│   │   ├── PowerGapFactorization
 │   │   └── Range, RangeBilinear, RangeProduct, RangeRing
 │   ├── CausalPosetAlgebra, CayleyMomentLowWeights, CayleyMomentWeights, ClockZetaSpectrum
 │   ├── ClosedWord
@@ -79,7 +80,8 @@ OmegaMath
 │   ├── DeMorgan
 │   │   └── FixedSets, Propositional, Shape
 │   ├── Determinant
-│   │   ├── Adjugate, Basic, Cauchy, CayleyHamilton, CharacteristicPolynomial, CharacteristicSmall
+│   │   ├── Adjugate, AdjugateTrace, Basic, Cauchy, CayleyHamilton, CharacteristicPolynomial
+│   │   ├── CharacteristicSmall
 │   │   ├── Derivative, Domain, Eigenvector, Elimination, Homomorphism, Identity, Kernel
 │   │   ├── Perturbation, PrincipalMinor, Product, Related, Residual, Similarity, SmallSizes
 │   │   └── Transpose, UnitRows
@@ -93,6 +95,10 @@ OmegaMath
 │   ├── IntCast, IntegersClosed
 │   ├── Jet2
 │   │   └── Instances
+│   ├── Matrix
+│   │   ├── Annihilator, Diagonal, Interpolation, LinearQuotient, OrthogonalColumns
+│   │   ├── OrthogonalResolution, Polynomial, PrincipalSubmatrix, Symmetric, TraceOfPolynomial
+│   │   └── WeightedProduct
 │   ├── Monoid
 │   │   └── Basic, ExactOrder
 │   ├── NaturalSignedBinomial, NaturalSignedBinomialMoments
@@ -123,8 +129,10 @@ OmegaMath
 │   ├── Semiring
 │   │   ├── Basic, ChainRule, DividedPower, Examples, Hasse, Jet, Jet2, OrderTwo
 │   │   ├── Polynomial
-│   │   │   ├── Degree, Derivative, Division, GreatestCommonDivisor, LinearFactors, Map
-│   │   │   ├── Multiplicity, Ring, RootFactorization, Semiring, SeparableDecomposition
+│   │   │   ├── Degree, Derivative, Division, GreatestCommonDivisor, LinearFactors, LinearForm, Map
+│   │   │   ├── MapProduct
+│   │   │   ├── Multiplicity, Ring, RootCounting, RootFactorization, Semiring
+│   │   │   ├── SeparableDecomposition
 │   │   │   └── SeparablePart
 │   │   └── TaylorQuotient
 │   ├── SignedPascal
@@ -157,16 +165,28 @@ OmegaMath
 │   │   ├── Product, QuadraticRoots, Range
 │   │   ├── Sequence
 │   │   │   ├── Basic, BinaryGrid, Bisection, Bounds, Convergent, Diagonal, Dyadic, Inverse, Moduli
+│   │   │   ├── Order
 │   │   │   ├── Overlap
 │   │   │   ├── Pell
-│   │   │   └── PolynomialRoot, QuadraticPowers, QuadraticRoots, Ring, Shifts
+│   │   │   └── PolynomialRoot, Precedes, QuadraticPowers, QuadraticRoots, RealOrder, Ring, Shifts
 │   │   └── Sum, Width
 │   ├── ReciprocalReadings
 │   ├── RootIsolation
 │   │   ├── ApproximateEigenvector, Basic, Bound, Complete, Count, Cubic, Dichotomy, EigenvalueSum
 │   │   ├── Eigenvalues, IntervalDeterminant, Mesh, Multiplicity, RealEigenvector, RealFactorization
 │   │   ├── RealRoots, RealValue, RootField, SameRoots, SeparablePart, SignAlternation, SignAtRoot
-│   │   └── SmallEigenvalues, Sweep, TotalMultiplicity, Vanish
+│   │   ├── SmallEigenvalues, Sweep
+│   │   ├── Symmetric
+│   │   │   ├── DiagonalEntry, Eigenvalues, Interlacing, MinimalPolynomial, OrthogonalChain
+│   │   │   ├── OrthogonalKernel, PrincipalEigenvalues, Recurrence, RepeatedRoots, ReversedChain
+│   │   │   ├── RootFamily, RootsBelow, SeparatedRoots, SignChange, SizeTwo
+│   │   │   ├── Spectral
+│   │   │   │   ├── Coordinates, Decomposition, DistinctRoots, Eigenbasis, Extremes
+│   │   │   │   ├── OrthogonalMatrix, PositiveForm, Projector, Rayleigh, SymmetricCase, Trace
+│   │   │   │   └── WithoutSymmetry
+│   │   │   ├── Splitting, TraceForm
+│   │   │   └── WeakInterlacing
+│   │   └── TotalMultiplicity, Vanish
 │   ├── SimultaneousFloor, SplitPair, TwoPeriods
 │   ├── WDigits
 │   │   └── Codec, Geometric, Interchange
@@ -176,11 +196,49 @@ OmegaMath
 │   ├── DFiniteJet
 │   │   └── Basic, Cayley, Coefficients, Identities
 │   ├── Functions
+│   │   ├── Arctangent
+│   │   │   ├── Addition, Basic, Bounds, Circle, Integral, Irrational, Order, RationalValue, Ring
+│   │   │   └── Root, Symbolic
 │   │   ├── Derivative
+│   │   ├── Elementary
+│   │   │   ├── Adjoin, Agreement, Application, Composition, Domain, Expression, ExpressionIntegral
+│   │   │   └── Logarithm, Margin, Range, Reciprocal, RootDerivative, Standard
 │   │   ├── Exponential
 │   │   │   └── Addition, Basic, Properties, Series, Trigonometric
-│   │   ├── IntervalArguments, PowerSeries, PrimitiveRules, SquareRoot, SquareRootExtension
-│   │   └── SquareRootIntegral, UniformLimit
+│   │   ├── IntervalArguments
+│   │   ├── IrrationalValues
+│   │   │   ├── Arguments, EvenSeries, Exponential, Extensions, Irrational, LinearForms, Logarithm
+│   │   │   └── PartialSums, ScaledError
+│   │   ├── Logarithm
+│   │   │   └── Basic, Inverse, Laws
+│   │   ├── Pi
+│   │   │   ├── Basic, Integral, Inverse, Irrational, LeastPeriod, Machin, Periods, Sine, SineBounds
+│   │   │   └── Total, Zeros
+│   │   ├── PowerSeries, PrimitiveRules, RealSquareRoot, SquareRoot, SquareRootExtension
+│   │   ├── SquareRootIntegral
+│   │   ├── Taylor
+│   │   │   ├── Comparison, Divided, Example, Expression, Formula, Ordinary, Polynomial, Remainder
+│   │   │   └── SecondDifference
+│   │   └── UniformLimit
+│   ├── GridScheme
+│   │   ├── Bounds
+│   │   ├── Exact
+│   │   │   ├── AreaSine, AreaSineLogarithm, AreaSineReal, CosineFlow, CosineFlowBounds
+│   │   │   ├── CosineFlowError, CosineFlowProfile, CosineFlowSolution, Example, Expression, Flow
+│   │   │   ├── JetFlow, MovingPeak, MovingPeakError, Near, Numbers, Order, Peak, Plane, Profile
+│   │   │   └── Rate, Rational, StandingWave, StandingWaveError, StraightLine, Taylor, Values, Wave
+│   │   ├── Flow
+│   │   │   └── Arctangent, Curvature, Error, Monotone, Quotient, Tangent
+│   │   ├── Growth
+│   │   │   └── Bound, DividedPower, Sum
+│   │   ├── Jet
+│   │   │   ├── Compound, Condition, Convergence, Curvature, Error, Parabolic, Polynomials, Samples
+│   │   │   └── Scheme, Taylor, Values, Wave
+│   │   ├── Sawtooth, TaylorBound
+│   │   ├── Wave
+│   │   │   ├── Bound, Comparison, Cone, Energy, EnergyBound, Instability, Residual, Semilinear
+│   │   │   └── Sharp
+│   │   └── WholePart
 │   ├── Integral
 │   │   ├── Additive, Antiderivative, Enclosure, Example, Extension, Linear, Lipschitz, Mesh
 │   │   ├── Polynomial, Reciprocal
@@ -251,6 +309,9 @@ OmegaMath
 │   │   ├── BidirectionalThreshold
 │   │   ├── CountedWalks, FixedRate, FixedRateSaturation, GcdSaturation, GreatestGap, MatchingWords
 │   │   └── ObservedPhases, OneAction, PrintedClocks, ShortestWalk, Threshold, TwoCycles, TwoThree
+│   ├── EffectiveFunction
+│   │   ├── Basic, Codes, Determinants, Diagonal, Eigenvalues, Elementary, Expression, Integral
+│   │   └── Lists, Machines, Operations, PolynomialGcd, Polynomials, PowerSeries, RealRoots
 │   ├── FiniteOrbit
 │   ├── Fractran
 │   │   └── Division

@@ -193,6 +193,16 @@ theorem linear_divides_rootProduct {c : B} {L : List B} (m : List.Mem c L) :
   List.Mem.rec (motive := fun L _ => (polyRing r).Divides (linear r c) (rootProduct r L))
     (fun _ => Divides.mul_right P _ _) (fun b _ _ ih => Divides.mul' P (linear r b) ih) m
 
+/-- The product of the factors `X - c` over the members `c` of a list vanishes at every number that
+is equal to a member. -/
+theorem eval_rootProduct_eq_zero {L : List B} {c d : B} (m : List.Mem c L) (e : r.eqv d c) :
+    r.eqv (eval r.toCommSemiringOps (rootProduct r L) d) r.zero :=
+  have hom := eval_isRingHom law d
+  (linear_divides_rootProduct law m).elim (fun q hq => law.trans (hom.congr hq)
+    (law.trans (hom.map_mul (linear r c) q) (law.toCommSemiringLaws.mul_of_left_zero
+      (law.trans (eval_linear law c d) (law.trans (law.add_congr e (law.refl _))
+        (law.add_neg c))) _)))
+
 /-- If the differences of any two members of a list of pairs `(c, m)` are units in the first
 entries and every `(X - c) ^ m` divides `p`, the product of these powers divides `p`. -/
 theorem rootProduct_divides {p : List B} {L : List (Prod B Nat)}
@@ -225,6 +235,35 @@ theorem rootProduct_divides {p : List B} {L : List (Prod B Nat)}
       (P.symm (rootProduct_repeated law a.fst a.snd (withMultiplicity L))) (P.refl p)
       (Comaximal.mul_divides P (coprime a L first) (h a (List.Mem.head L))
         (ih (fun (b : Prod B Nat) m => h b (List.Mem.tail a m))))) apart h
+
+/-- If `p` vanishes at all members of a list whose differences are units, then the product of the
+factors `X - c` for the members `c` divides `p`. -/
+theorem rootProduct_divides_of_roots {L : List B} {p : List B}
+    (apart : List.Pairwise (fun c d => r.Divides (r.sub c d) r.one) L)
+    (root : ∀ c, List.Mem c L → r.eqv (eval r.toCommSemiringOps p c) r.zero) :
+    (polyRing r).Divides (rootProduct r L) p :=
+  let P := polyRingLaws law
+  let s := law.toCommSemiringLaws
+  have coprime (c : B) (L : List B) : (∀ d, List.Mem d L → r.Divides (r.sub c d) r.one) →
+      (polyRing r).Comaximal (linear r c) (rootProduct r L) :=
+    List.rec (motive := fun L => (∀ d, List.Mem d L → r.Divides (r.sub c d) r.one) →
+        (polyRing r).Comaximal (linear r c) (rootProduct r L))
+      (fun _ => Comaximal.of_unit P _ (Divides.refl P (polyRing r).one))
+      (fun d L ih k => Comaximal.mul P (comaximal_linear law (k d (List.Mem.head L)))
+        (ih (fun e m => k e (List.Mem.tail d m)))) L
+  have factor (c : B) (h : r.eqv (eval r.toCommSemiringOps p c) r.zero) :
+      (polyRing r).Divides (linear r c) p :=
+    Divides.congr P (P.mul_one (linear r c)) (P.refl p)
+      ((linear_pow_divides_iff law c Nat.zero.succ p).mpr (Nat.rec
+        (fun _ => law.trans ((eval_isRingHom law c).congr (hasse_zero s p)) h)
+        (fun k _ l => False.elim (Nat.not_lt_zero k (Nat.lt_of_succ_lt_succ l)))))
+  List.Pairwise.rec (motive := fun L _ =>
+      (∀ c, List.Mem c L → r.eqv (eval r.toCommSemiringOps p c) r.zero) →
+      (polyRing r).Divides (rootProduct r L) p)
+    (fun _ => Divides.one P p)
+    (fun {c L} first _ ih root => Comaximal.mul_divides P (coprime c L first)
+      (factor c (root c (List.Mem.head L))) (ih (fun d m => root d (List.Mem.tail c m))))
+    apart root
 
 /-- If a polynomial of degree `n` with the highest coefficient one divides a polynomial `p` without
 coefficients above the degree `n`, then `p` is its coefficient of degree `n` times the divisor. -/

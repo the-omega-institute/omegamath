@@ -25,6 +25,7 @@ use process::*;
 pub use process::{Failure, audit_environment, print_env0};
 mod cache;
 mod check;
+mod comparison_native;
 mod hosted;
 mod lake;
 mod policy;
@@ -33,9 +34,9 @@ mod probes;
 mod scope;
 mod strict_cache;
 #[cfg(not(verus_keep_ghost))]
-pub use check::entry;
+pub use check::{entry, root_native_environment};
 #[cfg(not(verus_keep_ghost))]
-pub use hosted::{Fingerprint, link_other_roots, make_view, source_fingerprint};
+pub use hosted::{Fingerprint, link_other_roots, make_view, restore_view, source_fingerprint};
 #[cfg(not(verus_keep_ghost))]
 pub use lake::{isolated, library_mathlib_only};
 #[cfg(not(verus_keep_ghost))]

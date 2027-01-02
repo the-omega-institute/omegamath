@@ -88,6 +88,19 @@ pub fn foundation_files(source: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(not(verus_keep_ghost))]
+// verus-boundary f4e08c68cc8b1ea2e810089fe4eb6a69fd09494fdb9023b35d96dee336d9b627 Name the foundation modules whose compiled module is on disk.
+pub fn compiled_modules(source: &Path) -> Result<Vec<String>> {
+    let mut names = Vec::new();
+    for file in foundation_files(source)? {
+        if file.extension().is_some_and(|ext| ext == "olean") {
+            let name = file.strip_prefix(source)?.with_extension("");
+            names.push(text(name).replace(std::path::MAIN_SEPARATOR, "."));
+        }
+    }
+    Ok(names)
+}
+
+#[cfg(not(verus_keep_ghost))]
 // verus-boundary 83065b6249788792f13ed037d8ff479fe5f9d1235f3140172fc4b5e57ef3f325 Link sibling libraries into a projection without overwriting existing paths.
 pub fn link_other_roots(source: &Path, target: &Path) -> Result<()> {
     if source.is_dir() {
@@ -128,7 +141,7 @@ pub fn make_view(source: &Path, target: &Path) -> Result<()> {
 }
 
 #[cfg(not(verus_keep_ghost))]
-// verus-boundary 319d3345ac75f164624ee1f9a8552eab6312df93e8e2907a414397cda83a4dd3 Invoke the Lean projector and copy or link unchanged compiler outputs.
+// verus-boundary ea9d3bdf9d4a3b0a9e16eb83a7a206f45c81310443c6e3f8014edd4fae95ad0e Invoke the Lean projector and copy or link unchanged compiler outputs.
 pub fn project(source: &Path, target: &Path, parts: &[PathBuf], snapshot: bool) -> Result<()> {
     fs::create_dir_all(target)?;
     let mut owners = vec![];
@@ -161,6 +174,12 @@ pub fn project(source: &Path, target: &Path, parts: &[PathBuf], snapshot: bool) 
         run(&command, None)?;
         let _ = writeln!(io::stderr(), "Hosted Lean projection completed");
     }
+    fill_projection(source, target, parts, snapshot)
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 5596b35c85de6daa4d0d4e0bbfab4034bc5499731266edc9ea6b29b1bbbfe608 Materialize missing foundation facets without overwriting projected compiler files.
+fn fill_projection(source: &Path, target: &Path, parts: &[PathBuf], snapshot: bool) -> Result<()> {
     for file in parts {
         let dst = target.join(file.strip_prefix(source)?);
         if dst.exists() {
@@ -178,6 +197,13 @@ pub fn project(source: &Path, target: &Path, parts: &[PathBuf], snapshot: bool) 
         }
     }
     Ok(())
+}
+
+#[cfg(not(verus_keep_ghost))]
+// verus-boundary 5c374becb32a7c24d971499c6283aa8c3be14649ab4f113344cbca3b78550b2f Reconnect an admitted projection to its own exact isolated library.
+pub fn restore_view(source: &Path, target: &Path) -> Result<()> {
+    ensure!(target.symlink_metadata()?.is_dir(), "missing admitted Hosted projection");
+    fill_projection(source, target, &foundation_files(source)?, false)
 }
 
 #[cfg(not(verus_keep_ghost))]

@@ -34,9 +34,17 @@ fn version_line(config: &str) -> Option<String> {
     Some(format!("version = \"{version}\"\n"))
 }
 
-// verus-boundary 26935c2a8424e444473c810b6a8c6434ec29dda808ca41cd3b0758a7d4afc76e Reads the non-executable Lake configuration blob from each immutable Git endpoint.
+// verus-boundary 466c89968005080c60aafa5ffebfcb08f78351f1082e6ae5b0c5a43850232e5f Parses the Lake configuration and encodes every setting except the top-level package version, which Lake does not use for compilation.
 #[cfg(not(verus_keep_ghost))]
-fn root_config(run: &mut Run<'_>, commit: &str) -> Result<Option<String>> {
+pub(super) fn compiler_config(config: &str) -> Option<String> {
+    let mut table = toml::from_str::<toml::Table>(config).ok()?;
+    table.remove("version");
+    serde_json::to_string(&table).ok()
+}
+
+// verus-boundary 094e9007b6f30a87c29ffaa1f5bc8ac19927a35232ac162eba3a40e8ab626737 Reads the non-executable Lake configuration blob from each immutable Git endpoint.
+#[cfg(not(verus_keep_ghost))]
+pub(super) fn root_config(run: &mut Run<'_>, commit: &str) -> Result<Option<String>> {
     let entry = checked(
         run,
         Command::new("git").args(["ls-tree", "-z", commit, "--", "lakefile.toml"]),
