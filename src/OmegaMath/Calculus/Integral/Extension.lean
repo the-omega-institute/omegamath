@@ -40,9 +40,11 @@ of width at most `ε`.
 The interval `[x, x]` has width zero, so the rate forces the value there to be a single rational
 number (`Extension.same_point`). A function with an irrational value at one rational point of `D`
 therefore has no interval extension on `D`. For the square root on an interval of positive length
-this is proved in `Extension.not_square_root`. It also applies to the exponential function, the sine
-and the logarithm, because their values are irrational at every rational number in their domain
-except `0`, `0` and `1`; those irrationality theorems are known but not proved in this library.
+this is proved in `Extension.not_square_root`. The exponential function, the sine, the cosine and
+the logarithm have irrational values at every rational number in their domain except `0`, `0`, `0`
+and `1`. Hence none of them has an interval extension, except on a domain that is only that point.
+This is proved in `OmegaMath.Calculus.Functions.IrrationalValues.Extensions` and
+`OmegaMath.Calculus.Functions.IrrationalValues.Logarithm`.
 `StreamExtension` allows irrational values. -/
 structure Extension (D : RatioInterval) where
   map : IntervalMap D
