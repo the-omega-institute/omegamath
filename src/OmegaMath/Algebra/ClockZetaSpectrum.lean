@@ -146,9 +146,17 @@ noncomputable def eisensteinNormSquared (x : Eisenstein) : Int :=
 inductive CyclotomicRoot where
   | positive | negative
 
-noncomputable instance instDecidableEqCyclotomicRoot : DecidableEq CyclotomicRoot := fun r s => by
-  cases r <;> cases s <;>
-    first | exact .isTrue rfl | exact .isFalse (by intro h; cases h)
+noncomputable instance instDecidableEqCyclotomicRoot : Omega.DecidableEq CyclotomicRoot :=
+  fun r => CyclotomicRoot.rec
+    (motive := fun r => (s : CyclotomicRoot) → Omega.Decidable (Omega.Eq r s))
+    (fun s => CyclotomicRoot.rec
+      (motive := fun s => Omega.Decidable (Omega.Eq CyclotomicRoot.positive s))
+      (Omega.Decidable.isTrue Omega.rfl)
+      (Omega.Decidable.isFalse (fun h => CyclotomicRoot.noConfusion h)) s)
+    (fun s => CyclotomicRoot.rec
+      (motive := fun s => Omega.Decidable (Omega.Eq CyclotomicRoot.negative s))
+      (Omega.Decidable.isFalse (fun h => CyclotomicRoot.noConfusion h))
+      (Omega.Decidable.isTrue Omega.rfl) s) r
 
 /-- The two primitive cube roots of unity in Eisenstein coordinates. -/
 noncomputable def rootValue : CyclotomicRoot → Eisenstein
