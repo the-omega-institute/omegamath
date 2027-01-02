@@ -182,7 +182,8 @@ OmegaMath
 │   ├── Functions
 │   │   ├── Derivative
 │   │   ├── Elementary
-│   │   │   └── Agreement, Composition, Range, Reciprocal
+│   │   │   ├── Adjoin, Agreement, Application, Composition, Domain, Expression, ExpressionIntegral
+│   │   │   └── Logarithm, Margin, Range, Reciprocal, RootDerivative, Standard
 │   │   ├── Exponential
 │   │   │   └── Addition, Basic, Properties, Series, Trigonometric
 │   │   ├── IntervalArguments
@@ -192,7 +193,11 @@ OmegaMath
 │   │   ├── Logarithm
 │   │   │   └── Basic, Inverse, Laws
 │   │   ├── PowerSeries, PrimitiveRules, SquareRoot, SquareRootExtension
-│   │   └── SquareRootIntegral, UniformLimit
+│   │   ├── SquareRootIntegral
+│   │   ├── Taylor
+│   │   │   ├── Comparison, Divided, Example, Expression, Formula, Ordinary, Polynomial, Remainder
+│   │   │   └── SecondDifference
+│   │   └── UniformLimit
 │   ├── Integral
 │   │   ├── Additive, Antiderivative, Enclosure, Example, Extension, Linear, Lipschitz, Mesh
 │   │   ├── Polynomial, Reciprocal

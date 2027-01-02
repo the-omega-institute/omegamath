@@ -102,6 +102,7 @@ public import OmegaMath.Calculus.Functions.IntervalArguments
 public import OmegaMath.Calculus.Functions.IrrationalValues.Logarithm
 public import OmegaMath.Calculus.Functions.Logarithm.Laws
 public import OmegaMath.Calculus.Functions.SquareRootExtension
+public import OmegaMath.Calculus.Functions.Taylor.Example
 public import OmegaMath.Calculus.Functions.UniformLimit
 public import OmegaMath.Calculus.Integral.Example
 public import OmegaMath.Calculus.Integral.Linear
