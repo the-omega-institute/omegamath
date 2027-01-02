@@ -906,6 +906,7 @@ fn admission_requires_the_exact_completed_full_job() {
             "skipped cache",
             "duplicate cache",
             "wrong branch",
+            "failed run",
         ] {
             let stable = change == "stable";
             let mut env = release_env(stable);
@@ -937,6 +938,7 @@ fn admission_requires_the_exact_completed_full_job() {
                 "missing cache" => job["steps"] = json!([step]),
                 "skipped cache" => job["steps"][1]["conclusion"] = json!("skipped"),
                 "duplicate cache" => job["steps"] = json!([step, cache, cache]),
+                "failed run" => run["conclusion"] = json!("failure"),
                 _ => (),
             }
             let jobs = if change == "duplicate job" {
