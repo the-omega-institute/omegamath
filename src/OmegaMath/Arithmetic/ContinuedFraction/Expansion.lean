@@ -6,6 +6,8 @@ module
 prelude
 import all OmegaInit.Prelude
 
+public import OmegaInit.Data.Int.DivMod.Basic
+import OmegaInit.Data.Int.DivMod.Bootstrap
 public import OmegaInit.Data.List.Lemmas
 public import OmegaMath.Algebra.QuadraticExt.Ring
 public import OmegaMath.Arithmetic.ContinuedFraction.MatrixProduct

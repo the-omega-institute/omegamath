@@ -7,6 +7,7 @@ prelude
 import all OmegaInit.Prelude
 public import OmegaMath.Algebra.BigOperators.RangeBilinear
 public import OmegaMath.Algebra.Semiring.Polynomial.LinearFactors
+public import OmegaInit.Data.List.Basic
 import OmegaInit.Data.List.Lemmas
 
 /-!
