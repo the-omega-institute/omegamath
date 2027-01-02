@@ -1707,6 +1707,40 @@ fn comparison_upload_can_carry_a_hosted_sibling_without_another_download() -> Re
 }
 
 #[test]
+fn cache_curl_failure_keeps_a_bounded_diagnostic() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let mut stderr = b"curl: (18) end of response with 41 bytes missing\n".to_vec();
+    stderr.extend_from_slice(&[b'x'; 4096]);
+    stderr.extend_from_slice(b"unretained diagnostic tail");
+    let error = cache::fetch_product(
+        &mut |command, input| {
+            assert_eq!(command.get_program(), "curl");
+            assert_eq!(input, b"Authorization: Bearer test-credential\n");
+            Ok(Output {
+                status: ExitStatus::from_raw(18 << 8),
+                stdout: b"cache-response-body-must-stay-private".to_vec(),
+                stderr: stderr.clone(),
+            })
+        },
+        &cache_env(tmp.path()),
+        "comparison",
+        &"7".repeat(64),
+        tmp.path(),
+    )
+    .unwrap_err();
+    let diagnostic = format!("{error:#}");
+    assert!(diagnostic.contains("exit status: 18"));
+    assert!(diagnostic.contains("curl: (18) end of response with 41 bytes missing"));
+    assert!(diagnostic.len() < 1300, "curl diagnostic exceeds the log bound");
+    assert!(diagnostic.contains("after receiving 37 response bytes"));
+    assert!(diagnostic.contains("retaining 1024 of "));
+    assert!(!diagnostic.contains("unretained diagnostic tail"));
+    assert!(!diagnostic.contains("cache-response-body-must-stay-private"));
+    assert!(fs::read_dir(tmp.path())?.next().is_none());
+    Ok(())
+}
+
+#[test]
 fn compiler_product_requires_the_protected_source_and_exact_input_before_handoff() {
     let module_key = "7".repeat(64);
     let sha = format!("{:040x}", 1);
@@ -1736,12 +1770,13 @@ fn compiler_product_requires_the_protected_source_and_exact_input_before_handoff
     assert_eq!(fs::read_to_string(root.join("output")).unwrap(),
                format!("name={name}\npath={}\n", bundle.display()));
     assert_eq!(serde_json::from_slice::<Value>(&fs::read(bundle.join("producer.json")).unwrap()).unwrap(), producer);
+    service.batch("dev", &[("receipt.json", &receipt_bytes), ("payload.tar.gz", b"interrupted")], "");
     let wrong_receipt = json!({"request":{"files":["outputs.jsonl"], "source":HEAD, "input_sha256":module_key}});
     let wrong_bytes = serde_json::to_vec(&wrong_receipt).unwrap();
     service.batch("dev", &[("receipt.json", &wrong_bytes), ("payload.tar.gz", b"wrong")], "");
-    let second_receipt = json!({"request":{"files":["outputs.jsonl"], "source":format!("{:040x}", 2), "input_sha256":module_key}});
-    let second_bytes = serde_json::to_vec(&second_receipt).unwrap();
-    service.batch("dev", &[("receipt.json", &second_bytes), ("payload.tar.gz", b"right")], "");
+    let accepted_receipt = json!({"request":{"files":["outputs.jsonl"], "source":format!("{:040x}", 3), "input_sha256":module_key}});
+    let accepted_bytes = serde_json::to_vec(&accepted_receipt).unwrap();
+    service.batch("dev", &[("receipt.json", &accepted_bytes), ("payload.tar.gz", b"right")], "");
     for (i, artifact) in service.artifacts.iter_mut().enumerate() {
         artifact["name"] = json!(name);
         let jobs = service.replies.get_mut(&format!("actions/runs/{}/attempts/2/jobs?per_page=100", i+1)).unwrap();
@@ -1761,6 +1796,17 @@ fn compiler_product_requires_the_protected_source_and_exact_input_before_handoff
                 return Ok(ok(json!({"artifacts":service.artifacts}).to_string()));
             }
             downloads += usize::from(path.ends_with("/zip"));
+            if path == "actions/artifacts/1/zip" {
+                assert!(a.windows(2).any(|pair| pair == ["--max-filesize", &service.artifacts[0]["size_in_bytes"].to_string()]));
+                return Ok(Output {
+                    status: ExitStatus::from_raw(18 << 8),
+                    stdout: b"partial-zip-bytes-must-stay-private".to_vec(),
+                    stderr: b"curl: (18) end of response with 41 bytes missing".to_vec(),
+                });
+            }
+            if path == "actions/artifacts/2/zip" {
+                assert!(fs::read_dir(&intake)?.next().is_none());
+            }
             Ok(service.replies.get(path).map_or_else(failure, ok))
         },
         &env,
@@ -1768,7 +1814,7 @@ fn compiler_product_requires_the_protected_source_and_exact_input_before_handoff
         &module_key,
         &intake,
     ).unwrap();
-    assert_eq!(downloads, 2);
+    assert_eq!(downloads, 3);
     let entries = fs::read_dir(intake).unwrap().collect::<std::io::Result<Vec<_>>>().unwrap();
     assert_eq!(entries.len(), 1);
     assert_eq!(fs::read(entries[0].path().join("bundle/payload.tar.gz")).unwrap(), b"right");
