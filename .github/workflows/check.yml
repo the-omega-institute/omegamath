@@ -362,8 +362,19 @@ jobs:
           OMEGA_COMPILER_PRODUCT_TOKEN: ${{ steps.compiler_reader.outcome == 'success' && github.token || '' }}
           OMEGA_COMPILER_PRODUCT_SPOOL: ${{ steps.compiler_reader.outcome == 'success' && env.CACHE_WRITER == 'true' && github.event_name == 'push' && format('{0}/omega-compiler-products', runner.temp) || '' }}
         run: |
+          export BENCHMARK_COMPILER_READER="$OMEGA_COMPILER_PRODUCT_READER"
+          test -x "$BENCHMARK_COMPILER_READER"
+          OMEGA_COMPILER_PRODUCT_READER="$RUNNER_TEMP/omega-measured-compiler-reader"
+          export OMEGA_COMPILER_PRODUCT_READER
+          cat > "$OMEGA_COMPILER_PRODUCT_READER" <<'SH'
+          #!/bin/sh
+          set -eu
+          exec /usr/bin/time -f "Compiler product lookup $2 elapsed %e seconds" \
+            "$BENCHMARK_COMPILER_READER" "$@" 2>&3
+          SH
+          chmod +x "$OMEGA_COMPILER_PRODUCT_READER"
           set +e
-          /usr/bin/time -v tools/ci/target/debug/omega-audit check --full
+          /usr/bin/time -v tools/ci/target/debug/omega-audit check --full 3>&2
           audit_status=$?
           df -h .
           exit "$audit_status"
