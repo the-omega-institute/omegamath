@@ -11,9 +11,10 @@ module, the program that checked them and the records of the direct imports.
 
 A module is replayed over the *stored* constants of its imports. The induction along the imports
 therefore needs one fact at every step: the constants that a later module sees are the constants
-that the kernel accepted. So each replay compares both sides. Every stored constant must equal the
-one that the kernel made, with the theorem copies checked apart, and every constant that the kernel
-added must be stored. Comparing names is not enough, since the kernel makes its own recursors and
+that the kernel accepted. Later modules take these constants from the private part of a module, so
+each replay compares that part with the kernel. Every constant in it must equal the one that the
+kernel made, with the theorem copies checked apart, and every constant that the kernel added must be
+in it. In the other parts only the lists of names and the support of quotients are checked. Comparing names is not enough, since the kernel makes its own recursors and
 its own description of an inductive type.
 
 The files must also stay the same. A check takes the digests before it loads anything, follows the
@@ -21,8 +22,10 @@ records of all modules below its imports, compares them with the files and takes
 again after the replay. `checkLibrary` finally compares every record with the files on disk.
 
 What remains trusted: Lean's kernel and loader, this program, and that no other process puts other
-files in place of an import between the comparison and the load that follows it, and the first ones
-back before the final comparison.
+files in place of the module or an import between the digest and the load that follows it, and the
+first ones back before the final comparison. The kernel also trusts the hash and the flags that Lean
+stores in every expression, for example the flag for universe parameters. Lean writes them itself. A
+forged file with a wrong flag passes this check and the replay of the whole library.
 -/
 
 open Lean
@@ -55,8 +58,9 @@ structure Record where
 
 /-- Lean's 64-bit hash of a byte array. It has to notice that a file changed. For the ten thousand
 files of the library the chance that some changed file keeps its digest is below 10^-15. It does not
-resist files that were made to collide. Such files would have to come from the checkout itself or
-from an archive, and archives are made only by successful runs of a protected branch. -/
+resist files that were made to collide. Such files would have to come from the checkout itself, from
+an archive or from the compiler cache. CI takes archives only from successful checks of `dev` and
+from published releases. -/
 def digestOf (data : ByteArray) : String := toString (hash data)
 
 def digest (file : System.FilePath) : IO String := return digestOf (← IO.FS.readBinFile file)
