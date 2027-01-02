@@ -316,7 +316,7 @@ impl ContextData {
         self.library_with_comparison(names, None)
     }
 
-    // verus-boundary c8e904b3665c86e519529a6c246d922ba391e5f3baa11d0e1cbe60651a209661 Run the selected library audit and keep any accepted full comparison map for its later probes.
+    // verus-boundary 2b0457e46ab2ad03ca2de19686c3756cf3ba7b0cc41cad07b6eb50097042a597 Run the selected library audit and keep any accepted full comparison map for its later probes.
     pub(crate) fn library_with_comparison(
         &self,
         names: &[String],
@@ -432,7 +432,7 @@ impl ContextData {
         }
         let roots = terminal(g, &modules.iter().cloned().collect());
         if !roots.is_empty() {
-            comparison_native::build(false, None)?;
+            comparison_native::exact_audit()?;
             let mut cmd = args![path(AUDIT), "--exact-roots", path(BUILD).join("lib/lean")];
             cmd.extend(roots);
             cmd.push("--".into());
