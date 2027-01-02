@@ -100,6 +100,7 @@ public import OmegaMath.Calculus.DFiniteJet
 public import OmegaMath.Calculus.Functions.Exponential.Properties
 public import OmegaMath.Calculus.Functions.IntervalArguments
 public import OmegaMath.Calculus.Functions.SquareRootExtension
+public import OmegaMath.Calculus.Functions.Taylor.Example
 public import OmegaMath.Calculus.Functions.UniformLimit
 public import OmegaMath.Calculus.Integral.Example
 public import OmegaMath.Calculus.Integral.Linear
