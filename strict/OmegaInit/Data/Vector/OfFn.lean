@@ -96,9 +96,9 @@ port_proof Vector.getElem?_ofFn using Omega.Vector.optionalEntry
 namespace Omega.Vector.ofFnM.go._unary
 
 private theorem _proof_1 {α : Type u} {n : Nat} (i : Nat) (acc : Array α)
-    (w : Eq acc.size i) (h : Nat.lt i n) : Nat.le i.succ n := h
-private theorem _proof_3 {α : Type u} {n : Nat} (i : Nat) (h' : Nat.le i n) (acc : Array α)
-    (w : Eq acc.size i) (h : Nat.lt i n) (_ : α) :
+    (_ : Eq acc.size i) (h : Nat.lt i n) : Nat.le i.succ n := h
+private theorem _proof_3 {α : Type u} {n : Nat} (i : Nat) (_ : Nat.le i n) (acc : Array α)
+    (_ : Eq acc.size i) (h : Nat.lt i n) (_ : α) :
     Nat.lt (Nat.sub n i.succ) (Nat.sub n i) := Nat.sub_succ_lt_self _ _ h
 private theorem _proof_4 {α : Type u} {n : Nat} (i : Nat) (h' : Nat.le i n) (acc : Array α)
     (w : Eq acc.size i) (h : Not (Nat.lt i n)) : Eq acc.size n := w.trans (Nat.le_antisymm h' (Nat.le_of_not_lt h))

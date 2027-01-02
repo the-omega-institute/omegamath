@@ -79,7 +79,8 @@ public theorem EStateM.orElse' {ε σ α δ : Type u} [b : EStateM.Backtrackable
 open Lean.Grind Lean.Grind.CommRing in
 public theorem Lean.Grind.CommRing.Expr.denoteSAsRing {α : Type u} [Lean.Grind.Semiring α]
     (ctx : Context α) (e : Expr) :
-    OmegaChecks.InitPort.Alternatives.Lean.Grind.CommRing.Expr.denoteSAsRing ctx e = e.denoteSAsRing ctx :=
+    OmegaChecks.InitPort.Alternatives.Lean.Grind.CommRing.Expr.denoteSAsRing ctx e =
+      e.denoteSAsRing ctx :=
   (OmegaChecks.InitPort.Alternatives.Lean.Grind.CommRing.Expr.denoteAsRing_eq ctx e).trans
     (e.denoteAsRing_eq ctx).symm
 
